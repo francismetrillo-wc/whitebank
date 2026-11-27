@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+dist/
+.next/
+out/
+coverage/
+.turbo/
+
+# QA run artefacts (result files, traces, screenshots). The report itself is committed: docs/qa/
+qa/results/
+*.tsbuildinfo
+
+# environment files: only the examples are committed
+.env
+.env.*
+!.env.example
+
+# challenge source documents are confidential and live outside this repository
+official-docs/
+
+# local noise
+.DS_Store
+*.log

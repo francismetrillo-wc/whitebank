@@ -1,0 +1,76 @@
+# WhiteBank Lending MVP - Agent Guide
+
+A personal loan from application to booking, for bank staff: capture, automated
+decision, referral review, approval within an authority limit, booking into a
+simulated core banking service. Web only.
+
+## Source of truth
+Specs in `openspec/specs/**` win over code. Read the relevant spec before
+changing behaviour. Non-trivial changes need `openspec/changes/<id>/`
+(proposal, tasks, spec deltas) before any code is written. Binding decisions
+are in `docs/adr/`; cite the rule when one applies, for example `ADR-001 R4`.
+
+## Where to edit
+| Change | Location |
+|---|---|
+| API endpoint, rule, permission, state change | `apps/api/src/<module>/` |
+| Database schema | a new migration in `apps/api/src/database/migrations/` |
+| Interface to an external service (a port) | `packages/contracts/src/` |
+| Simulated external service (an adapter) | `apps/api/src/simulators/` |
+| Staff console page or component | `apps/backoffice/src/` |
+| Browser or whole-system test | `qa/tests/` |
+| Error format, request validation pipeline | `apps/api/src/common/`, `apps/api/src/app.setup.ts` |
+| Environment variable | `apps/api/src/config/env.validation.ts` and the matching `.env.example` |
+| Behaviour spec | `openspec/specs/<capability>/spec.md` (flat: one folder per capability) |
+| Binding decision | `docs/adr/NNN-<decision>.md` |
+
+## Working process
+1. Read the spec and the module's code.
+2. Propose with `/openspec-propose`. Verify with the `proposal-verifier` agent.
+3. Implement strictly per `tasks.md` with `/openspec-apply-change`. No drive-by refactors.
+4. Every Scenario gets a test. Docs change in the same PR.
+5. `/spec-review`, manual test, `/wb-code-review`, until each is clean.
+6. Before a commit: `pnpm lint`, `pnpm test` and `pnpm test:e2e` all pass.
+7. `/openspec-archive-change`, then check what it changed in `openspec/specs/`.
+8. Add an entry to `docs/ai-evidence-log.md`.
+
+QA automation is paused while the application is being built. That covers the
+Playwright tests in `qa/`, the `/qa` skill, the `qa-tester` agent and the full
+`pnpm qa` pass. It restarts once every slice is built, as one full pass before
+submission. Until then do not add or update tests under `qa/tests` and do not
+run the QA agent. Unit tests and HTTP-level API tests are not paused: they are
+written with the code in every slice. When QA does run, it runs on a
+lower-cost model (the `qa-tester` agent is set to Sonnet).
+
+Implementation happens in one session. Sub-agents are for the independent
+checks only: `proposal-verifier`, `qa-tester`, and a code review in a fresh
+session. A check is worth nothing if the author of the work runs it on itself.
+
+The Port Kit names these steps `/opsx:propose`, `/opsx:apply`, `/opsx:archive`
+and `/code-review`. OpenSpec 2.2 ships them as the skills named above, and the
+review skill is `wb-code-review` so it cannot be confused with Claude Code's
+built-in `/code-review`.
+
+## Non-negotiables
+- Rules, permissions and authority limits are enforced in the API. The console may hide a button; it never decides (ADR-002).
+- Money is integer centavos end to end and rates are integer basis points. No floating-point arithmetic on money (ADR-001).
+- Every external service is a simulator behind a port in `packages/contracts`. Never call a real provider, sandbox or public list. Lending modules never import a simulator directly.
+- Everything a simulator produces is labelled simulated in the response, the stored record and the console.
+- Every state change writes its activity-history row in the same database transaction.
+- Maker-checker compares user ids, never roles.
+- Schema changes go through migrations. `synchronize` stays off.
+- Nothing is committed with a lint error or a failing unit or HTTP-level test.
+- `docs/qa/automation-test-report.md` is written by `pnpm qa` and is never edited by hand.
+- A failing test is never skipped, retried or weakened to get a pass.
+- Synthetic data only. Never log secrets, tokens or personal data.
+- Stay on the reference stack majors: Node 22, NestJS 11, TypeScript 5, TypeORM 0.3, ESLint 9, Next.js 16, React 19, Tailwind 4, pnpm 9. The registry's default versions are newer, so always install with an explicit version range.
+- Before writing Next.js code, read the relevant guide in `apps/backoffice/node_modules/next/dist/docs/` (see `apps/backoffice/AGENTS.md`).
+
+## Commits and PRs
+- Commits: Conventional Commits, for example `feat(decisioning): add knockout rules`
+- PR title: `<change-id>: <what changed>`, for example `add-credit-decision: automated decision with reason codes`
+- Agents never approve or merge. Commit or push only when asked.
+
+## Output requirements
+State the specs relied on, the change folder, the tasks done, the tests run
+with their results, anything not verified, and any spec gaps found.

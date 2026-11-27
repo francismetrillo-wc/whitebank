@@ -1,0 +1,21 @@
+# Keep host artefacts out of the build context: images install and build from source.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+qa/results
+qa/tests
+qa/scripts
+
+# Never bake local configuration into an image.
+**/.env
+**/.env.*
+!**/.env.example
+
+.git
+.github
+docs
+openspec
+*.md

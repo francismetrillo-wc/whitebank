@@ -1,0 +1,26 @@
+schema: spec-driven
+
+context: |
+  WhiteBank Lending MVP: a personal loan from application to booking, for bank staff. Web only.
+  Stack: Node 22, NestJS 11, TypeScript 5, TypeORM 0.3 on PostgreSQL, Jest. Next.js 16, React 19,
+  Tailwind 4, shadcn/ui, Vitest. pnpm 9 workspace with Turborepo.
+  Agent guide: AGENTS.md. Binding decisions: docs/adr/ (cite rules as ADR-n Rm).
+  Layout: apps/api (rules, permissions, state changes, simulators), apps/backoffice (staff console),
+  packages/contracts (port interfaces for the external services).
+  Every external service is a simulator behind a port. No real provider is ever called. Synthetic data only.
+  Staff roles: loan officer, approver, loan operations, loan operations supervisor.
+
+rules:
+  proposal:
+    - Name the modules that change and why.
+    - State what is out of scope, and which PRD requirement IDs (LND-...) are covered or deferred.
+    - List the assumptions made where the brief is silent.
+  specs:
+    - Every requirement is a "### Requirement:" block with at least one "#### Scenario:" written as GIVEN / WHEN / THEN.
+    - Specs describe observable behavior, never implementation.
+    - Scenarios name the seeded users and applicants and use exact amounts.
+    - Every refusal (validation, permission, authority limit, maker-checker, duplicate) has its own scenario.
+  tasks:
+    - Interfaces and contracts first, then implementation, tests, docs.
+    - Every Scenario has a task that tests it.
+    - A schema change is a migration task. No task uses synchronize.
