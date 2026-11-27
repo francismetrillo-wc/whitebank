@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Lets the full QA pass be started by hand from the Actions tab.
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      # The HTTP-level API tests run against a real PostgreSQL, the same major as docker-compose.yml.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: whitebank
+          POSTGRES_PASSWORD: whitebank
+          POSTGRES_DB: whitebank_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U whitebank -d whitebank_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+
+    env:
+      TEST_DATABASE_URL: postgres://whitebank:whitebank@localhost:5432/whitebank_test
+      NEXT_TELEMETRY_DISABLED: '1'
+      TURBO_TELEMETRY_DISABLED: '1'
+      # Base commit for `turbo --affected`: the PR base, or the previous commit on main.
+      TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # pnpm version comes from "packageManager" in package.json; Node from .nvmrc.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Only the packages a change touches (and their dependents) are linted, tested and built.
+      - name: Lint, test and build what this change affects
+        run: pnpm exec turbo run lint test test:e2e build --affected
+
+  # The full QA pass: every test layer, ending with a browser driving the Docker Compose stack.
+  # Paused while the application is being built, so it runs only when started by hand.
+  # To make it a gate on every pull request again, remove the `if` below.
+  qa:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      TURBO_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install the browser Playwright drives
+        run: pnpm --filter @whitebank/qa exec playwright install --with-deps chromium
+
+      # Starts PostgreSQL, builds and starts the stack, runs every layer, writes the report.
+      - name: Run the full QA pass
+        run: pnpm qa
+
+      - name: Keep the report and any failure traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: |
+            docs/qa/automation-test-report.md
+            qa/results/
+          if-no-files-found: warn

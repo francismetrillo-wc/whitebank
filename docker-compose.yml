@@ -1,0 +1,63 @@
+# One file for both ways of running the system.
+#
+#   pnpm db:up              PostgreSQL only; run the API and the staff console with `pnpm dev`
+#   docker compose up --build   everything in containers: http://localhost:3000
+#
+# All values here are local development defaults. Nothing in this file is a secret.
+name: whitebank
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: whitebank
+      POSTGRES_PASSWORD: whitebank
+      POSTGRES_DB: whitebank_dev
+    ports:
+      - '${DB_PORT:-5432}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Creates whitebank_test for the automated tests the first time the volume is initialised.
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U whitebank -d whitebank_dev']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://whitebank:whitebank@db:5432/whitebank_dev
+      PORT: '3001'
+      APP_ENV: local
+    ports:
+      - '3001:3001'
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:3001/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backoffice:
+    build:
+      context: .
+      dockerfile: apps/backoffice/Dockerfile
+    environment:
+      # The staff console calls the API server-side, over the compose network.
+      API_INTERNAL_URL: http://api:3001
+      PORT: '3000'
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db-data:
