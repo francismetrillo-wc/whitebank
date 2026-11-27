@@ -35,3 +35,20 @@ export const centavosTransformer: ValueTransformer = {
   to: centavosToColumn,
   from: centavosFromColumn,
 };
+
+/**
+ * Centavos as text for a person, for example 15000000 becomes "₱150,000.00".
+ * Integer arithmetic only, and no dependence on the machine's locale data:
+ * the result is stored in history summaries and must always be the same.
+ */
+export function formatCentavos(centavos: number): string {
+  assertCentavos(centavos);
+  const sign = centavos < 0 ? '-' : '';
+  const absolute = Math.abs(centavos);
+  const cents = absolute % 100;
+  const pesos = String((absolute - cents) / 100).replace(
+    /\B(?=(\d{3})+(?!\d))/g,
+    ',',
+  );
+  return `${sign}₱${pesos}.${String(cents).padStart(2, '0')}`;
+}

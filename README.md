@@ -5,9 +5,11 @@ capture, automated credit decision, referral review, approval within an
 authority limit, and booking into a simulated core banking service.
 
 **Status: in progress.** Built so far: the foundation (API, staff console,
-database, tests, CI) and staff sign-in with roles enforced by the API. The
-lending features arrive one slice at a time; `openspec/` shows what is
-specified and what is built.
+database, tests, CI), staff sign-in with roles enforced by the API, and
+application capture with a permanent case history. An application can be
+drafted and submitted; the automated decision is the next slice, so a
+submitted application waits. `openspec/` shows what is specified and what is
+built.
 
 **Everything external is simulated.** The credit bureau, KYC and AML
 screening, core banking and disbursement are simulators inside this
@@ -56,6 +58,67 @@ whoever submits a booking is never the one who checks it.
 What each role may do is decided by the API on every request. The console
 only presents: its sign-in page and its redirects are conveniences, not
 controls.
+
+### Capture an application
+
+Sign in as the loan officer, `paolo.tan`, and open **Applications**. Choose
+an applicant, enter an amount and a tenor, save the draft, then submit it.
+
+One product is seeded: **Personal Loan**, ₱20,000.00 to ₱500,000.00, over 6
+to 36 months. Five applicants are seeded. All are synthetic: no real person,
+employer or figure. The income and obligations on file only pre-fill the
+form; an application stores what the officer declares.
+
+| Applicant | Born | Employer, since | Income a month | Obligations a month |
+|---|---|---|---|---|
+| Maria Santos | 1995-03-14 | Lumen Health Systems, 2019-06-01 | ₱78,000.00 | ₱12,000.00 |
+| Joel Reyes | 1999-08-22 | Brightline BPO Services, 2023-09-01 | ₱56,000.00 | ₱6,000.00 |
+| Ramon Cruz | 1974-05-09 | Undisclosed trading company, 2021-02-01 | ₱60,000.00 | ₱0.00 |
+| Nico Villareal | 1991-01-30 | Sierra Telecom, 2018-04-01 | ₱70,000.00 | ₱30,100.00 |
+| Rafael Gomez | 1982-07-17 | Gomez Hardware (owner), 2012-03-01 | ₱180,000.00 | ₱35,000.00 |
+
+The seeded users, product and applicants are demonstration data. They are
+put back to these values every time the API starts.
+
+Every change to an application (created, edited, submitted) adds an entry to
+its case history: who, what, when, and for an edit the old and new values.
+The entry is saved in the same database transaction as the change, and the
+database refuses any attempt to alter, delete or empty the history.
+
+## API
+
+Every route needs a session except sign-in and the health check. Money is
+integer centavos in every request and response (`...Centavos`).
+
+| Route | Who | What it does |
+|---|---|---|
+| `POST /api/auth/sign-in` | anyone | Starts a session |
+| `POST /api/auth/sign-out` | any signed-in user | Ends the session |
+| `GET /api/auth/me` | any signed-in user | The signed-in user |
+| `GET /api/health` | anyone | Health of the API and its database |
+| `GET /api/products` | loan officer | The Personal Loan and its limits |
+| `GET /api/applicants` | loan officer | The seeded applicants |
+| `POST /api/applications` | loan officer | Creates a draft; it may be partial |
+| `GET /api/applications` | loan officer | Applications, newest first (at most 200) |
+| `GET /api/applications/:id` | loan officer | One application with its case history |
+| `PATCH /api/applications/:id` | loan officer | Changes a draft: a field not sent is left alone, `null` clears it |
+| `POST /api/applications/:id/submit` | loan officer | Submits a complete draft |
+
+A refusal is an RFC 9457 problem document (`application/problem+json`) with a
+stable `type`, and an `errors` list when it concerns particular fields.
+
+| Status | `type` | When |
+|---|---|---|
+| 400 | `/problems/validation-failed` | A value is not well formed: not a whole number, negative, too large, a zero income, an unknown field, a malformed id |
+| 401 | `/problems/not-signed-in` | No session, or one that is unknown or expired |
+| 401 | `/problems/invalid-credentials` | Wrong username or password |
+| 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
+| 404 | `/problems/not-found` | No application with this id |
+| 409 | `/problems/wrong-state` | The application is no longer a draft |
+| 422 | `/problems/outside-product-limits` | An amount or tenor outside the product's limits, with the limit stated |
+| 422 | `/problems/application-incomplete` | Submitting without every required item, each one listed |
+| 422 | `/problems/unknown-applicant`, `/problems/unknown-product` | The applicant or product named does not exist |
+| 429 | `/problems/rate-limited` | Too many requests in a minute |
 
 ## Develop
 

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Suspense } from "react";
+import { ConsoleNav } from "@/components/console-nav";
 import { SignedInOnly } from "@/components/signed-in-only";
 import {
   SignedInUser,
@@ -21,12 +23,16 @@ export default function ConsoleLayout({
       <header className="border-b">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="font-semibold tracking-tight">
+            <Link href="/" className="font-semibold tracking-tight">
               WhiteBank Lending
-            </span>
+            </Link>
             <Badge variant="outline" title="No real provider is ever called">
               Simulated services
             </Badge>
+            {/* Depends on who is signed in, so it waits for the session. */}
+            <Suspense fallback={null}>
+              <ConsoleNav />
+            </Suspense>
           </div>
           <Suspense fallback={<SignedInUserPlaceholder />}>
             <SignedInUser />
