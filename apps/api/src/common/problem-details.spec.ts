@@ -2,11 +2,32 @@ import { ForbiddenException } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
 import {
   flattenValidationErrors,
+  ProblemException,
   toProblemDetails,
   toRequestValidationException,
 } from './problem-details';
 
 describe('toProblemDetails', () => {
+  it('gives a refusal its own stable type and title', () => {
+    const problem = toProblemDetails(
+      new ProblemException(
+        403,
+        '/problems/not-permitted',
+        'Not permitted',
+        'Your role cannot do this.',
+      ),
+      '/api/applications/1/approve',
+    );
+
+    expect(problem).toEqual({
+      type: '/problems/not-permitted',
+      title: 'Not permitted',
+      status: 403,
+      detail: 'Your role cannot do this.',
+      instance: '/api/applications/1/approve',
+    });
+  });
+
   it('maps an HTTP exception to a plain problem with the standard title', () => {
     const problem = toProblemDetails(
       new ForbiddenException('Only an approver can approve a loan.'),

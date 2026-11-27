@@ -32,7 +32,26 @@ export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 export const PROBLEM_TYPES = {
   blank: 'about:blank',
   validationFailed: '/problems/validation-failed',
+  notSignedIn: '/problems/not-signed-in',
+  invalidCredentials: '/problems/invalid-credentials',
+  notPermitted: '/problems/not-permitted',
+  rateLimited: '/problems/rate-limited',
 } as const;
+
+/**
+ * A refusal with its own stable problem type, so the console and the tests
+ * can tell refusals apart without reading the text (ADR-002 R6).
+ */
+export class ProblemException extends HttpException {
+  constructor(
+    status: number,
+    readonly problemType: string,
+    readonly title: string,
+    detail: string,
+  ) {
+    super(detail, status);
+  }
+}
 
 /** Thrown by the global validation pipe so the filter can list each bad field. */
 export class RequestValidationException extends BadRequestException {
@@ -101,6 +120,16 @@ export function toProblemDetails(
       detail: exception.message,
       instance,
       errors: exception.fieldErrors,
+    };
+  }
+
+  if (exception instanceof ProblemException) {
+    return {
+      type: exception.problemType,
+      title: exception.title,
+      status: exception.getStatus(),
+      detail: exception.message,
+      instance,
     };
   }
 

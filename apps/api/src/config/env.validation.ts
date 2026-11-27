@@ -9,6 +9,7 @@ import {
   IsString,
   Max,
   Min,
+  MinLength,
   validateSync,
 } from 'class-validator';
 
@@ -31,8 +32,26 @@ export class EnvironmentVariables {
   @Max(65535)
   PORT: number = 3001;
 
+  /**
+   * Required, with no default. `local` switches on the API reference, which
+   * is served without a session, so the environment is never assumed: a
+   * forgotten variable stops the start-up instead of opening that route.
+   */
   @IsIn(APP_ENVIRONMENTS)
-  APP_ENV: AppEnvironment = 'local';
+  APP_ENV!: AppEnvironment;
+
+  /**
+   * The password every seeded demo user signs in with. Required, with no
+   * default, so it is never a value baked into the code. Stored only hashed.
+   */
+  @IsString()
+  @MinLength(8)
+  DEMO_PASSWORD!: string;
+
+  /** Requests one client may make per minute before being refused with 429. */
+  @IsInt()
+  @Min(1)
+  RATE_LIMIT_PER_MINUTE: number = 600;
 }
 
 /**

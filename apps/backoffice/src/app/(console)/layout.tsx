@@ -1,0 +1,53 @@
+import { Suspense } from "react";
+import { SignedInOnly } from "@/components/signed-in-only";
+import {
+  SignedInUser,
+  SignedInUserPlaceholder,
+} from "@/components/signed-in-user";
+import { Badge } from "@/components/ui/badge";
+
+/**
+ * The frame around every page a signed-in staff member sees. The product
+ * name and the "simulated" marker are sent immediately; everything else
+ * waits for the session, because it depends on who is signed in.
+ */
+export default function ConsoleLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-full flex-1 flex-col">
+      <header className="border-b">
+        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="font-semibold tracking-tight">
+              WhiteBank Lending
+            </span>
+            <Badge variant="outline" title="No real provider is ever called">
+              Simulated services
+            </Badge>
+          </div>
+          <Suspense fallback={<SignedInUserPlaceholder />}>
+            <SignedInUser />
+          </Suspense>
+        </div>
+      </header>
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-6">
+        {/* No page is rendered until the API has accepted the session. */}
+        <Suspense fallback={<PagePlaceholder />}>
+          <SignedInOnly>{children}</SignedInOnly>
+        </Suspense>
+      </div>
+    </div>
+  );
+}
+
+function PagePlaceholder() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-4">
+      <div className="h-16 w-full animate-pulse rounded bg-muted" />
+      <div className="h-40 w-full animate-pulse rounded bg-muted" />
+    </div>
+  );
+}

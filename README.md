@@ -4,10 +4,10 @@ A personal loan from application to booking, for bank staff: application
 capture, automated credit decision, referral review, approval within an
 authority limit, and booking into a simulated core banking service.
 
-**Status: foundation.** The repository currently holds the walking skeleton:
-the API, the staff console, the database, the tests and CI, all running
-together. The lending features arrive one slice at a time; `openspec/` shows
-what is specified and what is built.
+**Status: in progress.** Built so far: the foundation (API, staff console,
+database, tests, CI) and staff sign-in with roles enforced by the API. The
+lending features arrive one slice at a time; `openspec/` shows what is
+specified and what is built.
 
 **Everything external is simulated.** The credit bureau, KYC and AML
 screening, core banking and disbursement are simulators inside this
@@ -25,9 +25,37 @@ docker compose up --build
 |---|---|
 | Staff console | http://localhost:3000 |
 | API health | http://localhost:3001/api/health |
-| API reference | http://localhost:3001/api/docs |
+| API reference (local run only) | http://localhost:3001/api/docs |
 
-The API applies pending database migrations when it starts.
+The API applies pending database migrations and seeds the demo data when it
+starts.
+
+This is a run for your own machine. It uses a known demo password, shows it
+on the sign-in page and serves the API reference without a session, so
+`docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
+hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
+`DEMO_PASSWORD_HINT`, `APP_ENV=demo` and HTTPS.
+
+### Sign in
+
+Five staff users are seeded. All are synthetic. In the local run they share
+the demo password `whitebank-demo`, and the sign-in page lists them.
+
+| User | Username | Role |
+|---|---|---|
+| Paolo Tan | `paolo.tan` | Loan officer |
+| Rina Aquino | `rina.aquino` | Approver, authority limit ₱1,000,000 |
+| Ben Castro | `ben.castro` | Approver, authority limit ₱250,000 |
+| Marco Bautista | `marco.bautista` | Loan operations |
+| Ella Reyes | `ella.reyes` | Loan operations supervisor |
+
+There are two approvers so that an authority limit can actually be exceeded
+(a personal loan is at most ₱500,000), and two loan operations users so that
+whoever submits a booking is never the one who checks it.
+
+What each role may do is decided by the API on every request. The console
+only presents: its sign-in page and its redirects are conveniences, not
+controls.
 
 ## Develop
 
@@ -98,8 +126,12 @@ if one is missing or invalid.
 |---|---|---|
 | `DATABASE_URL` | API | PostgreSQL connection string (required) |
 | `PORT` | API | Port to listen on (default 3001) |
-| `APP_ENV` | API | `local`, `test` or `demo`; shown in the console |
+| `APP_ENV` | API | `local`, `test` or `demo`; shown in the console (required). Only `local` serves the API reference, which needs no session |
+| `DEMO_PASSWORD` | API | Password of every seeded user (required, at least 8 characters, stored only hashed) |
+| `RATE_LIMIT_PER_MINUTE` | API | Requests one client may make per minute (default 600) |
 | `API_INTERNAL_URL` | Console | Address of the API as seen from the Next.js server |
+| `DEMO_PASSWORD_HINT` | Console | Optional, local only: when set, the sign-in page lists the seeded users and shows this password |
+| `SESSION_COOKIE_SECURE` | Console | The session cookie is HTTPS-only unless this is `false`; set to `false` only for the plain-HTTP local run |
 | `TEST_DATABASE_URL` | API tests | Overrides the default test database |
 
 ## Stack
