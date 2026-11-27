@@ -28,7 +28,7 @@ class FailingCaseHistoryService extends CaseHistoryService {
   }
 }
 
-/** Spec: openspec/changes/add-application-capture/specs/case-history/spec.md */
+/** Spec: openspec/specs/case-history/spec.md */
 describe('Case history (HTTP, real PostgreSQL)', () => {
   const now = new Date('2026-12-01T02:00:00.000Z');
   const clock = new TestClock(now);

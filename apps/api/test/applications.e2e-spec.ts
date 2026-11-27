@@ -20,7 +20,7 @@ import {
   TestClock,
 } from './support/api';
 
-/** Spec: openspec/changes/add-application-capture/specs/loan-applications/spec.md */
+/** Spec: openspec/specs/loan-applications/spec.md */
 describe('Loan applications (HTTP, real PostgreSQL)', () => {
   const now = new Date('2026-12-01T02:00:00.000Z');
   const clock = new TestClock(now);

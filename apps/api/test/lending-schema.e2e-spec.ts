@@ -12,7 +12,7 @@ import {
  * The service enforces the lending rules first. These constraints are the
  * backstop: what the database itself refuses, whatever code asks.
  *
- * Spec: openspec/changes/add-application-capture/specs/loan-applications/spec.md
+ * Spec: openspec/specs/loan-applications/spec.md
  * ("Records carry the tenant identifier") and design.md.
  */
 describe('Lending tables (real PostgreSQL)', () => {

@@ -13,7 +13,7 @@ import {
   type TestApi,
 } from './support/api';
 
-/** Spec: openspec/changes/add-application-capture/specs/loan-applications/spec.md */
+/** Spec: openspec/specs/loan-applications/spec.md */
 describe('Seeded product and applicants (HTTP, real PostgreSQL)', () => {
   let app: TestApi;
   let tokens: Record<StaffName, string>;
