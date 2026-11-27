@@ -8,7 +8,7 @@ import type { ProblemDetails } from '../src/common/problem-details';
 import type { AppEnvironment } from '../src/config/env.validation';
 
 /**
- * Spec: openspec/changes/add-staff-sign-in/specs/staff-access/spec.md
+ * Spec: openspec/specs/staff-access/spec.md
  * ("API reference only in the local environment").
  *
  * The reference is served outside the guards, so wherever it is mounted it

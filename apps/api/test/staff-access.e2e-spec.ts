@@ -13,7 +13,7 @@ import {
   type TestApi,
 } from './support/api';
 
-/** Spec: openspec/changes/add-staff-sign-in/specs/staff-access/spec.md */
+/** Spec: openspec/specs/staff-access/spec.md */
 describe('Staff access (HTTP, real PostgreSQL)', () => {
   let app: TestApi;
   let database: DataSource;

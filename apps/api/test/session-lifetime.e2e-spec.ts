@@ -13,7 +13,7 @@ const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
 const SIGN_IN_TIME = new Date('2026-12-01T01:00:00.000Z');
 
 /**
- * Spec: openspec/changes/add-staff-sign-in/specs/staff-access/spec.md
+ * Spec: openspec/specs/staff-access/spec.md
  * ("A session SHALL end ... eight hours after it was issued").
  *
  * The API's clock is replaced, so these tests state the lifetime exactly

@@ -1,3 +1,9 @@
+## Purpose
+
+Lets seeded staff sign in to the lending system, and makes the API refuse
+every request that does not come from a signed-in user whose role is allowed
+to make it.
+
 ## ADDED Requirements
 
 ### Requirement: Seeded staff users

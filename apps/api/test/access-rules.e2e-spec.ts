@@ -64,7 +64,7 @@ class RestrictedClassProbeController {
   }
 }
 
-/** Spec: openspec/changes/add-staff-sign-in/specs/staff-access/spec.md */
+/** Spec: openspec/specs/staff-access/spec.md */
 describe('Access is denied by default (HTTP, real PostgreSQL)', () => {
   let app: TestApi;
 

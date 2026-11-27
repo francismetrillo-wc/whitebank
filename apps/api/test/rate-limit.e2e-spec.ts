@@ -3,7 +3,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types';
 import type { ProblemDetails } from '../src/common/problem-details';
 
-/** Spec: openspec/changes/add-staff-sign-in/specs/staff-access/spec.md */
+/** Spec: openspec/specs/staff-access/spec.md */
 describe('Rate limiting (HTTP, real PostgreSQL)', () => {
   const LIMIT = 5;
   const original = process.env.RATE_LIMIT_PER_MINUTE;
