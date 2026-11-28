@@ -1,5 +1,5 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { part, signInAs } from "./support";
+import { type Captured, field, part, signInAs } from "./support";
 
 /**
  * Where edition 2.0 lives (ADR-005). Defaults match docker-compose.yml.
@@ -10,6 +10,8 @@ export const loanServiceUrl =
   process.env.QA_LOAN_SERVICE_URL ?? "http://localhost:4003";
 export const customerProfileUrl =
   process.env.QA_CUSTOMER_PROFILE_URL ?? "http://localhost:4004";
+export const eSignatureUrl =
+  process.env.QA_ESIGNATURE_URL ?? "http://localhost:4006";
 
 /** The seeded customers, by the first name the specs use. */
 export const CUSTOMERS = {
@@ -139,4 +141,104 @@ export async function profileOf(
   return (await response.json()) as {
     account: { accountReference: string; balanceCentavos: number };
   };
+}
+
+/** An application as the loan microservice gives it to the page. */
+export interface BorrowersApplication {
+  id: string;
+  reference: string;
+  borrowerStatus: string;
+  offer: {
+    state: string;
+    agreement: { envelopeReference: string };
+  } | null;
+}
+
+/** A customer's applications, newest first, asked of the loan microservice. */
+export async function borrowersApplications(
+  request: APIRequestContext,
+  who: Customer,
+): Promise<BorrowersApplication[]> {
+  const response = await request.get(
+    `${loanServiceUrl}/customers/${CUSTOMERS[who].reference}/dashboard`,
+  );
+  expect(response.status()).toBe(200);
+  const { applications } = (await response.json()) as {
+    applications: BorrowersApplication[];
+  };
+  return applications;
+}
+
+/** One of a customer's applications, by its reference. */
+export async function borrowersApplication(
+  request: APIRequestContext,
+  who: Customer,
+  reference: string,
+): Promise<BorrowersApplication> {
+  const found = (await borrowersApplications(request, who)).find(
+    (one) => one.reference === reference,
+  );
+  expect(found, `${reference} among ${who}'s applications`).toBeTruthy();
+  return found!;
+}
+
+/**
+ * Sets the e-signature service to fail its next call, without a screen:
+ * for a failure that lending, not the borrower, is to meet.
+ */
+export async function failESignatureOnce(
+  request: APIRequestContext,
+  how: "OUTAGE" | "TIMEOUT",
+): Promise<void> {
+  const response = await request.put(
+    `${loanServiceUrl}/simulation/e-signature`,
+    { data: { nextCall: how } },
+  );
+  expect(response.status()).toBe(200);
+}
+
+/**
+ * Opens an application in the staff console of edition 2.0, by its
+ * reference, as whoever is signed in.
+ */
+export async function openInConsole(
+  page: Page,
+  reference: string,
+): Promise<Captured> {
+  await page.goto("/applications");
+  await part(page, "application-row")
+    .filter({ hasText: reference })
+    .getByRole("link", { name: reference })
+    .click();
+  await page.waitForURL(/\/applications\/[0-9a-f-]{36}$/);
+  await expect(part(page, "application-reference")).toHaveText(reference);
+  return { path: new URL(page.url()).pathname, reference };
+}
+
+/** On the dashboard of the borrower's page: opens the latest application's offer. */
+export async function openOffer(page: Page): Promise<void> {
+  await inApp(page, "offer-link").click();
+  await expect(inApp(page, "offer")).toBeVisible();
+}
+
+/**
+ * As the loan officer on the screen: recommends approval of a referred
+ * application at other terms than the system's, with the reason they need.
+ */
+export async function recommendAt(
+  page: Page,
+  application: Captured,
+  amount: string,
+  tenor: string,
+): Promise<void> {
+  await page.goto(application.path);
+  await page.getByRole("link", { name: "Recommend" }).click();
+  await field(page, "Amount (₱)").fill(amount);
+  await field(page, "Tenor (months)").fill(tenor);
+  await field(page, "Reason").selectOption("RV-INCOME-VERIFIED");
+  await field(page, "Rationale").fill(
+    "Six months of payslips show a steady income.",
+  );
+  await page.getByRole("button", { name: "Send the recommendation" }).click();
+  await page.waitForURL((url) => url.pathname === application.path);
 }
