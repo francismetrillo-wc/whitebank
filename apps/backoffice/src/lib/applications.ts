@@ -28,8 +28,45 @@ export const APPLICATION_STATUSES = [
   "BOOKING_PENDING_CHECK",
   "BOOKING_FAILED",
   "BOOKED",
+  // Edition 2.0 only: the borrower has accepted and signed the offer.
+  "READY_FOR_BOOKING",
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+/**
+ * How an application reached lending. The API returns it in edition 2.0
+ * only; in edition 1.0 an application carries none and the console shows
+ * none.
+ */
+export const CHANNELS = ["STAFF_ASSISTED", "WHITEBANK_APP"] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+const CHANNEL_LABELS: Record<Channel, string> = {
+  STAFF_ASSISTED: "Staff-assisted",
+  // The borrower's app in this build is a web page that stands for it.
+  WHITEBANK_APP: "WhiteBank app (simulated)",
+};
+
+/** A channel the console does not know yet is shown as it is, not hidden. */
+export function channelLabel(channel: string): string {
+  return CHANNEL_LABELS[channel as Channel] ?? channel;
+}
+
+/**
+ * Who brought the application to lending, and when. One the borrower's app
+ * sent was never created by a staff member, and says so.
+ */
+export function arrivalSentence(application: {
+  channel?: string;
+  applicant: { fullName: string };
+  createdBy: { fullName: string };
+  createdAt: string;
+}): string {
+  const when = formatDateTime(application.createdAt);
+  return application.channel === "WHITEBANK_APP"
+    ? `Sent by the ${channelLabel(application.channel)} on ${application.applicant.fullName}'s behalf on ${when}.`
+    : `Created by ${application.createdBy.fullName} on ${when}.`;
+}
 
 export interface Product {
   code: string;
@@ -72,6 +109,8 @@ export interface ApplicationSummary {
   id: string;
   reference: string;
   status: ApplicationStatus;
+  /** Edition 2.0 only. */
+  channel?: Channel;
   applicant: { id: string; reference: string; fullName: string };
   product: { code: string; name: string };
   requestedAmountCentavos: number | null;
@@ -84,6 +123,8 @@ export interface Application {
   id: string;
   reference: string;
   status: ApplicationStatus;
+  /** Edition 2.0 only. */
+  channel?: Channel;
   applicant: Applicant;
   product: Product;
   requestedAmountCentavos: number | null;
@@ -136,6 +177,7 @@ const STATUS_LABELS: Record<ApplicationStatus, string> = {
   BOOKING_PENDING_CHECK: "Awaiting booking check",
   BOOKING_FAILED: "Booking failed",
   BOOKED: "Booked",
+  READY_FOR_BOOKING: "Ready for booking",
 };
 
 /** A status the console does not know yet is shown as it is, not hidden. */

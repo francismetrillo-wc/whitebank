@@ -1,6 +1,11 @@
 export interface DemoApplicant {
   /** Stable key. The seeding upserts on it. */
   reference: string;
+  /**
+   * The core's own reference for the customer: what the systems outside
+   * lending know the person by (ADR-005).
+   */
+  coreCustomerReference: string;
   fullName: string;
   /** ISO date. */
   dateOfBirth: string;
@@ -34,6 +39,7 @@ export interface DemoApplicant {
 export const DEMO_APPLICANTS: readonly DemoApplicant[] = [
   {
     reference: 'APL-0001',
+    coreCustomerReference: 'CUS-0001',
     fullName: 'Maria Santos',
     dateOfBirth: '1995-03-14',
     employerName: 'Lumen Health Systems',
@@ -43,6 +49,7 @@ export const DEMO_APPLICANTS: readonly DemoApplicant[] = [
   },
   {
     reference: 'APL-0002',
+    coreCustomerReference: 'CUS-0002',
     fullName: 'Joel Reyes',
     dateOfBirth: '1999-08-22',
     employerName: 'Brightline BPO Services',
@@ -52,6 +59,7 @@ export const DEMO_APPLICANTS: readonly DemoApplicant[] = [
   },
   {
     reference: 'APL-0003',
+    coreCustomerReference: 'CUS-0003',
     fullName: 'Ramon Cruz',
     dateOfBirth: '1974-05-09',
     employerName: 'Undisclosed trading company',
@@ -61,6 +69,7 @@ export const DEMO_APPLICANTS: readonly DemoApplicant[] = [
   },
   {
     reference: 'APL-0004',
+    coreCustomerReference: 'CUS-0004',
     fullName: 'Nico Villareal',
     dateOfBirth: '1991-01-30',
     employerName: 'Sierra Telecom',
@@ -70,6 +79,7 @@ export const DEMO_APPLICANTS: readonly DemoApplicant[] = [
   },
   {
     reference: 'APL-0005',
+    coreCustomerReference: 'CUS-0005',
     fullName: 'Rafael Gomez',
     dateOfBirth: '1982-07-17',
     employerName: 'Gomez Hardware (owner)',

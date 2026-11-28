@@ -1,12 +1,15 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThanOrEqual, Repository } from 'typeorm';
 import { Clock } from '../common/clock';
+import { Edition } from '../config/edition';
+import type { EnvironmentVariables } from '../config/env.validation';
 import { invalidCredentials } from './auth.problems';
 import { hashPassword, verifyPassword } from './password';
 import { SessionEntity } from './session.entity';
-import type { AuthenticatedUser } from './staff';
+import { type AuthenticatedUser, CHANNEL_ROLE } from './staff';
 import { UserEntity } from './user.entity';
 
 /** A session ends eight hours after sign-in, or at sign-out. */
@@ -34,6 +37,8 @@ export class AuthService {
     @InjectRepository(SessionEntity)
     private readonly sessions: Repository<SessionEntity>,
     private readonly clock: Clock,
+    private readonly edition: Edition,
+    private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
 
   async signIn(username: string, password: string): Promise<SignInResult> {
@@ -70,6 +75,26 @@ export class AuthService {
     if (session.expiresAt.getTime() <= this.clock.now().getTime()) return null;
 
     return toAuthenticatedUser(session.user);
+  }
+
+  /**
+   * The channel identity, when the token is the channel's credential, or
+   * null (ADR-005 R5). Only in edition 2.0: in edition 1.0 no token is a
+   * credential. The comparison is of two digests of equal length, in
+   * constant time, so that neither the credential nor its length can be
+   * learned from how long a refusal takes.
+   */
+  async authenticateChannel(token: string): Promise<AuthenticatedUser | null> {
+    if (!this.edition.hasBorrowerJourney) return null;
+    const credential = this.config.get('CHANNEL_API_KEY', { infer: true });
+    if (!credential) return null;
+    const same = timingSafeEqual(
+      createHash('sha256').update(token).digest(),
+      createHash('sha256').update(credential).digest(),
+    );
+    if (!same) return null;
+    const user = await this.users.findOne({ where: { role: CHANNEL_ROLE } });
+    return user ? toAuthenticatedUser(user) : null;
   }
 
   async signOut(token: string): Promise<void> {

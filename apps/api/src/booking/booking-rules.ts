@@ -5,7 +5,7 @@ import type {
   RepaymentInstalment,
 } from '@whitebank/contracts';
 import type { ApplicationStatus } from '../applications/application.types';
-import type { StaffRole } from '../auth/staff';
+import type { Role } from '../auth/staff';
 import { isCalendarDate, isUtcInstant } from '../common/calendar-date';
 
 /**
@@ -47,12 +47,12 @@ const NEEDED: Record<BookingAct, readonly ApplicationStatus[]> = {
 };
 
 /** The acts each role may take at all. The route's guard enforces the same. */
-const ACTS_OF: Partial<Record<StaffRole, readonly BookingAct[]>> = {
+const ACTS_OF: Partial<Record<Role, readonly BookingAct[]>> = {
   LOAN_OPS: ['SUBMIT', 'RETRY'],
   LOAN_OPS_SUPERVISOR: ['CHECK', 'RETRY'],
 };
 
-export const isLoanOperations = (role: StaffRole): boolean =>
+export const isLoanOperations = (role: Role): boolean =>
   role === 'LOAN_OPS' || role === 'LOAN_OPS_SUPERVISOR';
 
 /**
@@ -102,7 +102,7 @@ export interface BookingActions {
  * in which the check would otherwise be offered.
  */
 export function bookingActionsFor(
-  viewer: { id: string; role: StaffRole },
+  viewer: { id: string; role: Role },
   status: ApplicationStatus,
   booking: { madeByUserId: string } | null,
 ): BookingActions {

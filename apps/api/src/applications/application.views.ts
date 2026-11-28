@@ -39,9 +39,20 @@ export const toProductView = (product: ProductEntity): ProductView => ({
   monthlyRateBpByGrade: product.monthlyRateBpByGrade,
 });
 
-export const toApplicantView = (applicant: ApplicantEntity): ApplicantView => ({
+/**
+ * An applicant. In edition 2.0 (`journey`) it also carries the core's own
+ * reference for the customer; in edition 1.0 the answer is as it always
+ * was (ADR-005 R4).
+ */
+export const toApplicantView = (
+  applicant: ApplicantEntity,
+  journey = false,
+): ApplicantView => ({
   id: applicant.id,
   reference: applicant.reference,
+  ...(journey
+    ? { coreCustomerReference: applicant.coreCustomerReference }
+    : {}),
   fullName: applicant.fullName,
   dateOfBirth: applicant.dateOfBirth,
   employerName: applicant.employerName,
@@ -55,12 +66,15 @@ const toStaffReference = (user: UserEntity): StaffReference => ({
   fullName: user.fullName,
 });
 
+/** In edition 2.0 (`journey`) the summary also says which channel it came through. */
 export const toApplicationSummary = (
   application: ApplicationEntity,
+  journey = false,
 ): ApplicationSummaryView => ({
   id: application.id,
   reference: application.reference,
   status: application.status,
+  ...(journey ? { channel: application.channel } : {}),
   applicant: {
     id: application.applicant.id,
     reference: application.applicant.reference,
@@ -104,6 +118,11 @@ export interface ApplicationParts {
   loanAccount: LoanAccountView | null;
   disbursement: DisbursementView | null;
   bookingActions: BookingActionsView;
+  /**
+   * True in edition 2.0. The answer then also carries what the borrower's
+   * journey adds; in edition 1.0 it is as it always was (ADR-005 R4).
+   */
+  journey?: boolean;
 }
 
 export const toApplicationView = (
@@ -119,12 +138,14 @@ export const toApplicationView = (
     loanAccount,
     disbursement,
     bookingActions,
+    journey = false,
   }: ApplicationParts,
 ): ApplicationView => ({
   id: application.id,
   reference: application.reference,
   status: application.status,
-  applicant: toApplicantView(application.applicant),
+  ...(journey ? { channel: application.channel } : {}),
+  applicant: toApplicantView(application.applicant, journey),
   product: toProductView(application.product),
   requestedAmountCentavos: application.requestedAmountCentavos,
   requestedTenorMonths: application.requestedTenorMonths,

@@ -7,8 +7,8 @@ import type { Reflector } from '@nestjs/core';
 import {
   type AuthenticatedRequest,
   type AuthenticatedUser,
+  type Role,
   STAFF_ROLES,
-  type StaffRole,
 } from './staff';
 
 export const IS_PUBLIC = 'access:public';
@@ -22,11 +22,13 @@ export const ALLOWED_ROLES = 'access:roles';
 /** No session needed. Only sign-in and the health check may use this. */
 export const Public = () => SetMetadata(IS_PUBLIC, true);
 
-/** Only staff with one of these roles may call the route. */
-export const Roles = (...roles: StaffRole[]) =>
-  SetMetadata(ALLOWED_ROLES, roles);
+/** Only a caller with one of these roles may call the route. */
+export const Roles = (...roles: Role[]) => SetMetadata(ALLOWED_ROLES, roles);
 
-/** Any signed-in staff member may call the route. */
+/**
+ * Any signed-in staff member may call the route. The borrower's app is not
+ * staff, and is not admitted (ADR-005 R5).
+ */
 export const AnyRole = () => SetMetadata(ALLOWED_ROLES, STAFF_ROLES);
 
 /**
@@ -36,8 +38,8 @@ export const AnyRole = () => SetMetadata(ALLOWED_ROLES, STAFF_ROLES);
 export function allowedRoles(
   reflector: Reflector,
   context: ExecutionContext,
-): readonly StaffRole[] | undefined {
-  return reflector.getAllAndOverride<readonly StaffRole[] | undefined>(
+): readonly Role[] | undefined {
+  return reflector.getAllAndOverride<readonly Role[] | undefined>(
     ALLOWED_ROLES,
     [context.getHandler(), context.getClass()],
   );

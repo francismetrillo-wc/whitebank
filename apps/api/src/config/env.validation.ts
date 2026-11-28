@@ -7,15 +7,29 @@ import {
   IsInt,
   IsNotEmpty,
   IsString,
+  IsUrl,
+  Matches,
   Max,
   Min,
   MinLength,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
 /** Where this instance is running. Shown in the UI so nobody mistakes a demo for anything else. */
 export const APP_ENVIRONMENTS = ['local', 'test', 'demo'] as const;
 export type AppEnvironment = (typeof APP_ENVIRONMENTS)[number];
+
+/**
+ * Which build of the system this instance is (ADR-005 R1). `1.0` carries a
+ * loan from a staff member's form to a booked loan. `2.0` adds the
+ * borrower's journey through systems simulated outside lending.
+ */
+export const EDITIONS = ['1.0', '2.0'] as const;
+export type EditionName = (typeof EDITIONS)[number];
+
+const inEditionTwo = (env: EnvironmentVariables) => env.EDITION === '2.0';
+const SERVICE_URL = { require_tld: false, protocols: ['http', 'https'] };
 
 /**
  * Every environment variable the API reads. Anything not listed here is not
@@ -61,6 +75,51 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   PROVIDER_TIMEOUT_MS: number = 3000;
+
+  /**
+   * The edition. `1.0` when unset, so that a forgotten variable gives the
+   * proven behaviour; any other value stops the start (ADR-005 R1).
+   */
+  @IsIn(EDITIONS, { message: 'EDITION must be 1.0 or 2.0' })
+  EDITION: EditionName = '1.0';
+
+  /**
+   * Where the simulated services outside lending answer. Edition 2.0 only,
+   * and required there: each is a service of this repository, never a real
+   * provider (ADR-005 R6).
+   */
+  @ValidateIf(inEditionTwo)
+  @IsUrl(SERVICE_URL, {
+    message: 'CUSTOMER_PROFILE_URL must be the address of the service',
+  })
+  CUSTOMER_PROFILE_URL?: string;
+
+  @ValidateIf(inEditionTwo)
+  @IsUrl(SERVICE_URL, {
+    message: 'FRAUD_CHECK_URL must be the address of the service',
+  })
+  FRAUD_CHECK_URL?: string;
+
+  @ValidateIf(inEditionTwo)
+  @IsUrl(SERVICE_URL, {
+    message: 'ESIGNATURE_URL must be the address of the service',
+  })
+  ESIGNATURE_URL?: string;
+
+  /**
+   * The credential the borrower's app's backend sends as a bearer token
+   * (ADR-005 R5). Edition 2.0 only, and required there: at least 32
+   * characters, of those a bearer token may hold.
+   */
+  @ValidateIf(inEditionTwo)
+  @IsString({ message: 'CHANNEL_API_KEY must be set in edition 2.0' })
+  @MinLength(32, {
+    message: 'CHANNEL_API_KEY must be at least 32 characters',
+  })
+  @Matches(/^[A-Za-z0-9_-]+$/, {
+    message: 'CHANNEL_API_KEY may hold letters, digits, - and _ only',
+  })
+  CHANNEL_API_KEY?: string;
 }
 
 /**

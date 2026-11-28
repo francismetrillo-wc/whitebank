@@ -98,8 +98,10 @@ Three ports are added to `packages/contracts`:
   `{ provider, envelopeReference, signed, signedAt, signatureReference,
   signerReference }`.
 
-`CoreBankingPort` gains `quoteLoan({ principalCentavos, tenorMonths,
-monthlyRateBp })`, returning the interest, the total to repay, the number
+The core's quote is a port of its own, `LoanQuotePort.quoteLoan({
+principalCentavos, tenorMonths, monthlyRateBp })`, bound to the same
+simulated core, so that nothing written against `CoreBankingPort`,
+existing tests' stand-ins included, changes. It returns the interest, the total to repay, the number
 of instalments, the regular instalment and the last instalment. It opens
 nothing, belongs to no booking, and takes no key and no date. ADR-004 R2
 and R9 say every call to core banking carries the booking's key and the
@@ -246,8 +248,10 @@ offer awaits the borrower, so that every existing requirement about the
 status after an approval stays true. One status is added,
 `READY_FOR_BOOKING`, with the moves `AUTO_APPROVED → READY_FOR_BOOKING`,
 `APPROVED → READY_FOR_BOOKING` and
-`READY_FOR_BOOKING → BOOKING_PENDING_CHECK`. The 1.0 moves stay in the
-table; which a service may make depends on the edition.
+`READY_FOR_BOOKING → BOOKING_PENDING_CHECK`. They are a second table,
+`EDITION_2_MOVES`, beside the first, which is left as it is, so that the
+existing tests of the first ("an approval goes only to booking") still
+say what edition 1.0 does. A service asks for a move in its edition.
 
 Alternative considered: a status `OFFER_PENDING` between approval and
 acceptance. Rejected: it would change what six existing requirements say

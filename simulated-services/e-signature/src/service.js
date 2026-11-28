@@ -1,0 +1,157 @@
+// @ts-check
+import {
+  createService,
+  createStore,
+  HttpError,
+  isKey,
+  isText,
+  reference,
+} from "@whitebank/sim-kit";
+
+export const SIMULATED_E_SIGNATURE = "simulated-e-signature";
+
+/**
+ * @typedef {{
+ *   envelopeReference: string,
+ *   applicationReference: string,
+ *   signerReference: string,
+ *   signerName: string,
+ *   signed: boolean,
+ *   signedByReference: string | null,
+ *   signedAt: string | null,
+ *   signatureReference: string | null,
+ * }} Envelope
+ * @typedef {{
+ *   envelopes: Record<string, Envelope>,
+ *   byKey: Record<string, string>,
+ *   nextEnvelope: number,
+ *   nextSignature: number,
+ * }} State
+ */
+
+/**
+ * An e-signature service that is not one (ADR-005 R6). It prepares an
+ * envelope for one signer, once for each key, and records that signer's
+ * signature once. There is no document in the envelope and no certificate
+ * behind the signature: both are a reference and a time. It calls nothing,
+ * and everything it returns says that it is simulated.
+ *
+ * @param {{ dataDir?: string, holdMs?: number }} [options]
+ */
+export function createESignature({ dataDir, holdMs } = {}) {
+  const store = createStore({
+    dir: dataDir,
+    file: "e-signature.json",
+    /** @returns {State} */
+    initial: () => ({
+      envelopes: {},
+      byKey: {},
+      nextEnvelope: 1,
+      nextSignature: 1,
+    }),
+  });
+  const { state } = store;
+
+  /** @param {string} envelopeReference */
+  const find = (envelopeReference) => {
+    const envelope = state.envelopes[envelopeReference];
+    if (!envelope) {
+      throw new HttpError(404, "There is no envelope with this reference.");
+    }
+    return envelope;
+  };
+
+  /** @param {unknown} body */
+  const fields = (body) =>
+    /** @type {Record<string, unknown>} */ (
+      typeof body === "object" && body !== null ? body : {}
+    );
+
+  return createService({
+    name: "e-signature service",
+    provider: SIMULATED_E_SIGNATURE,
+    holdMs,
+    routes: [
+      {
+        // Prepares an envelope, once for each key: a key already used
+        // returns the envelope first prepared with it.
+        method: "POST",
+        path: "/envelopes",
+        handle: ({ body }) => {
+          const request = fields(body);
+          if (!isKey(request.idempotencyKey)) {
+            throw new HttpError(
+              400,
+              "An envelope needs an idempotency key of 1 to 100 printable ASCII characters.",
+            );
+          }
+          if (!isKey(request.signerReference) || !isText(request.signerName)) {
+            throw new HttpError(
+              400,
+              "An envelope needs the reference and the name of its signer.",
+            );
+          }
+          if (!isKey(request.applicationReference)) {
+            throw new HttpError(
+              400,
+              "An envelope needs the reference of the application it is for.",
+            );
+          }
+
+          const made = state.byKey[request.idempotencyKey];
+          if (made) return { status: 200, body: state.envelopes[made] };
+
+          /** @type {Envelope} */
+          const envelope = {
+            envelopeReference: reference("ENV", state.nextEnvelope),
+            applicationReference: request.applicationReference,
+            signerReference: request.signerReference,
+            signerName: request.signerName,
+            signed: false,
+            signedByReference: null,
+            signedAt: null,
+            signatureReference: null,
+          };
+          state.nextEnvelope += 1;
+          state.envelopes[envelope.envelopeReference] = envelope;
+          state.byKey[request.idempotencyKey] = envelope.envelopeReference;
+          store.save();
+          return { status: 201, body: envelope };
+        },
+      },
+      {
+        method: "GET",
+        path: "/envelopes/:reference",
+        handle: ({ params }) => ({ body: find(params.reference) }),
+      },
+      {
+        // Records the signer's signature, once: a second signing returns
+        // the first. Only the signer the envelope was prepared for may sign.
+        method: "POST",
+        path: "/envelopes/:reference/signature",
+        handle: ({ params, body }) => {
+          const request = fields(body);
+          if (!isKey(request.signerReference)) {
+            throw new HttpError(400, "A signature needs the signer's reference.");
+          }
+          const envelope = find(params.reference);
+          if (request.signerReference !== envelope.signerReference) {
+            throw new HttpError(
+              422,
+              "This envelope was prepared for another signer.",
+            );
+          }
+          if (envelope.signed) return { status: 200, body: envelope };
+
+          envelope.signed = true;
+          envelope.signedByReference = request.signerReference;
+          envelope.signedAt = new Date().toISOString();
+          envelope.signatureReference = reference("SIG", state.nextSignature);
+          state.nextSignature += 1;
+          store.save();
+          return { status: 201, body: envelope };
+        },
+      },
+    ],
+  });
+}

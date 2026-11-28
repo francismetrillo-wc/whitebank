@@ -26,12 +26,18 @@ when the first call's answer was lost.
 - R2: Every call to core banking and to the disbursement service carries
   that key, on the first attempt and on every retry. The ports in
   `packages/contracts` require it.
+  (Amended 2026-11-28 by change `add-borrower-journey`: this is about a
+  call that opens or changes something. A quote carries no key, ADR-005
+  R10.)
 - R3: A provider is idempotent on the key: a repeated key returns what the
   first call made and makes nothing new, also when two calls with the key
   arrive together. The simulated providers keep what they did under the
   key, one row for each, with a unique constraint; they insert with "on
   conflict on the key, do nothing" and then read the row for the key, so a
   second call makes nothing and returns the first one's work.
+  (Amended 2026-11-28 by change `add-borrower-journey`: a simulated
+  service that runs on its own, with no database, keeps its keys in a file
+  written in one step with the look-up, ADR-005 R8.)
 - R4: The providers are called outside any database transaction, one after
   the other: core banking first, and the disbursement service only when the
   core has answered and its answer agrees with the booking (R10). Their
@@ -58,6 +64,8 @@ when the first call's answer was lost.
   key returns the account as first opened, dates included. The disbursement
   service stamps its own time on a release and returns it for the key ever
   after.
+  (Amended 2026-11-28 by change `add-borrower-journey`: a quote opens no
+  account and carries no date, ADR-005 R10.)
 - R10: Lending checks a provider's answer against the booking as soon as it
   arrives, before anything else is done with it. The core's answer is
   checked before the disbursement service is asked (the same terms, a

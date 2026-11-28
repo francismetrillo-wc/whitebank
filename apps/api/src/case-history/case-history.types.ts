@@ -1,4 +1,4 @@
-import type { StaffRole } from '../auth/staff';
+import type { Role } from '../auth/staff';
 
 /**
  * What happened. Each change that adds something to a case adds its actions
@@ -8,6 +8,9 @@ export const CASE_ACTIONS = [
   'APPLICATION_CREATED',
   'APPLICATION_UPDATED',
   'APPLICATION_SUBMITTED',
+  // Edition 2.0: an application that arrived from the borrower's app,
+  // complete, in one step.
+  'APPLICATION_RECEIVED',
   'DECISION_MADE',
   'DECISION_RERUN_REQUESTED',
   'RECOMMENDATION_MADE',
@@ -43,7 +46,7 @@ export interface HistoryEntryView {
     id: string | null;
     /** As it was when they acted. */
     name: string;
-    role: StaffRole | null;
+    role: Role | null;
   };
   fromStatus: string | null;
   toStatus: string;

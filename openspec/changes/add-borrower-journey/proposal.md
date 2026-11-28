@@ -148,7 +148,8 @@ requirements about the status after an approval hold in both editions.
   `POST /api/channel/applications/:id/offer/acceptance`,
   `POST /api/applications/:id/offer`.
 - **Contracts** (`packages/contracts`): `FraudCheckPort`,
-  `CustomerProfilePort`, `ESignaturePort`; `CoreBankingPort.quoteLoan`;
+  `CustomerProfilePort`, `ESignaturePort`; `LoanQuotePort` for the core's
+  quote;
   an optional receiving account on a release and its receipt.
 - **Simulators** (`apps/api/src/simulators`): adapters that reach the three
   outside services over HTTP, a quote in the simulated core, and the credit

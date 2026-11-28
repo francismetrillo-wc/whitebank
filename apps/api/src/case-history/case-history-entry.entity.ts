@@ -1,5 +1,5 @@
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
-import type { StaffRole } from '../auth/staff';
+import type { Role } from '../auth/staff';
 import { DEFAULT_TENANT_ID } from '../common/tenant';
 import type { CaseAction, FieldChange } from './case-history.types';
 
@@ -41,7 +41,7 @@ export class CaseHistoryEntryEntity {
   actorName!: string;
 
   @Column({ name: 'actor_role', type: 'text', nullable: true })
-  actorRole!: StaffRole | null;
+  actorRole!: Role | null;
 
   @Column({ name: 'from_status', type: 'text', nullable: true })
   fromStatus!: string | null;

@@ -9,7 +9,7 @@ import { UserEntity } from '../auth/user.entity';
 import { centavosTransformer } from '../common/centavos';
 import { DEFAULT_TENANT_ID } from '../common/tenant';
 import { ApplicantEntity } from './applicant.entity';
-import type { ApplicationStatus } from './application.types';
+import type { ApplicationStatus, Channel } from './application.types';
 import { ProductEntity } from './product.entity';
 
 /**
@@ -46,6 +46,14 @@ export class ApplicationEntity {
 
   @Column({ type: 'text' })
   status!: ApplicationStatus;
+
+  /** How it reached lending. Set when it is created, never changed. */
+  @Column({ type: 'text', default: 'STAFF_ASSISTED' })
+  channel!: Channel;
+
+  /** The safe-retry key of an application the app sent. Null for staff's. */
+  @Column({ name: 'channel_idempotency_key', type: 'text', nullable: true })
+  channelIdempotencyKey!: string | null;
 
   @Column({
     name: 'requested_amount_centavos',

@@ -391,6 +391,12 @@ each change's design note under `openspec/changes/archive/`.
 Every route needs a session except sign-in and the health check. Money is
 integer centavos in every request and response (`...Centavos`).
 
+The two routes under `/api/channel` exist in edition 2.0 only, and are for
+the borrower's app and nobody else: its backend sends the channel
+credential as a bearer token, not a session, and no staff role may call
+them ([ADR-005](docs/adr/005-two-editions-and-outside-simulated-services.md)).
+In edition 1.0 they answer 404 to everyone.
+
 | Route | Who | What it does |
 |---|---|---|
 | `POST /api/auth/sign-in` | anyone | Starts a session |
@@ -420,6 +426,8 @@ integer centavos in every request and response (`...Centavos`).
 | `GET /api/bookings` | loan operations, loan operations supervisor | Applications approved or further along towards being booked, the latest change first (at most 200) |
 | `GET /api/simulation` | any signed-in user | How each simulated service will answer its next call |
 | `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU`, `SCREENING`, `CORE_BANKING` or `DISBURSEMENT` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
+| `POST /api/channel/applications` | the borrower's app, in edition 2.0 only | Receives a complete application for a customer, on the customer's behalf: created, submitted and decided in one request. Needs an `Idempotency-Key` header; a repeat creates nothing |
+| `GET /api/channel/customers/:customerReference/applications` | the borrower's app, in edition 2.0 only | Where a customer's applications stand, from every channel, newest first: no decision, score, reason or staff name |
 
 A refusal is an RFC 9457 problem document (`application/problem+json`) with a
 stable `type`, and an `errors` list when it concerns particular fields.

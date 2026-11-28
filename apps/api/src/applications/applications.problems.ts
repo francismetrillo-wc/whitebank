@@ -67,3 +67,26 @@ export const unknownProduct = () =>
       },
     ],
   );
+
+/** The app named a customer that no applicant is. */
+export const unknownCustomer = () =>
+  new ProblemException(
+    422,
+    PROBLEM_TYPES.unknownApplicant,
+    'Unknown applicant',
+    'There is no applicant with this customer reference.',
+    [
+      {
+        field: 'customerReference',
+        messages: ['There is no applicant with this customer reference.'],
+      },
+    ],
+  );
+
+export const customerNotFound = () =>
+  new ProblemException(
+    404,
+    PROBLEM_TYPES.notFound,
+    'Not found',
+    'There is no customer with this reference.',
+  );

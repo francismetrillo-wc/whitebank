@@ -11,8 +11,8 @@ import type { AuthenticatedRequest } from './staff';
 
 /**
  * First global guard: who is calling? Runs on every route. Unless the route
- * is public, the request must carry a valid session token as
- * `Authorization: Bearer <token>`.
+ * is public, the request must carry, as `Authorization: Bearer <token>`,
+ * a valid session token or, in edition 2.0, the channel's credential.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -26,7 +26,12 @@ export class AuthGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const token = bearerToken(request.headers.authorization);
-    const user = token ? await this.auth.authenticate(token) : null;
+    // The channel's credential first, then a session: a token is one or
+    // the other, never both.
+    const user = token
+      ? ((await this.auth.authenticateChannel(token)) ??
+        (await this.auth.authenticate(token)))
+      : null;
     if (!token || !user) throw notSignedIn();
 
     request.user = user;

@@ -83,4 +83,65 @@ describe('validateEnv', () => {
       /RATE_LIMIT_PER_MINUTE/,
     );
   });
+  describe('the edition (ADR-005 R1)', () => {
+    const two = {
+      ...valid,
+      EDITION: '2.0',
+      CUSTOMER_PROFILE_URL: 'http://customer-profile:4004',
+      FRAUD_CHECK_URL: 'http://fraud-check:4005',
+      ESIGNATURE_URL: 'http://e-signature:4006',
+      CHANNEL_API_KEY: 'k'.repeat(32),
+    };
+    const twoWithout = (name: keyof typeof two): Record<string, unknown> => {
+      const env: Record<string, unknown> = { ...two };
+      delete env[name];
+      return env;
+    };
+
+    it('is 1.0 when none is given, and needs nothing of edition 2.0', () => {
+      expect(validateEnv(valid).EDITION).toBe('1.0');
+    });
+
+    it('is 2.0 when stated, with the three addresses and a credential of 32 characters', () => {
+      expect(validateEnv(two).EDITION).toBe('2.0');
+    });
+
+    it.each(['3.0', '2', 'two', ''])(
+      'refuses to start with the edition %j, naming it',
+      (value) => {
+        expect(() => validateEnv({ ...valid, EDITION: value })).toThrow(
+          /EDITION/,
+        );
+      },
+    );
+
+    it.each([
+      'CUSTOMER_PROFILE_URL',
+      'FRAUD_CHECK_URL',
+      'ESIGNATURE_URL',
+    ] as const)(
+      'refuses to start as edition 2.0 without %s, naming it',
+      (name) => {
+        expect(() => validateEnv(twoWithout(name))).toThrow(new RegExp(name));
+        expect(() => validateEnv({ ...two, [name]: 'not an address' })).toThrow(
+          new RegExp(name),
+        );
+      },
+    );
+
+    it('refuses to start as edition 2.0 with a credential of 31 characters, or none, naming it', () => {
+      expect(() =>
+        validateEnv({ ...two, CHANNEL_API_KEY: 'k'.repeat(31) }),
+      ).toThrow(/CHANNEL_API_KEY/);
+      expect(() => validateEnv(twoWithout('CHANNEL_API_KEY'))).toThrow(
+        /CHANNEL_API_KEY/,
+      );
+    });
+
+    it('refuses a credential that a bearer token could not carry', () => {
+      expect(() =>
+        validateEnv({ ...two, CHANNEL_API_KEY: `${'k'.repeat(31)} ` }),
+      ).toThrow(/CHANNEL_API_KEY/);
+    });
+  });
 });
