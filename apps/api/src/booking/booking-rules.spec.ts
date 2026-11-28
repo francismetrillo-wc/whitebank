@@ -378,28 +378,45 @@ describe('booking rules', () => {
       [
         'no account reference',
         () => ({ ...answer(), accountReference: '' }),
-        'the account has no reference that can be stored',
+        'the account has no reference that lending accepts',
       ],
       [
         'an account reference that is not text',
         () => ({ ...answer(), accountReference: 42 as never }),
-        'the account has no reference that can be stored',
+        'the account has no reference that lending accepts',
       ],
       [
         // PostgreSQL refuses this character in text.
         'an account reference with the character NUL in it',
         () => ({ ...answer(), accountReference: 'LN-\u0000001' }),
-        'the account has no reference that can be stored',
+        'the account has no reference that lending accepts',
       ],
       [
         'an account reference with a line break in it',
         () => ({ ...answer(), accountReference: 'LN-000001\n' }),
-        'the account has no reference that can be stored',
+        'the account has no reference that lending accepts',
+      ],
+      [
+        'an account reference with a letter outside ASCII',
+        () => ({ ...answer(), accountReference: 'LN-00000é' }),
+        'the account has no reference that lending accepts',
+      ],
+      [
+        // The database would store another character in its place.
+        'an account reference with half of a surrogate pair in it',
+        () => ({ ...answer(), accountReference: 'LN-\ud83d' }),
+        'the account has no reference that lending accepts',
+      ],
+      [
+        // U+202E turns the text after it round on a screen.
+        'an account reference with a character that reverses the text',
+        () => ({ ...answer(), accountReference: 'LN-\u202e100000' }),
+        'the account has no reference that lending accepts',
       ],
       [
         'an account reference of 101 characters',
         () => ({ ...answer(), accountReference: 'L'.repeat(101) }),
-        'the account has no reference that can be stored',
+        'the account has no reference that lending accepts',
       ],
       [
         'a provider’s name with the character NUL in it',
@@ -541,22 +558,32 @@ describe('booking rules', () => {
       [
         'no reference',
         { disbursementReference: '' },
-        'the release has no reference that can be stored',
+        'the release has no reference that lending accepts',
       ],
       [
         'a reference with the character NUL in it',
         { disbursementReference: 'DSB-\u0000001' },
-        'the release has no reference that can be stored',
+        'the release has no reference that lending accepts',
       ],
       [
         'a reference of 101 characters',
         { disbursementReference: 'D'.repeat(101) },
-        'the release has no reference that can be stored',
+        'the release has no reference that lending accepts',
       ],
       [
         'a reference that is not text',
         { disbursementReference: 1 as never },
-        'the release has no reference that can be stored',
+        'the release has no reference that lending accepts',
+      ],
+      [
+        'a reference with a line break in it',
+        { disbursementReference: 'DSB-000001\n' },
+        'the release has no reference that lending accepts',
+      ],
+      [
+        'a reference with a letter outside ASCII',
+        { disbursementReference: 'DSB-00000é' },
+        'the release has no reference that lending accepts',
       ],
       [
         'no time',
@@ -586,6 +613,17 @@ describe('booking rules', () => {
         'the release has no time written as an instant in UTC',
       ],
       [
+        'a time in the year 0000',
+        { releasedAt: '0000-01-01T00:00:00Z' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        // JavaScript would read it as local time.
+        'a time that names no zone',
+        { releasedAt: '2026-12-01T02:00:00' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
         'a time before the year 1, which the database does not hold',
         { releasedAt: '-100000-01-01T00:00:00Z' },
         'the release has no time written as an instant in UTC',
@@ -601,6 +639,21 @@ describe('booking rules', () => {
         'the answer does not say which provider produced it, or in which mode',
       ],
       [
+        'a provider’s name that is empty',
+        { provider: { provider: '', mode: 'simulated' } },
+        'the answer does not say which provider produced it, or in which mode',
+      ],
+      [
+        'a provider’s name that is not text',
+        { provider: { provider: 7 as never, mode: 'simulated' } },
+        'the answer does not say which provider produced it, or in which mode',
+      ],
+      [
+        'a provider’s name of 101 characters',
+        { provider: { provider: 'p'.repeat(101), mode: 'simulated' } },
+        'the answer does not say which provider produced it, or in which mode',
+      ],
+      [
         'no provider named',
         { provider: undefined },
         'the answer does not say which provider produced it, or in which mode',
@@ -612,6 +665,15 @@ describe('booking rules', () => {
           ...change,
         }),
       ).toBe(why);
+    });
+
+    it('agrees with a time written with +00:00, and finer than a millisecond', () => {
+      expect(
+        disbursementDisagreement(BOOKING, 'LN-000001', {
+          ...receipt(),
+          releasedAt: '2026-12-01T02:00:00.123456+00:00',
+        }),
+      ).toBeNull();
     });
 
     it('agrees with a time written without a fraction, and a reference of exactly 100 characters', () => {
@@ -662,6 +724,17 @@ describe('booking rules', () => {
         ).toBe('the schedule holds something that is not an instalment');
       },
     );
+
+    it('does not go through a schedule of the wrong length, however long it says it is', () => {
+      // 4294967295 places, all empty. Copying it to look inside would use
+      // up the memory of the process.
+      const endless: RepaymentInstalment[] = [];
+      endless.length = 2 ** 32 - 1;
+
+      expect(
+        coreAnswerDisagreement(BOOKING, { ...answer(), schedule: endless }),
+      ).toBe('there are not as many instalments as months');
+    });
 
     it('refuses a schedule with a place left empty, and does not throw', () => {
       // Left empty, not set to nothing: `every` and `some` pass over such a

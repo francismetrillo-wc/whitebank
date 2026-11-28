@@ -131,27 +131,35 @@ const PROVIDER_MODES: readonly string[] = ['simulated', 'sandbox', 'live'];
  * are, and not that a value is of the kind its name promises. Whatever
  * value they are given, the functions below return a sentence and do not
  * throw, so a faulty provider cannot fail the request that asked it. (Only
- * a property that throws when it is read could make them throw, and no
- * data does that.)
+ * a value that runs code when it is looked at could make them throw: a
+ * property that throws when it is read, a proxy. No data does that.)
  */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The longest reference or provider name lending stores. */
+/**
+ * The longest reference or provider's name lending accepts. The rule is
+ * lending's own: the columns that hold them have no limit.
+ */
 export const MAX_NAME_LENGTH = 100;
 
+/** A space, or anything ASCII prints: letters, digits and punctuation. */
+const PRINTABLE_ASCII = /^[\x20-\x7E]+$/;
+
 /**
- * Text lending can store and show as a reference or as a provider's name:
- * not empty, not long, and with no control character in it. PostgreSQL
- * refuses the character NUL in text, and none of the others has a place in
- * a reference. An answer is refused here, as one that does not agree,
- * rather than by the database while the loan is being stored.
+ * Text lending accepts as a reference or as a provider's name: 1 to 100
+ * printable ASCII characters. That leaves out what the database would
+ * refuse (the character NUL), what it would store as another character
+ * (half of a surrogate pair), and what could make one reference look like
+ * another on a screen (a line break, a character that reverses the
+ * direction of the text). An answer with any of these is refused here, as
+ * one that does not agree, and not by the database while the loan is being
+ * stored.
  */
 const isName = (value: unknown): value is string =>
   typeof value === 'string' &&
-  value.length > 0 &&
   value.length <= MAX_NAME_LENGTH &&
-  !/\p{Cc}/u.test(value);
+  PRINTABLE_ASCII.test(value);
 
 /**
  * The mode an answer states for its provider, when it states one that
@@ -187,8 +195,9 @@ const sum = (values: number[]): number =>
  * What is wrong with the core's answer, or null when it agrees with the
  * booking. Lending never calculates a schedule (ADR-001 R5); this compares
  * and adds, and holds no formula. The seven points, in the order they are
- * reported (a value that is not a number is reported first, since nothing
- * else can be checked with it):
+ * reported (except that the number of instalments is checked before the
+ * schedule is read at all, and that a value that is not a number is
+ * reported next, since nothing else can be checked with it):
  *
  *   1. the same principal, tenor and rate as the booking;
  *   2. a total to repay of the principal plus the interest;
@@ -206,9 +215,9 @@ const sum = (values: number[]): number =>
  *
  * An answer that is not well formed at all (not an account; a schedule
  * with something in it that is not an instalment, a place left empty
- * included; no account reference that can be stored; no provider and
- * mode) is refused the same way, before the seven points. The function
- * does not throw, whatever value it is given.
+ * included; no account reference lending accepts; no provider and mode)
+ * is refused the same way, before the seven points. The function does not
+ * throw, whatever value it is given.
  *
  * The sentence returned says which point failed and never an amount, so it
  * can be logged.
@@ -218,11 +227,17 @@ export function coreAnswerDisagreement(
   account: LoanAccount,
 ): string | null {
   if (!isRecord(account)) return 'the answer is not an account';
+  const given: readonly unknown[] = Array.isArray(account.schedule)
+    ? (account.schedule as readonly unknown[])
+    : [];
+  // 3, in part, before the schedule is read at all: one of the wrong
+  // length is not gone through, however long it says it is.
+  if (given.length !== booking.tenorMonths) {
+    return 'there are not as many instalments as months';
+  }
   // A copy has an entry for every place, so a place left empty in the
   // schedule is seen here and is not skipped.
-  const schedule: readonly unknown[] = Array.isArray(account.schedule)
-    ? Array.from(account.schedule as readonly unknown[])
-    : [];
+  const schedule = Array.from(given);
   if (!schedule.every(isRecord)) {
     return 'the schedule holds something that is not an instalment';
   }
@@ -244,7 +259,7 @@ export function coreAnswerDisagreement(
     return 'an amount is not a whole number of centavos, or is negative';
   }
   if (!isName(account.accountReference)) {
-    return 'the account has no reference that can be stored';
+    return 'the account has no reference that lending accepts';
   }
   if (!isLabelled(account.provider)) {
     return 'the answer does not say which provider produced it, or in which mode';
@@ -267,10 +282,7 @@ export function coreAnswerDisagreement(
   ) {
     return 'the total to repay is not the principal plus the interest';
   }
-  // 3.
-  if (instalments.length !== booking.tenorMonths) {
-    return 'there are not as many instalments as months';
-  }
+  // 3. Their number was checked before the schedule was read.
   if (
     instalments.some((instalment, index) => instalment.number !== index + 1)
   ) {
@@ -320,8 +332,8 @@ export function coreAnswerDisagreement(
  * What is wrong with the disbursement service's answer, or null when it
  * agrees: the amount released is the booking's principal, and the account
  * is the one the core returned. An answer that is not well formed (not a
- * release; no reference that can be stored; no time written as an instant
- * in UTC; no provider and mode) is refused the same way. The function does
+ * release; no reference lending accepts; no time written as an instant in
+ * UTC; no provider and mode) is refused the same way. The function does
  * not throw, whatever value it is given.
  */
 export function disbursementDisagreement(
@@ -340,7 +352,7 @@ export function disbursementDisagreement(
     return 'the release names another account';
   }
   if (!isName(receipt.disbursementReference)) {
-    return 'the release has no reference that can be stored';
+    return 'the release has no reference that lending accepts';
   }
   // Not Date.parse, which reads much that is not a time as one.
   if (!isUtcInstant(receipt.releasedAt)) {

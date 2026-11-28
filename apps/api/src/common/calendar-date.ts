@@ -28,17 +28,19 @@ export function isCalendarDate(value: unknown): value is string {
 }
 
 /**
- * Whether a value is an instant written as ISO 8601 in UTC, to the
- * millisecond at most: 2026-12-01T02:00:00Z or 2026-12-01T02:00:00.000Z. A
- * day and a time of day that exist, not only text of the right shape.
+ * Whether a value is an instant written as ISO 8601 in UTC: a day, a T, a
+ * time of day to the second or finer, and Z or +00:00, as in
+ * 2026-12-01T02:00:00Z and 2026-12-01T02:00:00.000+00:00. A day and a time
+ * of day that exist, not only text of the right shape.
  *
  * `Date.parse` does not decide this. It reads "foo 1" as a date, 30
  * February as 2 March, and text that names no zone as local time. Text
- * accepted here is read by `new Date` as exactly the instant it states,
- * in a year from 0001 to 9999, which PostgreSQL stores.
+ * accepted here is read by `new Date` as the instant it states, to the
+ * millisecond (finer digits are dropped, and nothing is rounded up), in a
+ * year from 0001 to 9999, which PostgreSQL stores.
  */
 const ISO_UTC_INSTANT =
-  /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?Z$/;
+  /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|\+00:00)$/;
 
 export function isUtcInstant(value: unknown): value is string {
   if (typeof value !== 'string') return false;

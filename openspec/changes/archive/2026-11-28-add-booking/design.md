@@ -197,20 +197,29 @@ functions refuse, before they compare anything:
 
 - an answer that is not an account, or not a release, at all;
 - a schedule that holds something that is not an instalment, a place left
-  empty included;
-- a reference, or a provider's name, that is empty, not text, longer than
-  100 characters, or holds a control character (PostgreSQL refuses the
-  character NUL in text);
-- a release time that is not an instant written as ISO 8601 in UTC, to
-  the millisecond at most. `Date.parse` does not decide this: it reads
-  "foo 1" as a date and 30 February as 2 March;
+  empty included. A schedule of the wrong length is refused before it is
+  read, so that one claiming billions of places is never gone through;
+- a reference, or a provider's name, that is not 1 to 100 printable ASCII
+  characters. That leaves out what the database would refuse (the
+  character NUL), what it would store as another character (half of a
+  surrogate pair), and what could make one reference look like another on
+  a screen (a line break, a character that reverses the text). The limit
+  of 100 is lending's own: the columns have none;
+- a release time that is not an instant written as ISO 8601 in UTC,
+  ending in Z or +00:00. `Date.parse` does not decide this: it reads
+  "foo 1" as a date and 30 February as 2 March. Lending keeps the time to
+  the millisecond and drops finer digits;
 - no provider, or a mode that does not exist.
 
 Neither function throws, whatever value it is given, so a faulty provider
 fails the booking and never the request. Whatever lending would store from
-an answer has been read by then; the database is not the first to refuse
-it. What is stored about the failure is read too: its mode is the answer's
-own when that is a mode that exists, and `simulated` otherwise.
+an answer has been read by then, so the database is not the first to
+refuse a value for its form. One thing only the database can know: a
+reference already stored for another loan passes these checks and is
+refused when the loan is stored, which fails the request (ADR-004 R7 and
+its limitations). What is stored about a failure is read too: its mode is
+the answer's own when that is a mode that exists, and `simulated`
+otherwise.
 
 What the check establishes is that the answer is consistent with itself
 and carries the booking's terms. It does not establish that the core

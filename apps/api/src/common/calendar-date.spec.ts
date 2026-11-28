@@ -38,16 +38,20 @@ describe('isUtcInstant', () => {
     ['2026-12-01T02:00:00.000Z', '2026-12-01T02:00:00.000Z'],
     ['2026-12-01T02:00:00Z', '2026-12-01T02:00:00.000Z'],
     ['2026-12-01T02:00:00.5Z', '2026-12-01T02:00:00.500Z'],
+    // UTC written the other way.
+    ['2026-12-01T02:00:00+00:00', '2026-12-01T02:00:00.000Z'],
+    ['2026-12-01T02:00:00.123456+00:00', '2026-12-01T02:00:00.123Z'],
+    // Finer than a millisecond: the digits beyond it are dropped, and the
+    // last moment of a day is not rounded up into the next.
+    ['2026-12-01T02:00:00.123456789Z', '2026-12-01T02:00:00.123Z'],
+    ['2026-12-01T23:59:59.999999999Z', '2026-12-01T23:59:59.999Z'],
     ['2028-02-29T23:59:59.999Z', '2028-02-29T23:59:59.999Z'],
     ['0001-01-01T00:00:00.000Z', '0001-01-01T00:00:00.000Z'],
-    ['9999-12-31T23:59:59.999Z', '9999-12-31T23:59:59.999Z'],
-  ])(
-    'accepts %s, which is read as exactly the instant %s',
-    (value, instant) => {
-      expect(isUtcInstant(value)).toBe(true);
-      expect(new Date(value).toISOString()).toBe(instant);
-    },
-  );
+    ['9999-12-31T23:59:59.999999999Z', '9999-12-31T23:59:59.999Z'],
+  ])('accepts %s, which is read as the instant %s', (value, instant) => {
+    expect(isUtcInstant(value)).toBe(true);
+    expect(new Date(value).toISOString()).toBe(instant);
+  });
 
   // Each of these is read as a date by Date.parse, or by new Date.
   it.each<[string, unknown]>([
@@ -62,7 +66,8 @@ describe('isUtcInstant', () => {
     ['a space where the T belongs', '2026-12-01 02:00:00Z'],
     ['a small z', '2026-12-01T02:00:00.000z'],
     ['the year 0000', '0000-01-01T00:00:00Z'],
-    ['a time finer than a millisecond', '2026-12-01T02:00:00.123456Z'],
+    ['a fraction of ten digits', '2026-12-01T02:00:00.1234567890Z'],
+    ['an offset of minus nothing', '2026-12-01T02:00:00-00:00'],
     ['a year before the year 1', '-100000-01-01T00:00:00Z'],
     ['a six-digit year', '+010000-01-01T00:00:00Z'],
   ])('refuses %s, which JavaScript would read as a date', (_label, value) => {

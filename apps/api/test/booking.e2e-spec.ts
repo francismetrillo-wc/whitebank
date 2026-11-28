@@ -759,6 +759,27 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
       },
     );
 
+    it('books a loan whose release time is written with +00:00 and finer than a millisecond, and keeps it to the millisecond', async () => {
+      // UTC in its other notation, with microseconds: an instant all the
+      // same. Lending keeps milliseconds, and drops the rest.
+      const disbursement = new DisbursementThatChangesItsAnswer((receipt) => ({
+        ...receipt,
+        releasedAt: '2026-12-01T02:00:00.123456+00:00',
+      }));
+      const waiting = await pending();
+
+      await withPorts({ disbursement }, async (broken) => {
+        const application = await answered(
+          check(waiting.id, 'ella', undefined, broken),
+        );
+
+        expect(application.status).toBe('BOOKED');
+        expect(application.disbursement).toMatchObject({
+          releasedAt: '2026-12-01T02:00:00.123Z',
+        });
+      });
+    });
+
     it.each<[string, { amountCentavos?: number; accountReference?: string }]>([
       ['another amount', { amountCentavos: 14_999_999 }],
       ['another account', { accountReference: 'LN-999999' }],

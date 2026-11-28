@@ -1527,6 +1527,92 @@ refused too; that a 429 leads to that page is a unit test of the action.
 
 ---
 
+## 2026-11-28 · The last review of booking, before merge
+
+Two more agents on Sonnet read the two commits that followed the second
+look: the fixes its notes led to, and the archive of the change. One read
+the code and its tests; the other the specification, the documents and the
+archive. Each blocking finding went to a further agent to be challenged.
+
+**Result.** One approves. One rejects, with two blocking findings. The
+challenger found both true and neither a reason to hold the merge. Both are
+fixed all the same.
+
+1. **A sentence in the design note said more than is so.** It said that the
+   database is never the first to refuse what lending would store from an
+   answer. A reference already stored for another loan is well formed,
+   passes the checks, and is refused by the database, as ADR-004 says. The
+   sentence now says what the checks do establish, and names that case.
+2. **Three paths in a test's header led nowhere** after the archive: they
+   named specification files "of the same change". They now name the files
+   in `openspec/specs`.
+
+**Notes taken**, of fourteen.
+
+- **The fix of the round before had made one case worse.** To see a place
+  left empty in a schedule, the check copied the schedule. A schedule that
+  says it has four thousand million places, all empty, was copied too, and
+  the reviewer showed that the process then stops, out of memory. Only code
+  in the same process could build such a value; before the copy it would
+  merely have thrown. The number of instalments is now checked first, so a
+  schedule of the wrong length is never read. With that check removed and a
+  small heap, its test ends as the reviewer's run did.
+- **References: a simpler and stricter rule.** "No control character" let
+  through half of a surrogate pair, which the database stores as another
+  character, and the characters that reverse the direction of text on a
+  screen. A reference or a provider's name is now 1 to 100 printable ASCII
+  characters. The limit of 100 is called what it is: lending's own rule,
+  not a limit of the database.
+- **The release time: UTC in either notation.** The round before accepted
+  only a time ending in Z, to the millisecond, and this log called that
+  "what the port's contract says". The contract said "ISO 8601, UTC"; the
+  same commit had added the rest. A provider writing +00:00, or
+  microseconds, would have had its release refused after the funds had
+  gone. Now a time ends in Z or +00:00 and may be finer than a
+  millisecond; lending keeps the millisecond and drops the rest. An
+  HTTP-level test books a loan with such a time and reads it back.
+- The ADR and the README said that such values "could not be stored",
+  which is true of one character only; they now state the rule. Two lines
+  of the task list claimed a little more than the removal of guards had
+  shown, and now say what was shown. Cases the reviewer found untried are
+  added: the year 0000 as a release time, a time with no zone, and the
+  provider's name on a release. The README no longer links a test report
+  that is not committed, and says how to start again from the seeded data.
+
+Each guard was removed again in turn, and the tests named for it fail: 10
+unit tests and 3 HTTP-level ones without the rule on characters, 4 without
+the limit of 100 and 2 with it one shorter, 8 and 1 with `Date.parse` back,
+6 and 1 with only the stricter notation of time, 3 with any offset
+accepted, 1 without the copy.
+
+**Left as it is.**
+
+- A hand-typed `?booking=busy` (or refused, failed, unreachable) makes the
+  application page say that an act did not go through when none was
+  attempted. An address can say only that, by design; it can never claim
+  that something was done. This was a note of the round before, and that
+  entry did not account for it.
+- A release time from before a place had a standard time (in Manila,
+  before 1899) would be stored some seconds off if the API ran in that
+  time zone: the database driver sends a time with an offset in whole
+  minutes. The containers run in UTC, and the simulated service stamps the
+  present.
+- If removing the test's trigger itself failed, its function would be left
+  behind. That takes a broken database connection.
+- The page for an act refused for too many requests is checked by the walk
+  and not by a unit test, as with the console's other pages.
+
+**After this.** 595 unit tests and 543 HTTP-level tests in the API, 555 in
+the console, lint, type-check and both builds, with every task running at
+once. The change has 139 scenarios, and the specifications 397 in all.
+
+**Limits of this evidence.** What these entries say the agents returned
+("four approve, two reject", "eleven notes", "fourteen") rests on the
+agents' own outputs, which are not in the repository; neither are the runs
+in which guards were removed. A reviewer of the round before said as much.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

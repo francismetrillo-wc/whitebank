@@ -37,6 +37,15 @@ docker compose up --build
 The API applies pending database migrations and seeds the demo data when it
 starts.
 
+**Starting again.** Applications and their histories are permanent: nothing
+in the system deletes them, and the database refuses to. To go back to the
+seeded data alone, remove the database with the containers and start again:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
 This is a run for your own machine. It uses a known demo password, shows it
 on the sign-in page and serves the API reference without a session, so
 `docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
@@ -259,9 +268,9 @@ stores anything: the same terms as the booking, a total that is the
 principal plus the interest, as many instalments as months, each the sum of
 its parts, parts that add up. An answer that does not agree is not stored.
 An answer that is not well formed is treated the same way: text where an
-account belongs, a reference the database could not hold, a release time
-that is not a time. The booking fails and says so; the request does not
-fail.
+account belongs, a reference that is not 1 to 100 printable ASCII
+characters, a release time that is not an instant written in UTC. The
+booking fails and says so; the request does not fail.
 What that check cannot tell is whether the interest figure itself is right;
 the simulated core's own tests (`repayment-schedule.spec.ts`) are the guard
 for that.
@@ -433,9 +442,9 @@ before it is committed, and CI runs the same checks on every pull request.
 static checks, API unit tests, console unit tests, HTTP-level API tests
 against a real PostgreSQL, and system tests in which Playwright drives a
 browser (at desktop and phone size) against the containers a reviewer would
-run. It then writes [docs/qa/automation-test-report.md](docs/qa/automation-test-report.md)
-from the result files the test runners produced. That report is generated,
-never edited. Its header says which code it covered and when.
+run. It then writes `docs/qa/automation-test-report.md` from the result
+files the test runners produced. That report is generated, never edited.
+Its header says which code it covered and when.
 
 The full pass is paused: the finished build is tested by the engineer. The
 browser tests in `qa/tests` describe the foundation only, and no report is
@@ -454,7 +463,7 @@ packages/
 qa/             QA automation: browser and whole-system tests, and the report generator
 openspec/       Behaviour specs and change proposals
 docs/adr/       Binding decisions, with numbered rules
-docs/qa/        The automation test report from the last QA pass
+docs/qa/        The automation test report, once `pnpm qa` has written one
 docs/           AI evidence log, design notes
 ```
 

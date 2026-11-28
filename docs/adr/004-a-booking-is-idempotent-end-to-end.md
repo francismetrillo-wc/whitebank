@@ -66,9 +66,10 @@ when the first call's answer was lost.
   the loan is stored (the booking's principal, the core's account). An
   answer that does not agree is not stored, and the booking fails saying
   so. An answer that is not well formed is one that does not agree: not an
-  account or a release at all, or holding a reference, a name or a time
-  that could not be stored as it was written. It fails the booking, not
-  the request (R7).
+  account or a release at all, or holding a reference or a name that
+  lending does not accept (1 to 100 printable ASCII characters), or a time
+  that is not an instant written in UTC. It fails the booking, not the
+  request (R7).
 
 ## Consequences
 Easier: the answer to "what if it is sent twice" is the same in every case,

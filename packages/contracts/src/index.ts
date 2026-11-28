@@ -144,7 +144,10 @@ export interface RepaymentInstalment {
  */
 export interface LoanAccount {
   readonly provider: ProviderInfo;
-  /** The core's own reference for the account, for example LN-000123. */
+  /**
+   * The core's own reference for the account, for example LN-000123: 1 to
+   * 100 printable ASCII characters.
+   */
   readonly accountReference: string;
   readonly principalCentavos: number;
   readonly tenorMonths: number;
@@ -177,13 +180,17 @@ export interface ReleaseFundsRequest {
 /** What a disbursement provider did, and when. */
 export interface DisbursementReceipt {
   readonly provider: ProviderInfo;
-  /** The provider's own reference for the release, for example DSB-000123. */
+  /**
+   * The provider's own reference for the release, for example DSB-000123:
+   * 1 to 100 printable ASCII characters.
+   */
   readonly disbursementReference: string;
   readonly accountReference: string;
   readonly amountCentavos: number;
   /**
-   * When the provider released the funds: ISO 8601 in UTC, to the
-   * millisecond at most, for example 2026-12-01T02:00:00.000Z.
+   * When the provider released the funds: ISO 8601 in UTC, ending in Z or
+   * +00:00, for example 2026-12-01T02:00:00.000Z. Lending keeps it to the
+   * millisecond.
    */
   readonly releasedAt: string;
 }
