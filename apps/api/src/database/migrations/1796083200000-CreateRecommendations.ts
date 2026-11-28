@@ -143,10 +143,73 @@ export class CreateRecommendations1796083200000 implements MigrationInterface {
         )
       )
     `);
+
+    // What was recommended is permanent: it is what an approval books. Once
+    // a recommendation is written, nothing in it may change, and it may not
+    // be removed. The row is touched again only to record who escalated it
+    // and how it ended, each of them once. The owner of the table can still
+    // disable these triggers with a separate, deliberate statement.
+    await queryRunner.query(`
+      CREATE FUNCTION guard_recommendation() RETURNS trigger
+      LANGUAGE plpgsql AS $$
+      BEGIN
+        IF TG_OP <> 'UPDATE' THEN
+          RAISE EXCEPTION 'recommendations are permanent: % is not allowed', TG_OP
+            USING ERRCODE = 'restrict_violation';
+        END IF;
+        IF (
+          NEW.id, NEW.tenant_id, NEW.application_id, NEW.sequence,
+          NEW.decision_record_id, NEW.outcome, NEW.amount_centavos,
+          NEW.tenor_months, NEW.counter_offer, NEW.is_override,
+          NEW.reason_code, NEW.rationale, NEW.recommended_by_user_id,
+          NEW.recommended_at
+        ) IS DISTINCT FROM (
+          OLD.id, OLD.tenant_id, OLD.application_id, OLD.sequence,
+          OLD.decision_record_id, OLD.outcome, OLD.amount_centavos,
+          OLD.tenor_months, OLD.counter_offer, OLD.is_override,
+          OLD.reason_code, OLD.rationale, OLD.recommended_by_user_id,
+          OLD.recommended_at
+        ) THEN
+          RAISE EXCEPTION 'recommendations are permanent: what was recommended cannot be changed'
+            USING ERRCODE = 'restrict_violation';
+        END IF;
+        IF OLD.escalated_by_user_id IS NOT NULL AND (
+          NEW.escalated_by_user_id, NEW.escalated_at
+        ) IS DISTINCT FROM (
+          OLD.escalated_by_user_id, OLD.escalated_at
+        ) THEN
+          RAISE EXCEPTION 'recommendations are permanent: an escalation is recorded once'
+            USING ERRCODE = 'restrict_violation';
+        END IF;
+        IF OLD.resolution IS NOT NULL AND (
+          NEW.resolution, NEW.resolved_by_user_id, NEW.resolved_at,
+          NEW.resolution_reason_code, NEW.resolution_note
+        ) IS DISTINCT FROM (
+          OLD.resolution, OLD.resolved_by_user_id, OLD.resolved_at,
+          OLD.resolution_reason_code, OLD.resolution_note
+        ) THEN
+          RAISE EXCEPTION 'recommendations are permanent: how one ended is recorded once'
+            USING ERRCODE = 'restrict_violation';
+        END IF;
+        RETURN NEW;
+      END;
+      $$
+    `);
+    await queryRunner.query(`
+      CREATE TRIGGER recommendations_are_permanent
+      BEFORE UPDATE OR DELETE ON recommendations
+      FOR EACH ROW EXECUTE FUNCTION guard_recommendation()
+    `);
+    await queryRunner.query(`
+      CREATE TRIGGER recommendations_cannot_be_emptied
+      BEFORE TRUNCATE ON recommendations
+      FOR EACH STATEMENT EXECUTE FUNCTION guard_recommendation()
+    `);
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query('DROP TABLE recommendations');
+    await queryRunner.query('DROP FUNCTION guard_recommendation');
     await queryRunner.query(`
       ALTER TABLE applications
         DROP CONSTRAINT applications_approved_terms_follow_status,

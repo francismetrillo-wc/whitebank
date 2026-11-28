@@ -111,9 +111,9 @@ export async function signInEveryone(
  * Empties the lending tables and sets every simulated service back to
  * answering normally. The seeded users, applicants and product stay.
  *
- * The history and the decision records refuse to be emptied, so their
- * guards are switched off for this one statement and back on, inside one
- * transaction. Only the owner of the tables can do that, and it cannot
+ * The history, the decision records and the recommendations refuse to be
+ * emptied, so their guards are switched off for this one statement and
+ * back on, inside one transaction. Only the owner of the tables can do that, and it cannot
  * happen by accident: it is the single deliberate way to empty them, and
  * only the tests use it.
  */
@@ -121,6 +121,7 @@ export async function clearLendingData(app: TestApi): Promise<void> {
   const guards = [
     ['case_history', 'case_history_cannot_be_emptied'],
     ['decision_records', 'decision_records_cannot_be_emptied'],
+    ['recommendations', 'recommendations_cannot_be_emptied'],
   ];
   await app.get(DataSource).transaction(async (manager) => {
     for (const [table, guard] of guards) {
@@ -234,11 +235,18 @@ export async function sendTogether(
     await holder.query('SELECT id FROM applications WHERE id = $1 FOR UPDATE', [
       applicationId,
     ]);
+    const [{ pid }] = (await holder.query(
+      'SELECT pg_backend_pid() AS pid',
+    )) as { pid: number }[];
     // Awaiting a request is what sends it.
     const sent = Promise.all(requests);
     for (let waited = 0; waited < 5_000; waited += 10) {
+      // Only what is waiting for this lock counts, whatever else the
+      // database is doing.
       const rows = await dataSource.query<{ waiting: number }[]>(
-        'SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted',
+        `SELECT count(*)::int AS waiting FROM pg_stat_activity
+         WHERE $1 = ANY (pg_blocking_pids(pid))`,
+        [pid],
       );
       if (rows[0].waiting >= requests.length) break;
       await new Promise((resolve) => setTimeout(resolve, 10));

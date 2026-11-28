@@ -156,7 +156,7 @@ describe("recommendAction", () => {
 
     await expect(
       recommendAction(APP, START, form(counterOffer)),
-    ).rejects.toThrow(`${PAGE}?review=changed`);
+    ).rejects.toThrow(`${PAGE}?review=refused`);
   });
 
   it("does not claim to know what happened when the API cannot be reached", async () => {
@@ -299,13 +299,13 @@ describe("approverAction", () => {
 
   /** Scenario: A refusal is explained. */
   it.each([
-    [409, "/problems/wrong-state", "changed"],
-    [403, "/problems/above-authority", "above-authority"],
-    [403, "/problems/maker-checker", "own-recommendation"],
-    [403, "/problems/not-permitted", "not-permitted"],
+    [409, "/problems/wrong-state", "refused"],
+    [403, "/problems/above-authority", "refused"],
+    [403, "/problems/maker-checker", "refused"],
+    [403, "/problems/not-permitted", "refused"],
     [500, "about:blank", "failed"],
   ])(
-    "shows the application with why, after a %d %s",
+    "shows the application, saying only that the act did not go through, after a %d %s",
     async (status, type, why) => {
       callApiAsUser.mockRejectedValue(problem(status, type));
 

@@ -89,7 +89,7 @@ async function ApplicationPage({
   const replay = replayId ? await replayForPage(decisions, replayId) : null;
   const replayed = replay && replayNotice(replay);
   const ran = runNotice(one(query.run));
-  const reviewed = reviewNotice(one(query.review));
+  const reviewed = reviewNotice(one(query.review), application.review);
   const offer = isOfficer ? runDecisionOffer(application) : null;
   const submitted = one(query.submitted);
 

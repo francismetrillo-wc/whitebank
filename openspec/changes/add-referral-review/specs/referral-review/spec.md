@@ -78,6 +78,11 @@ its reason. A request that is not well formed SHALL be refused with status
 - **WHEN** Paolo Tan recommends approval at 20000001 centavos over 36 months with no reason and no rationale
 - **THEN** the request is refused with status 422 and the problem type `/problems/terms-not-allowed`, not `/problems/override-reason-required`
 
+#### Scenario: A malformed request is refused before the application is looked at
+- **GIVEN** a draft, and an application id that does not exist
+- **WHEN** Paolo Tan sends each a decline that carries an amount, and an approval with no terms
+- **THEN** every request is refused with status 400 and the problem type `/problems/validation-failed`, not with 404 or 409
+
 #### Scenario: A request that is not well formed
 - **GIVEN** Joel Reyes's referred application
 - **WHEN** Paolo Tan sends a recommendation with no outcome, with the outcome `MAYBE`, an approval with no amount, an approval with an amount of 1.5, a decline that carries an amount, and an approval that carries a field named `override`
@@ -189,6 +194,11 @@ recommended.
 - **GIVEN** Joel Reyes's referred application, and the same application once recommended
 - **WHEN** each is opened
 - **THEN** neither carries approved terms
+
+#### Scenario: An earlier automatic approval is given its approved terms
+- **GIVEN** Maria Santos's application, approved automatically before approved terms were kept
+- **WHEN** the system is upgraded and the application is opened
+- **THEN** it carries approved terms of 15000000 centavos, 24 months, grade A and 120 basis points a month, taken from its decision
 
 #### Scenario: A recommendation to decline cannot be approved
 - **GIVEN** Joel Reyes's application, recommended by Paolo Tan for decline
@@ -333,6 +343,23 @@ which either is its maker.
 - **WHEN** a change is made directly on the stored data to record Paolo Tan as the user who decided it, and separately as the user who escalated it
 - **THEN** the database refuses each change
 
+### Requirement: A recommendation is permanent
+What a recommendation recommends, its reason and its maker SHALL NOT change
+once it is made, and a recommendation SHALL NOT be removed. Who escalated
+it, and how it ended, SHALL each be recorded once and not changed
+afterwards. The database SHALL refuse anything else, so that what an
+approver approves is what the officer recommended.
+
+#### Scenario: What was recommended cannot be changed, removed or emptied
+- **GIVEN** Joel Reyes's application, recommended for approval at ₱120,000.00
+- **WHEN** a change to the amount, to the outcome and to the maker, a removal, and the removal of every recommendation at once are each made directly on the stored data
+- **THEN** the database refuses each, and an approval then approves 12000000 centavos
+
+#### Scenario: An escalation and an ending are recorded once
+- **GIVEN** Rafael Gomez's application, escalated by Ben Castro and approved by Rina Aquino
+- **WHEN** the time of the escalation, and then the ending, are changed directly on the stored data
+- **THEN** the database refuses each
+
 ### Requirement: Review is by role
 Recommending SHALL be allowed to loan officers only. Approving, declining,
 returning, escalating and reading the approvals list SHALL be allowed to
@@ -396,6 +423,11 @@ recommendation. An escalation does not change the order.
 - **GIVEN** Joel Reyes's application, recommended by Paolo Tan and returned by Rina Aquino
 - **WHEN** Paolo Tan opens it, and Rina Aquino opens it
 - **THEN** each sees the status `REFERRED` and recommendation number 1, marked as returned by Rina Aquino
+
+#### Scenario: Two cases recommended at the same moment
+- **GIVEN** Joel Reyes's application and then Rafael Gomez's, recommended at the same moment
+- **WHEN** Rina Aquino reads the approvals list
+- **THEN** Joel Reyes's comes first, by its lower reference
 
 #### Scenario: A decided application leaves the list and stays readable
 - **GIVEN** Joel Reyes's application, approved by Rina Aquino

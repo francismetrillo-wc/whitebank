@@ -273,41 +273,55 @@ describe("the approver's acts", () => {
 
 describe("reviewNotice", () => {
   /** Scenario: A refusal is explained. */
-  it("says the action could not be taken because the application has changed", () => {
-    expect(reviewNotice("changed")).toEqual({
+  it("says the action could not be taken because the application has changed, when nothing else stands in the way", () => {
+    expect(reviewNotice("refused", NO_REVIEW)).toEqual({
       tone: "bad",
-      text: "The action could not be taken because the application has changed. This page shows it as it is now.",
+      text: "The action could not be taken because the application has changed, or no longer allows it. This page shows it as it is now.",
     });
+    expect(reviewNotice("refused", withinAuthority)?.text).toContain(
+      "because the application has changed",
+    );
+  });
+
+  it("gives the reason the API states now, not one the address names", () => {
+    expect(reviewNotice("refused", aboveAuthority)?.text).toBe(
+      "The action was not taken. ₱300,000.00 is above your authority of ₱250,000.00. You can escalate it, or return it to the loan officer.",
+    );
+    expect(reviewNotice("refused", ownRecommendation)?.text).toBe(
+      "The action was not taken. You made this recommendation, so someone else has to act on it.",
+    );
   });
 
   it.each([
-    ["above-authority", "above your authority"],
-    ["own-recommendation", "you made this recommendation"],
-    ["not-permitted", "your role cannot do this"],
     ["failed", "as it is now"],
     ["unreachable", "not known whether the action was taken"],
   ])("explains %s", (problem, words) => {
-    expect(reviewNotice(problem)?.text).toContain(words);
+    expect(reviewNotice(problem, NO_REVIEW)?.text).toContain(words);
   });
 
-  it.each([undefined, "", "done", "approved", "anything-else"])(
-    "has no way to say an act worked: %j says nothing",
-    (problem) => {
-      expect(reviewNotice(problem)).toBeNull();
-    },
-  );
+  it.each([
+    undefined,
+    "",
+    "done",
+    "approved",
+    // The reasons an address used to be able to name: no longer read.
+    "above-authority",
+    "own-recommendation",
+    "changed",
+  ])("has no way to say an act worked, or to name a reason: %j says nothing", (problem) => {
+    expect(reviewNotice(problem, aboveAuthority)).toBeNull();
+  });
 });
 
 describe("reviewProblemOf", () => {
   it.each([
-    [409, "/problems/wrong-state", "changed"],
-    [403, "/problems/above-authority", "above-authority"],
-    [403, "/problems/maker-checker", "own-recommendation"],
-    [403, "/problems/not-permitted", "not-permitted"],
-    [500, "about:blank", "failed"],
-    [503, "about:blank", "failed"],
-  ])("reads a %d %s as %s", (status, type, problem) => {
-    expect(reviewProblemOf({ status, type })).toBe(problem);
+    [409, "refused"],
+    [403, "refused"],
+    [400, "refused"],
+    [500, "failed"],
+    [503, "failed"],
+  ])("reads a %d as %s", (status, problem) => {
+    expect(reviewProblemOf({ status })).toBe(problem);
   });
 });
 

@@ -1063,6 +1063,69 @@ open for the engineer's QA.
 
 ---
 
+## 2026-11-28 · Independent reviews of the referral review, before merge
+
+Two agents on Sonnet that had not written the code, in parallel, read-only,
+this time on a committed diff.
+
+**Spec review: no blocker.** It checked all 92 scenarios against the body of
+a test. Two things to fix, both done:
+
+1. **A migration step nothing tested.** The migration fills in the approved
+   terms of applications approved before the terms were kept. The existing
+   migration test never reaches it, because undoing the earlier migration
+   first returns the application to "submitted". Without that step, the
+   migration's own constraint would refuse any database that already held
+   an automatic approval, and the API would not start. A test now undoes
+   this migration alone with such an application in place, applies it
+   again, and reads the four values.
+2. **Two refusals in the wrong order.** A decline that carries an amount is
+   not well formed, but for a draft it was answered "wrong state", and for
+   an unknown id "not found", because that check ran after the application
+   was read. It now runs first, as the design says.
+
+**Code review: no blocker.** Three things to fix:
+
+1. **A NUL character in a rationale would give a 500.** Not so: the request
+   pipeline already refuses a NUL anywhere in a body, since the first
+   slice. The reviewer had reasoned it and not sent it. A test now proves
+   the 400.
+2. **What was recommended could be changed afterwards.** The constraints
+   kept a recommendation coherent, but a direct change to its amount would
+   have changed what an approval books, with no history entry. A trigger
+   now refuses any change to what was recommended, its reason or its maker,
+   and its removal; who escalated it and how it ended are each written
+   once. Done by amending the migration before it was merged, and undoing
+   and re-applying it on both local databases.
+3. **An address could still make a page give a reason that was not true.**
+   `?review=above-authority` showed "refused: the amount is above your
+   authority" on any application. The address now says only that an act
+   did not go through; why is read from the application as the API has
+   just described it.
+
+Smaller points taken: the helper that makes requests overlap now counts
+only what is waiting for its own lock, not every waiting lock in the
+database; two cases recommended at the same moment are tested for their
+order; the approved terms are tested on an application that is opened, not
+only on the answer to the act.
+
+**Left as it is, on purpose.** The approvals list reads one recommendation
+per application, which is one query each; at this size that is not worth a
+join. On a recommendation that agrees with the system, a reason code may be
+given without a rationale, or the other way round; only an override needs
+both, and the design now says so.
+
+**After the fixes.** 337 unit tests and 366 HTTP-level tests in the API, 450
+in the console; the three scripted walks pass with 71, 72 and 45 checks.
+
+**Limits of this evidence.** The spec reviewer could not see the walk
+script and lists the page-level parts of the console scenarios that rest on
+it: that the recommendation page sends a user back when there is nothing to
+recommend on, what the confirmation page names, and what each role is told
+when it opens a page that is not its own. Neither reviewer used a browser.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

@@ -183,12 +183,23 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
 
   /** Makes a seeded user the recorded maker of an application's recommendation. */
   const makerIs = (applicationId: string, name: StaffName) =>
-    database.query(
-      `UPDATE recommendations
-       SET recommended_by_user_id = (SELECT id FROM users WHERE username = $2)
-       WHERE application_id = $1`,
-      [applicationId, STAFF[name]],
-    );
+    // What was recommended cannot be changed, its maker included: a trigger
+    // refuses it. The trigger is switched off for this one statement, the
+    // single deliberate way to do so, which only the table's owner has.
+    database.transaction(async (manager) => {
+      await manager.query(
+        'ALTER TABLE recommendations DISABLE TRIGGER recommendations_are_permanent',
+      );
+      await manager.query(
+        `UPDATE recommendations
+         SET recommended_by_user_id = (SELECT id FROM users WHERE username = $2)
+         WHERE application_id = $1`,
+        [applicationId, STAFF[name]],
+      );
+      await manager.query(
+        'ALTER TABLE recommendations ENABLE TRIGGER recommendations_are_permanent',
+      );
+    });
   const count = async (
     table: 'recommendations' | 'case_history',
     applicationId?: string,
@@ -350,6 +361,49 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
         400,
         '/problems/validation-failed',
       );
+    });
+
+    it('refuses a request that is not well formed before it looks at the application at all', async () => {
+      const declineWithTerms = {
+        outcome: 'DECLINE',
+        amountCentavos: 12_000_000,
+        ...REASON,
+      };
+      const aDraft = await draft('Joel Reyes', 20_000_000, 36);
+
+      // Not "not found" and not "wrong state": the request itself is wrong.
+      expectProblem(
+        await recommend(MISSING, declineWithTerms),
+        400,
+        '/problems/validation-failed',
+      );
+      expectProblem(
+        await recommend(aDraft.id, declineWithTerms),
+        400,
+        '/problems/validation-failed',
+      );
+      expectProblem(
+        await recommend(aDraft.id, { outcome: 'APPROVE' }),
+        400,
+        '/problems/validation-failed',
+      );
+    });
+
+    it('refuses a rationale that carries a NUL character, which the database could not store', async () => {
+      const application = await joel();
+
+      const problem = expectProblem(
+        await recommend(application.id, {
+          outcome: 'DECLINE',
+          reasonCode: REASON.reasonCode,
+          rationale: 'The employer could not be reached.\u0000',
+        }),
+        400,
+        '/problems/validation-failed',
+      );
+
+      expect(fieldsOf(problem)).toEqual(['rationale']);
+      expect(await statusOf(application.id)).toBe('REFERRED');
     });
 
     it('makes one recommendation when four arrive together', async () => {
@@ -741,7 +795,7 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
     });
 
     it('gives an automatic approval the terms and the price its decision recommended', async () => {
-      const application = await maria();
+      const application = await opened((await maria()).id, 'paolo');
 
       expect(application.status).toBe('AUTO_APPROVED');
       expect(application.approvedTerms).toEqual({
@@ -753,9 +807,9 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
     });
 
     it('gives an application that is referred, recommended or declined no approved terms', async () => {
-      const referred = await joel();
-      const recommendedOne = await joelAt120();
-      const declined = await ramon();
+      const referred = await opened((await joel()).id, 'paolo');
+      const recommendedOne = await opened((await joelAt120()).id, 'paolo');
+      const declined = await opened((await ramon()).id, 'paolo');
 
       expect(referred.approvedTerms).toBeNull();
       expect(recommendedOne.approvedTerms).toBeNull();
@@ -1117,6 +1171,66 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
       });
     });
 
+    it.each([
+      [
+        'a change to its amount',
+        'UPDATE recommendations SET amount_centavos = 49000000',
+      ],
+      [
+        'a change to its outcome',
+        `UPDATE recommendations SET outcome = 'DECLINE', amount_centavos = NULL, tenor_months = NULL`,
+      ],
+      [
+        'a change to who made it',
+        `UPDATE recommendations SET recommended_by_user_id = (SELECT id FROM users WHERE username = 'ben.castro')`,
+      ],
+      ['its removal', 'DELETE FROM recommendations'],
+      [
+        'the removal of every recommendation at once',
+        'TRUNCATE recommendations',
+      ],
+    ])(
+      'keeps what was recommended as it was: refuses %s, made directly on the stored data',
+      async (_label, statement) => {
+        const application = await joelAt120();
+        const stored = () =>
+          database.query<unknown[]>(
+            'SELECT outcome, amount_centavos, tenor_months, recommended_by_user_id FROM recommendations WHERE application_id = $1',
+            [application.id],
+          );
+        const before = await stored();
+
+        await expect(database.query(statement)).rejects.toThrow(
+          /recommendations are permanent/,
+        );
+
+        expect(await stored()).toEqual(before);
+        // So what an approver approves is what the officer recommended.
+        const approved = (await approve(application.id, 'rina').expect(200))
+          .body as ApplicationView;
+        expect(approved.approvedTerms?.amountCentavos).toBe(12_000_000);
+      },
+    );
+
+    it('records an escalation, and how a recommendation ended, once each', async () => {
+      const application = await rafaelAt300();
+      await escalate(application.id, 'ben').expect(200);
+      await approve(application.id, 'rina').expect(200);
+
+      await expect(
+        database.query(
+          `UPDATE recommendations SET escalated_at = now() WHERE application_id = $1`,
+          [application.id],
+        ),
+      ).rejects.toThrow(/an escalation is recorded once/);
+      await expect(
+        database.query(
+          `UPDATE recommendations SET resolution = 'RETURNED', resolution_note = 'Changed afterwards.' WHERE application_id = $1`,
+          [application.id],
+        ),
+      ).rejects.toThrow(/how one ended is recorded once/);
+    });
+
     it('is backed by the database: a recommendation cannot name its maker as the one who decided or escalated it', async () => {
       const application = await joelAt120();
 
@@ -1349,6 +1463,23 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
         withinAuthority: false,
       });
       expect(forRina.map((item) => item.withinAuthority)).toEqual([true, true]);
+    });
+
+    it('orders two cases recommended at the same moment by their reference', async () => {
+      // The clock does not move between them.
+      const first = await joelAt120();
+      const second = await rafaelAt300();
+
+      const list = (await approvals('rina').expect(200))
+        .body as ApprovalItemView[];
+
+      expect(first.reference < second.reference).toBe(true);
+      expect(
+        list.map((item) => [item.reference, item.recommendation.recommendedAt]),
+      ).toEqual([
+        [first.reference, now.toISOString()],
+        [second.reference, now.toISOString()],
+      ]);
     });
 
     it('says so in the list when a case is the caller’s own recommendation', async () => {

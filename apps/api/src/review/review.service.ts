@@ -131,6 +131,11 @@ export class ReviewService {
     dto: RecommendDto,
     actor: AuthenticatedUser,
   ): Promise<void> {
+    // Whether the request is well formed comes first, before anything about
+    // the application is read: a caller who sent a decline with an amount
+    // is told so whatever the application is, or is not.
+    const terms = recommendedTermsOf(dto);
+
     await this.dataSource.transaction(async (manager) => {
       const application = await this.lock(manager, applicationId);
       if (application.status !== 'REFERRED') {
@@ -146,7 +151,6 @@ export class ReviewService {
         );
       }
 
-      const terms = recommendedTermsOf(dto);
       const withProduct = await manager.findOneOrFail(ApplicationEntity, {
         where: { id: applicationId },
         relations: { product: true },

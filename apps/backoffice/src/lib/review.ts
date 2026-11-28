@@ -278,45 +278,30 @@ export function blockedText(review: Review): string | null {
 }
 
 /**
- * Why an act did not go through, as the page's address carries it. As for
- * decisions, there is no "it worked": an address must never be able to say
- * that something was done. After an act the page shows the application,
- * read again.
+ * That an act did not go through, as the page's address carries it. The
+ * address says only that much. Why is read from the application itself, as
+ * the API has just described it, so an address cannot make the page state a
+ * reason that is not true. And there is no "it worked": after an act the
+ * page shows the application, read again.
  */
-export const REVIEW_PROBLEMS = [
-  "changed",
-  "above-authority",
-  "own-recommendation",
-  "not-permitted",
-  "failed",
-  "unreachable",
-] as const;
+export const REVIEW_PROBLEMS = ["refused", "failed", "unreachable"] as const;
 export type ReviewProblem = (typeof REVIEW_PROBLEMS)[number];
 
 export function reviewNotice(
   problem: string | undefined,
+  review: Review,
 ): { tone: "bad"; text: string } | null {
   switch (problem) {
-    case "changed":
+    case "refused": {
+      // What stands in the way now, in the API's own terms.
+      const blocked = blockedText(review);
       return {
         tone: "bad",
-        text: "The action could not be taken because the application has changed. This page shows it as it is now.",
+        text: blocked
+          ? `The action was not taken. ${blocked}`
+          : "The action could not be taken because the application has changed, or no longer allows it. This page shows it as it is now.",
       };
-    case "above-authority":
-      return {
-        tone: "bad",
-        text: "The action was refused: the amount is above your authority. This page shows what you can do.",
-      };
-    case "own-recommendation":
-      return {
-        tone: "bad",
-        text: "The action was refused: you made this recommendation, so someone else has to act on it.",
-      };
-    case "not-permitted":
-      return {
-        tone: "bad",
-        text: "The action was refused: your role cannot do this.",
-      };
+    }
     case "failed":
       return {
         tone: "bad",
@@ -332,23 +317,9 @@ export function reviewNotice(
   }
 }
 
-/** Which of those a refusal from the API is. */
-export function reviewProblemOf(problem: {
-  status: number;
-  type: string;
-}): ReviewProblem {
-  switch (problem.type) {
-    case "/problems/wrong-state":
-      return "changed";
-    case "/problems/above-authority":
-      return "above-authority";
-    case "/problems/maker-checker":
-      return "own-recommendation";
-    case "/problems/not-permitted":
-      return "not-permitted";
-    default:
-      return problem.status >= 500 ? "failed" : "changed";
-  }
+/** Whether the API refused, or failed. */
+export function reviewProblemOf(problem: { status: number }): ReviewProblem {
+  return problem.status >= 500 ? "failed" : "refused";
 }
 
 /** One line of the approvals list, in words. */

@@ -35,6 +35,17 @@ which the maker is also the one who escalated or decided it (ADR-002 R3).
 The service makes the check first; the constraint is there for whatever the
 service did not foresee.
 
+**What was recommended is permanent.** A trigger refuses any change to
+what a recommendation recommends, its reason or its maker, and its removal;
+who escalated it and how it ended are each written once. An approval reads
+its terms from this row, so the row is what must not move. (Added after the
+code review, which pointed out that the constraints kept a row coherent but
+did not keep it unchanged.)
+
+**On a recommendation that agrees with the system, a reason is optional.**
+A reason code or a rationale may be given, alone or together, and is stored
+and shown as given. Only an override needs both.
+
 **Not visible is not found (ADR-002 R6).** The route that opens an
 application allows approvers. An approver asking for an application that
 has no recommendation gets the same 404 as for an id that does not exist,
@@ -93,9 +104,15 @@ excludes drafts, automatic approvals and automatic declines.
 
 **Console: every act is confirmed on its own page.** The application page
 links to a page for the act. That page says what will happen, holds any
-fields the act needs, and has the one button that does it. A refusal is
-shown there. As in the earlier slices, an address never says that something
-was done: after an act the user is shown the application, read again.
+fields the act needs, and has the one button that does it. A refusal of
+what was typed is shown there. As in the earlier slices, an address never
+says that something was done: after an act the user is shown the
+application, read again. When an act is refused for another reason, the
+address says only that it did not go through; why is read from the
+application as the API has just described it (above the caller's authority,
+their own recommendation, or changed), so an address cannot make the page
+give a reason that is not true. (The code review found the first version,
+which named the reason in the address.)
 
 **Forms use react-hook-form with a Zod schema**, as the capture form does:
 the browser checks that what was typed is well formed, the server action
