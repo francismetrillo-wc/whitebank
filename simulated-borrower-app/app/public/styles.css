@@ -418,20 +418,25 @@ legend {
 }
 
 .toasts {
-  bottom: 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  left: 50%;
-  max-width: 408px;
+  /* No height of its own: what it holds lies over the screen below it. */
+  height: 0;
+  overflow: visible;
   padding: 0 16px;
   pointer-events: none;
-  position: fixed;
-  transform: translateX(-50%);
-  width: 100%;
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+}
+
+.toasts > :first-child {
+  margin-top: 8px;
 }
 
 .toast {
+  flex: none;
   background: var(--ink);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(20, 33, 61, 0.3);

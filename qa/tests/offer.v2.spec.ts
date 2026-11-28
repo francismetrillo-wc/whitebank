@@ -80,7 +80,7 @@ test.describe("Edition 2.0: offer, signature and checklist", () => {
 
     // The console, while the offer awaits her.
     await signInAs(page, "marco");
-    const application = await openInConsole(page, reference);
+    const application = await openInConsole(page, reference, "bookings");
     await expect(status(page)).toHaveText("Approved automatically");
     await expect(part(page, "offer-state")).toHaveText(
       "Sent to the borrower, awaiting acceptance",
@@ -114,7 +114,7 @@ test.describe("Edition 2.0: offer, signature and checklist", () => {
       "waiting for the borrower to accept the offer and sign the agreement",
     );
     await expect(
-      page.getByRole("link", { name: /booking|book/i }),
+      page.getByRole("link", { name: /^(Submit for booking|Check and book)$/ }),
     ).toHaveCount(0);
 
     // She accepts and signs.
@@ -303,7 +303,7 @@ test.describe("Edition 2.0: offer, signature and checklist", () => {
     await expect(inApp(page, "offer-link")).toHaveCount(0);
 
     await signInAs(page, "marco");
-    const application = await openInConsole(page, reference);
+    const application = await openInConsole(page, reference, "bookings");
     await expect(status(page)).toHaveText("Approved automatically");
     await expect(part(page, "offer-state")).toHaveText(
       "No offer has been prepared.",
@@ -348,7 +348,7 @@ test.describe("Edition 2.0: offer, signature and checklist", () => {
 
     // Marco Bautista has the application open, with the button offered.
     await signInAs(page, "marco");
-    await openInConsole(page, reference);
+    await openInConsole(page, reference, "bookings");
     await expect(
       page.getByRole("button", { name: "Prepare the offer" }),
     ).toBeVisible();
@@ -357,7 +357,7 @@ test.describe("Edition 2.0: offer, signature and checklist", () => {
     const desk = await browser.newContext({ baseURL });
     const ellas = await desk.newPage();
     await signInAs(ellas, "ella");
-    await openInConsole(ellas, reference);
+    await openInConsole(ellas, reference, "bookings");
     await ellas.getByRole("button", { name: "Prepare the offer" }).click();
     await expect(part(ellas, "offer-state")).toHaveText(
       "Sent to the borrower, awaiting acceptance",

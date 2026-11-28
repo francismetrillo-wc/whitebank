@@ -189,6 +189,83 @@ describe('Edition 2.0: offer, signature and checklist (HTTP, real PostgreSQL, re
     await outside.stop();
   });
 
+  // ------------------------------------------- the e-signature adapter
+
+  describe('the adapter to the e-signature service, through its port', () => {
+    const port = () => app.get<ESignaturePort>(ESIGNATURE_PORT);
+    const asked = (idempotencyKey: string) => ({
+      idempotencyKey,
+      applicationReference: 'APP-000001',
+      signerReference: 'CUS-0001',
+      signerName: 'Maria Santos',
+    });
+    const unavailable = (reason: string): unknown =>
+      expect.objectContaining({ name: 'ProviderUnavailableError', reason });
+
+    it('prepares an envelope, labelled by lending as simulated, and a repeated key is given the same one', async () => {
+      const first = await port().prepare(asked('adapter-key-1'));
+      const again = await port().prepare(asked('adapter-key-1'));
+      const other = await port().prepare(asked('adapter-key-2'));
+
+      expect(first).toEqual({
+        provider: { provider: 'simulated-e-signature', mode: 'simulated' },
+        envelopeReference: expect.stringMatching(/^ENV-\d{6}$/) as string,
+        signerReference: 'CUS-0001',
+        signed: false,
+        signedByReference: null,
+        signedAt: null,
+        signatureReference: null,
+      });
+      expect(again).toEqual(first);
+      expect(other.envelopeReference).not.toBe(first.envelopeReference);
+      expect(envelopesAtTheService()).toHaveLength(2);
+    });
+
+    it('reads an envelope as the service has it: unsigned, then signed, with who signed and when', async () => {
+      const prepared = await port().prepare(asked('adapter-key-3'));
+      expect(await port().getEnvelope(prepared.envelopeReference)).toEqual(
+        prepared,
+      );
+
+      await sign(prepared.envelopeReference);
+
+      expect(await port().getEnvelope(prepared.envelopeReference)).toEqual({
+        ...prepared,
+        signed: true,
+        signedByReference: 'CUS-0001',
+        signedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT.*Z$/) as string,
+        signatureReference: expect.stringMatching(/^SIG-\d{6}$/) as string,
+      });
+    });
+
+    it('an envelope the service does not know is a fault, not an answer', async () => {
+      await expect(port().getEnvelope('ENV-999999')).rejects.toThrow(
+        'The e-signature service does not know the envelope.',
+      );
+    });
+
+    it('reports an outage as an outage, with nothing prepared, and a silence as a timeout, with the envelope prepared', async () => {
+      await outside.eSignature.setNextCall('OUTAGE');
+      await expect(port().prepare(asked('adapter-key-4'))).rejects.toEqual(
+        unavailable('OUTAGE'),
+      );
+      expect(envelopesAtTheService()).toHaveLength(0);
+
+      await outside.eSignature.setNextCall('TIMEOUT');
+      await expect(port().prepare(asked('adapter-key-4'))).rejects.toEqual(
+        unavailable('TIMEOUT'),
+      );
+      // A timeout does the work and loses the answer (ADR-005 R7): the
+      // same key then finds the envelope that was made.
+      expect(envelopesAtTheService()).toHaveLength(1);
+      const found = await port().prepare(asked('adapter-key-4'));
+      expect(found.envelopeReference).toBe(
+        envelopesAtTheService()[0].envelopeReference,
+      );
+      expect(envelopesAtTheService()).toHaveLength(1);
+    });
+  });
+
   // ------------------------------------------------------------ the offer
 
   describe('an approved application is offered to the borrower', () => {

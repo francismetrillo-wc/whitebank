@@ -7,7 +7,7 @@ import {
   RELEASE_PROVIDER_MODE,
 } from '@whitebank/contracts';
 import type { EnvironmentVariables } from '../config/env.validation';
-import { callOutside, isRecord, isReference } from './outside-http';
+import { baseOf, callOutside, isRecord, isReference } from './outside-http';
 
 export const SIMULATED_E_SIGNATURE = 'simulated-e-signature';
 
@@ -54,7 +54,7 @@ export class HttpESignature implements ESignaturePort {
   }
 
   private base(): string {
-    return this.config.get('ESIGNATURE_URL', { infer: true }) ?? '';
+    return baseOf(this.config.get('ESIGNATURE_URL', { infer: true }));
   }
 
   private waitMs(): number {

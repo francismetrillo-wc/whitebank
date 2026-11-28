@@ -199,14 +199,16 @@ export async function failESignatureOnce(
 
 /**
  * Opens an application in the staff console of edition 2.0, by its
- * reference, as whoever is signed in.
+ * reference, as whoever is signed in, from the list their role has: the
+ * applications, or, for loan operations and the supervisor, the bookings.
  */
 export async function openInConsole(
   page: Page,
   reference: string,
+  list: "applications" | "bookings" = "applications",
 ): Promise<Captured> {
-  await page.goto("/applications");
-  await part(page, "application-row")
+  await page.goto(`/${list}`);
+  await part(page, list === "bookings" ? "booking-row" : "application-row")
     .filter({ hasText: reference })
     .getByRole("link", { name: reference })
     .click();

@@ -6,6 +6,7 @@
   "scripts": {
     "system-test": "playwright test",
     "system-test:watch": "QA_SLOW_MO=${QA_SLOW_MO:-250} playwright test --headed --project=desktop",
+    "system-test:watch:v2": "QA_SLOW_MO=${QA_SLOW_MO:-250} playwright test --headed --project=v2-desktop",
     "lint": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

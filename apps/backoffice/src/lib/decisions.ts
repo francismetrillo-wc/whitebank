@@ -54,6 +54,10 @@ export interface Decision extends DecisionResult {
     decisionDate: string;
     screening: Asked;
     bureau: Asked;
+    /** Edition 2.0, under policy v2: what the fraud check answered. */
+    fraud?: Asked;
+    /** Edition 2.0, under policy v2: what the customer profile service answered. */
+    incomeOnFile?: Asked;
   };
 }
 
@@ -110,10 +114,38 @@ export function scoreText(result: {
     : `Score ${result.score}, grade ${result.grade}`;
 }
 
-const SERVICES: { input: "bureau" | "screening"; name: string }[] = [
+const SERVICES: {
+  input: "bureau" | "screening" | "fraud" | "incomeOnFile";
+  name: string;
+}[] = [
   { input: "bureau", name: "credit bureau" },
   { input: "screening", name: "screening service" },
+  // Asked in edition 2.0 only; a decision of edition 1.0 has neither.
+  { input: "fraud", name: "fraud check" },
+  { input: "incomeOnFile", name: "customer profile service" },
 ];
+
+/** A list in words: "a", "a and b", "a, b and c". */
+const listed = (items: string[]): string =>
+  items.length <= 1
+    ? items.join("")
+    : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+/**
+ * What a decision is made from, for the head of the Decision card. A
+ * decision under policy v2 was also given the fraud check's answer and the
+ * income on file.
+ */
+export function decisionBasis(
+  decision: Pick<Decision, "inputs"> | null | undefined,
+): string {
+  const alsoAsked =
+    decision?.inputs.fraud !== undefined ||
+    decision?.inputs.incomeOnFile !== undefined;
+  return alsoAsked
+    ? "Made by the system from the application, the applicant on file and the answers of the simulated screening service, credit bureau, fraud check and customer profile service."
+    : "Made by the system from the application, the applicant on file and the answers of the simulated screening service and credit bureau.";
+}
 
 const WHY_NOT: Record<string, string> = {
   OUTAGE: "it was unavailable",
@@ -125,7 +157,7 @@ const WHY_NOT: Record<string, string> = {
 export function missingServices(decision: Pick<Decision, "inputs">): string[] {
   return SERVICES.flatMap(({ input, name }) => {
     const asked = decision.inputs[input];
-    if (asked.status !== "UNAVAILABLE") return [];
+    if (asked?.status !== "UNAVAILABLE") return [];
     return [
       `The ${name} did not answer: ${WHY_NOT[asked.reason] ?? "no answer came back"}.`,
     ];
@@ -138,9 +170,14 @@ export function answeringProviders(
 ): string[] {
   return SERVICES.flatMap(({ input }) => {
     const asked = decision.inputs[input];
-    return asked.status === "ANSWERED" ? [asked.answer.provider.provider] : [];
+    return asked?.status === "ANSWERED" ? [asked.answer.provider.provider] : [];
   });
 }
+
+/** The providers that answered, as one phrase: "a and b", "a, b and c". */
+export const answeringProvidersText = (
+  decision: Pick<Decision, "inputs">,
+): string => listed(answeringProviders(decision));
 
 /** A decision as the page shows it: every part already in words. */
 export interface DecisionDescription {

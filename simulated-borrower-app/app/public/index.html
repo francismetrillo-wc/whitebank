@@ -33,6 +33,9 @@
         has stopped refreshing by itself until it is used.
         <a href="#/simulation">Simulation</a>
       </p>
+      <!-- News as it happens: laid over the top of the screen, under the
+           header, so that it never covers the button a screen ends with. -->
+      <div class="toasts" data-testid="toasts" aria-live="polite"></div>
       <main id="screen" data-testid="screen" tabindex="-1">
         <p class="loading">Loading…</p>
       </main>
@@ -42,7 +45,6 @@
         <a href="#/simulation" data-testid="nav-simulation">Simulation</a>
       </nav>
     </div>
-    <div class="toasts" data-testid="toasts" aria-live="polite"></div>
     <script type="module" src="/app.js"></script>
   </body>
 </html>

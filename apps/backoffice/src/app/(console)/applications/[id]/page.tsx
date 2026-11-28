@@ -31,6 +31,7 @@ import { bookingNotice } from "@/lib/bookings";
 import { offerNotice } from "@/lib/offers";
 import {
   type Decision,
+  decisionBasis,
   describeDecision,
   outcomeLabel,
   replayNotice,
@@ -207,9 +208,8 @@ async function ApplicationPage({
           <CardHeader>
             <CardTitle>Decision</CardTitle>
             <CardDescription>
-              Made by the system from the application, the applicant on file and
-              the answers of the simulated screening service and credit bureau.
-              The decision shown is the latest one.
+              {decisionBasis(application.decision)} The decision shown is the
+              latest one.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">

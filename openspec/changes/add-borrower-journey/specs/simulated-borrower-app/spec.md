@@ -180,9 +180,14 @@ the funds are released, each as it happens and in a list opened from the
 header, newest first, with a count of those not yet seen.
 
 #### Scenario: A notification when the application is received
-- **GIVEN** Maria Santos's Apply screen filled in
-- **WHEN** she presses Apply and lending has the application
+- **GIVEN** Joel Reyes's Apply screen filled in for ₱200,000 over 36 months, an application that lending refers
+- **WHEN** he presses Apply and lending has the application
 - **THEN** a notification appears, "Application received", with the reference, and the header's count rises by one
+
+#### Scenario: Two notifications when the offer is ready at once
+- **GIVEN** Maria Santos's Apply screen filled in for ₱150,000 over 24 months, an application that lending approves and offers at once
+- **WHEN** she presses Apply and lending has the application
+- **THEN** two notifications appear, "Application received" and "Your offer is ready", and the header's count rises by two
 
 #### Scenario: A notification for a change made in lending
 - **GIVEN** Joel Reyes's dashboard, with his application received
