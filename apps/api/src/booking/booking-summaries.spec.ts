@@ -48,6 +48,34 @@ describe('booking summaries', () => {
     );
   });
 
+  it('in edition 2.0 names the account the funds were released to, by its last four characters', () => {
+    expect(
+      bookedSummary({
+        accountReference: 'LN-000001',
+        instalments: 24,
+        totalRepayableCentavos: 19_320_000,
+        disbursedCentavos: 15_000_000,
+        receivingAccountReference: 'SAV-10004821',
+      }),
+    ).toBe(
+      'Booked: loan account LN-000001, 24 instalments, ₱193,200.00 to repay. Disbursed ₱150,000.00 to the account ending 4821.',
+    );
+  });
+
+  it('a booking with no receiving account, as in edition 1.0, reads as it always did', () => {
+    expect(
+      bookedSummary({
+        accountReference: 'LN-000001',
+        instalments: 24,
+        totalRepayableCentavos: 19_320_000,
+        disbursedCentavos: 15_000_000,
+        receivingAccountReference: null,
+      }),
+    ).toBe(
+      'Booked: loan account LN-000001, 24 instalments, ₱193,200.00 to repay. Disbursed ₱150,000.00.',
+    );
+  });
+
   describe('a failed booking', () => {
     it('says core banking did not answer, and that a retry is safe', () => {
       expect(failedSummary('CORE_BANKING', 'NO_ANSWER')).toBe(
