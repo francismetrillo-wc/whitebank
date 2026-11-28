@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { type FormEvent, useActionState, useRef } from "react";
+import { useActionState } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,7 @@ import {
 } from "@/lib/application-form";
 import type { Product } from "@/lib/applications";
 import { formatCentavos } from "@/lib/format";
+import { useCheckedSubmit } from "@/lib/use-checked-submit";
 
 export type ApplicationFormAction = (
   state: ApplicationFormState,
@@ -93,43 +94,8 @@ function ApplicationFormFields({
     resolver: zodResolver(applicationFormSchema),
     defaultValues: values,
   });
-  const formElement = useRef<HTMLFormElement>(null);
-  /** True while a held-back submit is being checked. */
-  const checking = useRef(false);
-  /** True only while a checked form is being sent again, below. */
-  const lettingThrough = useRef(false);
-
-  /**
-   * react-hook-form decides whether the form may go; the browser sends it.
-   * A submit is held back and checked. If every field is well formed, the
-   * same submit is made again and let through to the action.
-   *
-   * A second press while the first is still being checked is ignored, so
-   * two quick presses cannot send the form twice. Once the form is on its
-   * way the buttons are disabled until the server has answered.
-   */
-  function onSubmit(event: FormEvent<HTMLFormElement>) {
-    if (lettingThrough.current) return;
-    event.preventDefault();
-    if (checking.current) return;
-    checking.current = true;
-
-    const submitter = (event.nativeEvent as SubmitEvent).submitter;
-    void form
-      .handleSubmit(() => {
-        lettingThrough.current = true;
-        try {
-          // Sends the submit event again, synchronously. This time the first
-          // line of this function lets it through.
-          formElement.current?.requestSubmit(submitter);
-        } finally {
-          lettingThrough.current = false;
-        }
-      })(event)
-      .finally(() => {
-        checking.current = false;
-      });
-  }
+  // react-hook-form decides whether the form may go; the browser sends it.
+  const { formElement, onSubmit } = useCheckedSubmit(form);
 
   /**
    * The message for a field: what was just typed wrongly, or else what the
@@ -236,8 +202,8 @@ function ApplicationFormFields({
         {consent("consentDataProcessing", "Data processing (Data Privacy Act)")}
         {consent("consentTerms", "Terms and conditions")}
         <p className="text-sm text-muted-foreground">
-          All three are needed before the application can be submitted. A
-          draft can be saved without them.
+          All three are needed before the application can be submitted. A draft
+          can be saved without them.
         </p>
       </fieldset>
 

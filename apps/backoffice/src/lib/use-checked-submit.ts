@@ -13,6 +13,13 @@ import type { FieldValues, UseFormReturn } from "react-hook-form";
  * ignored, so two quick presses cannot send the form twice. Without a
  * script none of this runs and the browser simply sends the form; the
  * server action checks the same schema.
+ *
+ * The second submit is asked for from a timer, never straight from the
+ * check. A browser ignores a submit that is asked for while it is still
+ * dispatching one for the same form, and the check finishes inside that
+ * dispatch: a promise's callbacks run as soon as the handler returns. Asked
+ * for there, nothing is sent and nothing is reported. A timer runs once the
+ * dispatch is over.
  */
 export function useCheckedSubmit<Input extends FieldValues, Output>(
   form: UseFormReturn<Input, unknown, Output>,
@@ -31,16 +38,22 @@ export function useCheckedSubmit<Input extends FieldValues, Output>(
 
     const submitter = (event.nativeEvent as SubmitEvent).submitter;
     void form
-      .handleSubmit(() => {
-        lettingThrough.current = true;
-        try {
-          // Sends the submit event again, synchronously. This time the first
-          // line of this function lets it through.
-          formElement.current?.requestSubmit(submitter);
-        } finally {
-          lettingThrough.current = false;
-        }
-      })(event)
+      .handleSubmit(
+        () =>
+          new Promise<void>((resolve) => {
+            setTimeout(() => {
+              lettingThrough.current = true;
+              try {
+                // Sends the submit event again, synchronously. This time
+                // the first line of this function lets it through.
+                formElement.current?.requestSubmit(submitter);
+              } finally {
+                lettingThrough.current = false;
+                resolve();
+              }
+            }, 0);
+          }),
+      )(event)
       .finally(() => {
         checking.current = false;
       });

@@ -34,13 +34,17 @@ are in `docs/adr/`; cite the rule when one applies, for example `ADR-001 R4`.
 7. `/openspec-archive-change`, then check what it changed in `openspec/specs/`.
 8. Add an entry to `docs/ai-evidence-log.md`.
 
-QA automation is paused. That covers the Playwright tests in `qa/`, the `/qa`
-skill, the `qa-tester` agent and the full `pnpm qa` pass. The engineer tests
-the finished build (decided 28 November 2026), so do not add or update tests
-under `qa/tests`, and do not run the QA agent or `pnpm qa`, unless the
-engineer asks. Unit tests and HTTP-level API tests are not paused: they are
-written with the code in every slice. If the QA agent is run, it runs on a
-lower-cost model (the `qa-tester` agent is set to Sonnet).
+QA automation covers every flow in a real browser. It was paused while the
+slices were built; on 28 November 2026 the engineer, testing the finished
+build, found that no form with fields could be sent with scripts running, and asked for
+browser tests of all flows. They are the Playwright tests in `qa/tests`,
+run at desktop and at phone size against the Docker Compose stack: `pnpm qa`
+for the full pass and its report, `pnpm --filter @whitebank/qa
+system-test:watch` to watch them in a visible browser. A change to a
+console page changes or adds its browser test in the same pull request. A
+scripted walk without a browser, and a test in a simulated browser, are not
+a substitute: neither could see that fault. If the QA agent is run, it runs
+on a lower-cost model (the `qa-tester` agent is set to Sonnet).
 
 Implementation happens in one session. Sub-agents are for the independent
 checks only: `proposal-verifier`, `qa-tester`, and a code review in a fresh

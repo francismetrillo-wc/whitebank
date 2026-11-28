@@ -150,6 +150,48 @@ describe("ApplicationForm, new application", () => {
     expect(data.has("consentTerms")).toBe(false);
   });
 
+  it("sends the form in a browser, which ignores a submit asked for while it is still dispatching one", async () => {
+    // What a real browser does and this simulated one does not: until the
+    // submit event has been dispatched and the promises it started have
+    // run, a call to requestSubmit on the same form does nothing at all.
+    // Asked for at that moment, the form was never sent, and nothing said
+    // so. Here that rule is put in place by hand.
+    const real = HTMLFormElement.prototype.requestSubmit;
+    let dispatching = false;
+    const noteDispatch = () => {
+      dispatching = true;
+      setTimeout(() => {
+        dispatching = false;
+      }, 0);
+    };
+    document.addEventListener("submit", noteDispatch, true);
+    HTMLFormElement.prototype.requestSubmit = function (submitter) {
+      if (!dispatching) real.call(this, submitter);
+    };
+    try {
+      const user = userEvent.setup();
+      const action = acceptingAction();
+      render(
+        <ApplicationForm
+          action={action}
+          initial={forMaria}
+          product={personalLoan}
+          mode="new"
+        />,
+      );
+
+      await user.type(field(/^Amount/), "150,000");
+      await user.type(field(/^Tenor/), "24");
+      await user.click(screen.getByRole("button", { name: "Save draft" }));
+
+      await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+      expect(posted(action).get("requestedAmount")).toBe("150,000");
+    } finally {
+      HTMLFormElement.prototype.requestSubmit = real;
+      document.removeEventListener("submit", noteDispatch, true);
+    }
+  });
+
   it("sends the form once when the button is pressed twice in quick succession", async () => {
     const user = userEvent.setup();
     const action = acceptingAction();
