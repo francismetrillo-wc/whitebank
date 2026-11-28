@@ -1,11 +1,11 @@
 # Automation test report
 
-**Result: PASSED.** All 2443 automated tests passed, and the static checks are clean.
+**Result: PASSED.** All 2579 automated tests passed, and the static checks are clean.
 
 | | |
 |---|---|
-| Run at | November 29, 2026 at 12:11 AM (Philippine time) |
-| Code under test | branch `feat/borrower-journey`, commit `e925379`, plus 20 uncommitted files (new or changed) in the working tree |
+| Run at | November 29, 2026 at 12:55 AM (Philippine time) |
+| Code under test | branch `feat/borrower-journey-b`, commit `8dd7be0`, no uncommitted changes |
 | System under test | The Docker Compose stack built from this code: PostgreSQL, the API and the staff console |
 | Toolchain | Node 22.23.5, pnpm 9.15.9, Playwright 1.65.1 |
 | Command | `pnpm qa` |
@@ -15,17 +15,17 @@
 | Layer | What it proves | Tool | Tests | Result |
 |---|---|---|---|---|
 | Static checks | Lint and type checks pass for every package | ESLint, TypeScript | n/a | passed |
-| API unit | Rules and helpers behave correctly in isolation | Jest | 654 | 654 passed |
-| Console unit | The console's own logic: formatting and its API client | Vitest | 565 | 565 passed |
-| Outside services: shared kit | The server, the one-call failure control and the file store every simulated service is built from | Vitest | 19 | 19 passed |
-| Outside services: customer profile | Profiles, accounts, and a credit made once for each key | Vitest | 22 | 22 passed |
+| API unit | Rules and helpers behave correctly in isolation | Jest | 717 | 717 passed |
+| Console unit | The console's own logic: formatting and its API client | Vitest | 568 | 568 passed |
+| Outside services: shared kit | The server, the one-call failure control and the file store every simulated service is built from | Vitest | 20 | 20 passed |
+| Outside services: customer profile | Profiles, accounts, and a credit made once for each key | Vitest | 32 | 32 passed |
 | Outside services: fraud check | The simulated fraud check answers, and can be made to fail once | Vitest | 11 | 11 passed |
-| Outside services: e-signature | An envelope prepared once for each key, signed once, by its own signer only | Vitest | 14 | 14 passed |
+| Outside services: e-signature | An envelope prepared once for each key, signed once, by its own signer only | Vitest | 23 | 23 passed |
 | Borrower's app: loan microservice | It relays to lending and decides nothing, and reports a service that fails as it failed | Vitest | 25 | 25 passed |
-| Borrower's app: the page | The page's own logic, what it is served, and that no credential is in it | Vitest | 50 | 50 passed |
-| API over HTTP | Real requests against a real PostgreSQL get the right answer | Jest, supertest | 978 | 978 passed |
-| System | Both systems work the way a reviewer runs them: a browser and HTTP calls against the Docker Compose stack, edition 1.0 and edition 2.0 with the borrower's app | Playwright, Chromium | 105 | 105 passed |
-| **Total** | | | **2443** | **2443 passed, 0 failed, 0 skipped** |
+| Borrower's app: the page | The page's own logic, what it is served, and that no credential is in it | Vitest | 67 | 67 passed |
+| API over HTTP | Real requests against a real PostgreSQL get the right answer | Jest, supertest | 1001 | 1001 passed |
+| System | Both systems work the way a reviewer runs them: a browser and HTTP calls against the Docker Compose stack, edition 1.0 and edition 2.0 with the borrower's app | Playwright, Chromium | 115 | 115 passed |
+| **Total** | | | **2579** | **2579 passed, 0 failed, 0 skipped** |
 
 ## Every test
 
@@ -33,15 +33,57 @@
 
 | Result | Test | File |
 |---|---|---|
-| PASS | password hashing › accepts the password it was made from | `apps/api/src/auth/password.spec.ts` |
-| PASS | password hashing › refuses any other password | `apps/api/src/auth/password.spec.ts` |
-| PASS | password hashing › never stores the password, and salts each hash differently | `apps/api/src/auth/password.spec.ts` |
-| PASS | password hashing › refuses a stored value that is not one of its own hashes | `apps/api/src/auth/password.spec.ts` |
 | PASS | isRoleAllowed › refuses every role when a route declares nothing | `apps/api/src/auth/roles.guard.spec.ts` |
 | PASS | isRoleAllowed › refuses every role when a route declares an empty list | `apps/api/src/auth/roles.guard.spec.ts` |
 | PASS | isRoleAllowed › allows exactly the roles a route declares | `apps/api/src/auth/roles.guard.spec.ts` |
 | PASS | isRoleAllowed › does not treat the supervisor as a kind of loan operations user | `apps/api/src/auth/roles.guard.spec.ts` |
 | PASS | isRoleAllowed › refuses a request that has no user | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › approves Maria Santos: 742, grade A | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Joel Reyes: 612, grade C, a thin file, and recommends ₱100,000.00 | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › declines Ramon Cruz on a sanctions match, without a score | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Nico Villareal: 615, grade C, for debt at 43% of income | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Rafael Gomez: 707, grade B, for the amount alone, and recommends the limit | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › gives every decline and referral among them at least one reason with its sentence | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | password hashing › accepts the password it was made from | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › refuses any other password | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › never stores the password, and salts each hash differently | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › refuses a stored value that is not one of its own hashes | `apps/api/src/auth/password.spec.ts` |
+| PASS | whether a replayed result is the stored one › is, when every part is the same | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is, when the same content comes back with its keys in another order, as it does from the database | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another policy version | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another outcome | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another answer to whether it is complete | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a score one point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no score | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another grade | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with other points for one part | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one part missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another result for one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another value looked at by one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one rule missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another reason code | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with other words for one reason | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one reason missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with the reasons in another order | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a recommended amount one centavo higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another recommended tenor | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no recommended terms | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a rate one basis point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no pricing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | the simulated credit bureau › Maria Santos: a FULL file, bureau score 748, 6 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Joel Reyes: a THIN file, bureau score null, 1 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Ramon Cruz: a FULL file, bureau score 655, 4 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Nico Villareal: a FULL file, bureau score 671, 5 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Rafael Gomez: a FULL file, bureau score 698, 9 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › gives the same answer to the same question | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › has a thin, empty file for someone it does not know | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › fails as an outage when its next call is set to | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › does not answer at all when its next call is set to time out | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › verifies all five seeded applicants and matches only Ramon Cruz | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › verifies and clears someone it does not know | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › says where its answer came from | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › fails as an outage when its next call is set to | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › does not answer at all when its next call is set to time out | `apps/api/src/simulators/simulated-services.spec.ts` |
 | PASS | validateEnv › applies defaults for the optional variables | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › refuses a waiting time of "0" for external services | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › refuses a waiting time of "-1" for external services | `apps/api/src/config/env.validation.spec.ts` |
@@ -67,6 +109,32 @@
 | PASS | validateEnv › the edition (ADR-005 R1) › refuses to start as edition 2.0 without ESIGNATURE_URL, naming it | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › the edition (ADR-005 R1) › refuses to start as edition 2.0 with a credential of 31 characters, or none, naming it | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › the edition (ADR-005 R1) › refuses a credential that a bearer token could not carry | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | moves between statuses › allows DRAFT to SUBMITTED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to RECOMMENDED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to ESCALATED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows AUTO_APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_FAILED to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_FAILED to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › refuses every other move | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › has an entry for every status, so none can be forgotten | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets an approval go only to booking, nothing leave a decline, and nothing skip the decision | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets nothing be booked without a check, a failed booking fail again, and nothing leave a booked loan | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets nothing reach an approver without a recommendation, and no person approve without one | `apps/api/src/applications/application.types.spec.ts` |
 | PASS | the moves of edition 2.0 (ADR-005 R2) › an approval goes only to ready for booking, and only a ready application to its booking | `apps/api/src/applications/edition-two-moves.spec.ts` |
 | PASS | the moves of edition 2.0 (ADR-005 R2) › everything else is the table of edition 1.0 | `apps/api/src/applications/edition-two-moves.spec.ts` |
 | PASS | the moves of edition 2.0 (ADR-005 R2) › edition 1.0 never reaches ready for booking, and it leads nowhere there | `apps/api/src/applications/edition-two-moves.spec.ts` |
@@ -75,6 +143,8 @@
 | PASS | the channel identity is not staff (ADR-005 R5) › "any staff member" does not list it | `apps/api/src/applications/edition-two-moves.spec.ts` |
 | PASS | the channel identity is not staff (ADR-005 R5) › is admitted only where the route names it, and no staff role is admitted there | `apps/api/src/applications/edition-two-moves.spec.ts` |
 | PASS | the summary of an arrival › names the app, the customer, the terms, the consents and the terms version | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | HealthController › reports ok, and that external services are simulated, when the database answers | `apps/api/src/health/health.controller.spec.ts` |
+| PASS | HealthController › answers 503 when the database does not answer | `apps/api/src/health/health.controller.spec.ts` |
 | PASS | booking rules › which applications loan operations may see › are the approved ones and those further along towards being booked | `apps/api/src/booking/booking-rules.spec.ts` |
 | PASS | booking rules › which applications loan operations may see › knows the two loan operations roles and no other | `apps/api/src/booking/booking-rules.spec.ts` |
 | PASS | booking rules › why an act is refused, in order › answers "not found" for no application, whatever the act | `apps/api/src/booking/booking-rules.spec.ts` |
@@ -197,21 +267,17 @@
 | PASS | booking rules › amounts too large to add exactly › agrees when the parts add up to the largest amount there is | `apps/api/src/booking/booking-rules.spec.ts` |
 | PASS | booking rules › amounts too large to add exactly › does not agree when the parts add up to more than can be held exactly: the sum cannot wrap round to the principal | `apps/api/src/booking/booking-rules.spec.ts` |
 | PASS | booking rules › amounts too large to add exactly › does not agree when the principal plus the interest is more than can be held exactly | `apps/api/src/booking/booking-rules.spec.ts` |
-| PASS | toProblemDetails › gives a refusal its own stable type and title | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › lists the fields a business refusal is about | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › leaves the field list out of a refusal that is not about a field | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › maps an HTTP exception to a plain problem with the standard title | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › lists each invalid field on a validation failure | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › keeps the 4xx status of an error raised by middleware, without its message | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › does not trust a 5xx status claimed by a foreign error | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › never sends the message of an unexpected error to the caller | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | flattenValidationErrors › uses a dotted path for nested fields | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › approves Maria Santos: 742, grade A | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Joel Reyes: 612, grade C, a thin file, and recommends ₱100,000.00 | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › declines Ramon Cruz on a sanctions match, without a score | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Nico Villareal: 615, grade C, for debt at 43% of income | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Rafael Gomez: 707, grade B, for the amount alone, and recommends the limit | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › gives every decline and referral among them at least one reason with its sentence | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | assertEmptyBody › accepts nothing | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › accepts null | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › accepts an empty object | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses one field, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses two fields, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a field that is empty, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a list, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a list of things, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a sentence, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a number, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses false, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
 | PASS | findShapeProblems › accepts an ordinary request body | `apps/api/src/common/request-shape.pipe.spec.ts` |
 | PASS | findShapeProblems › accepts the plain value undefined | `apps/api/src/common/request-shape.pipe.spec.ts` |
 | PASS | findShapeProblems › accepts the plain value null | `apps/api/src/common/request-shape.pipe.spec.ts` |
@@ -322,156 +388,15 @@
 | PASS | debt to income › shows 0 of 6000000 as 0.00%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
 | PASS | debt to income › shows 3900001 of 7800000 as 50.00%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
 | PASS | debt to income › stays exact for the largest amounts a request may carry | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
-| PASS | assertEmptyBody › accepts nothing | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › accepts null | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › accepts an empty object | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses one field, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses two fields, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a field that is empty, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a list, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a list of things, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a sentence, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a number, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses false, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | whether a replayed result is the stored one › is, when every part is the same | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is, when the same content comes back with its keys in another order, as it does from the database | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another policy version | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another outcome | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another answer to whether it is complete | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with a score one point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with no score | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another grade | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with other points for one part | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with one part missing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another result for one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another value looked at by one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with one rule missing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another reason code | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with other words for one reason | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with one reason missing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with the reasons in another order | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with a recommended amount one centavo higher | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another recommended tenor | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with no recommended terms | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with a rate one basis point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with no pricing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | centavos › accepts a whole number of centavos | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › refuses a number too large to be exact | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › reads a bigint column, which arrives as text, back as a number | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › refuses a stored value that a number cannot hold exactly | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › passes null through when writing, and checks everything else | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 0 centavos as ₱0.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 5 centavos as ₱0.05 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 99 centavos as ₱0.99 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 100 centavos as ₱1.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 1999999 centavos as ₱19,999.99 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 2000000 centavos as ₱20,000.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 15000000 centavos as ₱150,000.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 50000001 centavos as ₱500,000.01 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 100000000 centavos as ₱1,000,000.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 123456789012 centavos as ₱1,234,567,890.12 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats -250 centavos as -₱2.50 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
-| PASS | applySentValues › leaves alone what was not sent | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › clears a number sent as null | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › treats a consent sent as null as not given | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › accepts zero obligations as a value, not as "not sent" | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › does not change the values it was given | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | diffFields › lists only the values that differ, with old and new | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | diffFields › finds nothing when a save changes nothing | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | diffFields › records a value being cleared and a value being entered | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes a creation with the amount in pesos and the tenor in months | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes a creation with nothing entered yet | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes a creation with only one of the two entered | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes each changed value with what it was and what it became | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › says "not entered" for an empty value and yes or no for a consent | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › records the consents and the terms version at submission | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | formatReference › formats 1 as APP-000001 | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | formatReference › formats 42 as APP-000042 | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | formatReference › formats 999999 as APP-999999 | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | isCalendarDate › accepts 2026-12-01 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › accepts 2028-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › accepts 2000-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › accepts 2027-12-31 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › accepts 2027-04-30 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses 30 February | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses 29 February of a year that is not a leap year | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses 29 February 2100, which is not a leap year | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses 31 April | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses month 13 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses the year 0000 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses month 0 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses day 0 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses a date in words | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses a date with a time | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses a short year | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses a five-digit year | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses nothing | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses a number | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses null | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isCalendarDate › refuses undefined | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.000Z, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2026-12-01T02:00:00Z, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.5Z, which is read as the instant 2026-12-01T02:00:00.500Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2026-12-01T02:00:00+00:00, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.123456+00:00, which is read as the instant 2026-12-01T02:00:00.123Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.123456789Z, which is read as the instant 2026-12-01T02:00:00.123Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2026-12-01T23:59:59.999999999Z, which is read as the instant 2026-12-01T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 2028-02-29T23:59:59.999Z, which is read as the instant 2028-02-29T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 0001-01-01T00:00:00.000Z, which is read as the instant 0001-01-01T00:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › accepts 9999-12-31T23:59:59.999999999Z, which is read as the instant 9999-12-31T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses words with a number in them, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a number, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses 30 February, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses hour 24, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a time in another zone, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a time that names no zone, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a date without a time, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a time without seconds, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a space where the T belongs, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a small z, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses the year 0000, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a fraction of ten digits, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses an offset of minus nothing, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a year before the year 1, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a six-digit year, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses minute 60 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses second 60 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses month 13 | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a date in words | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a fraction with no digits | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses text after the instant | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses nothing | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses null | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses undefined | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a date object | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | isUtcInstant › refuses a symbol | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | the borrower status of an application › SUBMITTED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › REFERRED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › RECOMMENDED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › ESCALATED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › AUTO_APPROVED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › APPROVED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › READY_FOR_BOOKING with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › BOOKING_PENDING_CHECK with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › BOOKING_FAILED with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › BOOKED with no offer awaiting the borrower reads RELEASED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › DECLINED with no offer awaiting the borrower reads NOT_APPROVED | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › AUTO_APPROVED with an offer awaiting the borrower reads OFFER_READY | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › APPROVED with an offer awaiting the borrower reads OFFER_READY | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › an offer changes nothing for any other status | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower status of an application › has an answer for every status past a draft, and only the five words | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower view › carries the reference, the channel, what was asked for, where it stands and when it was submitted, and nothing else | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | the borrower view › refuses a draft: a draft is never shown to a borrower | `apps/api/src/channel/borrower-view.spec.ts` |
-| PASS | booking summaries › says what was submitted for booking | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › says whose booking was checked | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › says a retry was asked for | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › says what was booked and what was disbursed | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says core banking did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says the disbursement service did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says core banking’s answer did not agree, that no funds were requested, and does not promise that a retry helps | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says the disbursement service’s answer did not agree, without saying that no funds were requested | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | toProblemDetails › gives a refusal its own stable type and title | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › lists the fields a business refusal is about | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › leaves the field list out of a refusal that is not about a field | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › maps an HTTP exception to a plain problem with the standard title | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › lists each invalid field on a validation failure | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › keeps the 4xx status of an error raised by middleware, without its message | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › does not trust a 5xx status claimed by a foreign error | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › never sends the message of an unexpected error to the caller | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | flattenValidationErrors › uses a dotted path for nested fields | `apps/api/src/common/problem-details.spec.ts` |
 | PASS | philippineDate › is the date in the Philippines, which is eight hours ahead of UTC | `apps/api/src/decisioning/policy/calendar.spec.ts` |
 | PASS | philippineDate › 2026-11-30T15:59:59.999Z is 2026-11-30 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
 | PASS | philippineDate › 2026-11-30T16:00:00.000Z is 2026-12-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
@@ -495,35 +420,47 @@
 | PASS | wholeYearsBetween › counts a 29 February birthday from 1 March in a year without one | `apps/api/src/decisioning/policy/calendar.spec.ts` |
 | PASS | wholeYearsBetween › is never negative, even for a date in the future | `apps/api/src/decisioning/policy/calendar.spec.ts` |
 | PASS | wholeYearsBetween › refuses anything that is not an ISO date | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | PolicyRegistry › decides new applications with v1 and can find v1 by its version | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
-| PASS | PolicyRegistry › has no answer for a version that never existed | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
-| PASS | PolicyRegistry › keeps an old version callable when a newer one becomes current | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
-| PASS | moves between statuses › allows DRAFT to SUBMITTED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows SUBMITTED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows SUBMITTED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows SUBMITTED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to RECOMMENDED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to ESCALATED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows ESCALATED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows ESCALATED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows ESCALATED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows AUTO_APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_FAILED to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_FAILED to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › refuses every other move | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › has an entry for every status, so none can be forgotten | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › lets an approval go only to booking, nothing leave a decline, and nothing skip the decision | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › lets nothing be booked without a check, a failed booking fail again, and nothing leave a booked loan | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › lets nothing reach an approver without a recommendation, and no person approve without one | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | the policy registry, by edition › decides with v1 in edition 1.0 | `apps/api/src/decisioning/policy/policy-registry-editions.spec.ts` |
+| PASS | the policy registry, by edition › decides with v2 in edition 2.0 | `apps/api/src/decisioning/policy/policy-registry-editions.spec.ts` |
+| PASS | the policy registry, by edition › decides with v1 when it is made by hand, with no edition to ask | `apps/api/src/decisioning/policy/policy-registry-editions.spec.ts` |
+| PASS | the policy registry, by edition › holds both versions for replay in edition 1.0, and no other | `apps/api/src/decisioning/policy/policy-registry-editions.spec.ts` |
+| PASS | the policy registry, by edition › holds both versions for replay in edition 2.0, and no other | `apps/api/src/decisioning/policy/policy-registry-editions.spec.ts` |
+| PASS | the policy registry, by edition › holds both versions for replay in edition null, and no other | `apps/api/src/decisioning/policy/policy-registry-editions.spec.ts` |
+| PASS | applySentValues › leaves alone what was not sent | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › clears a number sent as null | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › treats a consent sent as null as not given | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › accepts zero obligations as a value, not as "not sent" | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › does not change the values it was given | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › lists only the values that differ, with old and new | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › finds nothing when a save changes nothing | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › records a value being cleared and a value being entered | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with the amount in pesos and the tenor in months | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with nothing entered yet | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with only one of the two entered | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes each changed value with what it was and what it became | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › says "not entered" for an empty value and yes or no for a consent | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › records the consents and the terms version at submission | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 1 as APP-000001 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 42 as APP-000042 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 999999 as APP-999999 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | centavos › accepts a whole number of centavos | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a number too large to be exact | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › reads a bigint column, which arrives as text, back as a number | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a stored value that a number cannot hold exactly | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › passes null through when writing, and checks everything else | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 0 centavos as ₱0.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 5 centavos as ₱0.05 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 99 centavos as ₱0.99 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 100 centavos as ₱1.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 1999999 centavos as ₱19,999.99 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 2000000 centavos as ₱20,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 15000000 centavos as ₱150,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 50000001 centavos as ₱500,000.01 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 100000000 centavos as ₱1,000,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 123456789012 centavos as ₱1,234,567,890.12 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats -250 centavos as -₱2.50 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
 | PASS | checkProductLimits › amount of ₱19,999.99, one centavo below the minimum | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | checkProductLimits › amount of ₱20,000.00, the minimum | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | checkProductLimits › amount of ₱150,000.00 | `apps/api/src/applications/application-rules.spec.ts` |
@@ -555,8 +492,6 @@
 | PASS | missingForSubmission › lists every item of an empty draft, in the order of the form | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | missingForSubmission › lists exactly what is missing and nothing else | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | missingForSubmission › says how to answer when there are no obligations | `apps/api/src/applications/application-rules.spec.ts` |
-| PASS | HealthController › reports ok, and that external services are simulated, when the database answers | `apps/api/src/health/health.controller.spec.ts` |
-| PASS | HealthController › answers 503 when the database does not answer | `apps/api/src/health/health.controller.spec.ts` |
 | PASS | checkRecommendedTerms › allows 2000000 centavos over 6 months | `apps/api/src/review/review-rules.spec.ts` |
 | PASS | checkRecommendedTerms › allows 2000000 centavos over 36 months | `apps/api/src/review/review-rules.spec.ts` |
 | PASS | checkRecommendedTerms › allows 20000000 centavos over 36 months | `apps/api/src/review/review-rules.spec.ts` |
@@ -619,20 +554,91 @@
 | PASS | the sentences of the case history › a decline by an approver | `apps/api/src/review/review-rules.spec.ts` |
 | PASS | the sentences of the case history › a return | `apps/api/src/review/review-rules.spec.ts` |
 | PASS | the sentences of the case history › an escalation | `apps/api/src/review/review-rules.spec.ts` |
-| PASS | the simulated credit bureau › Maria Santos: a FULL file, bureau score 748, 6 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › Joel Reyes: a THIN file, bureau score null, 1 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › Ramon Cruz: a FULL file, bureau score 655, 4 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › Nico Villareal: a FULL file, bureau score 671, 5 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › Rafael Gomez: a FULL file, bureau score 698, 9 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › gives the same answer to the same question | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › has a thin, empty file for someone it does not know | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › fails as an outage when its next call is set to | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated credit bureau › does not answer at all when its next call is set to time out | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated screening service › verifies all five seeded applicants and matches only Ramon Cruz | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated screening service › verifies and clears someone it does not know | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated screening service › says where its answer came from | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated screening service › fails as an outage when its next call is set to | `apps/api/src/simulators/simulated-services.spec.ts` |
-| PASS | the simulated screening service › does not answer at all when its next call is set to time out | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the borrower status of an application › SUBMITTED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › REFERRED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › RECOMMENDED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › ESCALATED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › AUTO_APPROVED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › APPROVED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › READY_FOR_BOOKING with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › BOOKING_PENDING_CHECK with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › BOOKING_FAILED with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › BOOKED with no offer awaiting the borrower reads RELEASED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › DECLINED with no offer awaiting the borrower reads NOT_APPROVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › AUTO_APPROVED with an offer awaiting the borrower reads OFFER_READY | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › APPROVED with an offer awaiting the borrower reads OFFER_READY | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › an offer changes nothing for any other status | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › has an answer for every status past a draft, and only the five words | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower view › carries the reference, the channel, what was asked for, where it stands and when it was submitted, and nothing else | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower view › refuses a draft: a draft is never shown to a borrower | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | isCalendarDate › accepts 2026-12-01 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2028-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2000-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2027-12-31 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2027-04-30 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 30 February | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 29 February of a year that is not a leap year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 29 February 2100, which is not a leap year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 31 April | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses month 13 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses the year 0000 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses month 0 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses day 0 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a date in words | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a date with a time | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a short year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a five-digit year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses nothing | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a number | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses null | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses undefined | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.000Z, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00Z, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.5Z, which is read as the instant 2026-12-01T02:00:00.500Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00+00:00, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.123456+00:00, which is read as the instant 2026-12-01T02:00:00.123Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.123456789Z, which is read as the instant 2026-12-01T02:00:00.123Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T23:59:59.999999999Z, which is read as the instant 2026-12-01T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2028-02-29T23:59:59.999Z, which is read as the instant 2028-02-29T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 0001-01-01T00:00:00.000Z, which is read as the instant 0001-01-01T00:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 9999-12-31T23:59:59.999999999Z, which is read as the instant 9999-12-31T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses words with a number in them, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a number, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses 30 February, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses hour 24, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a time in another zone, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a time that names no zone, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a date without a time, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a time without seconds, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a space where the T belongs, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a small z, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses the year 0000, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a fraction of ten digits, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses an offset of minus nothing, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a year before the year 1, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a six-digit year, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses minute 60 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses second 60 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses month 13 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a date in words | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a fraction with no digits | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses text after the instant | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses nothing | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses null | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses undefined | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a date object | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a symbol | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | booking summaries › says what was submitted for booking | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says whose booking was checked | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says a retry was asked for | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says what was booked and what was disbursed | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says core banking did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says the disbursement service did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says core banking’s answer did not agree, that no funds were requested, and does not promise that a retry helps | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says the disbursement service’s answer did not agree, without saying that no funds were requested | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | PolicyRegistry › decides new applications with v1 and can find v1 by its version | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | PolicyRegistry › has no answer for a version that never existed | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | PolicyRegistry › keeps an old version callable when a newer one becomes current | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
 | PASS | repayment schedule (simulated core banking) › interest and instalments are exact › ₱150,000.00 over 24 months at 1.20% a month: every instalment is ₱8,050.00 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
 | PASS | repayment schedule (simulated core banking) › interest and instalments are exact › ₱120,000.00 over 36 months at 1.60% a month: the last instalment takes the 12 centavos left over | `apps/api/src/simulators/repayment-schedule.spec.ts` |
 | PASS | repayment schedule (simulated core banking) › interest and instalments are exact › an amount that divides into neither part evenly: 168016.8 rounds up, and both remainders go to the last instalment | `apps/api/src/simulators/repayment-schedule.spec.ts` |
@@ -687,6 +693,63 @@
 | PASS | repayment schedule (simulated core banking) › is the only code that holds the formula, and divides no number by a number | `apps/api/src/simulators/repayment-schedule.spec.ts` |
 | PASS | repayment schedule (simulated core banking) › is not changed by what the rest of the process does to decimal.js | `apps/api/src/simulators/repayment-schedule.spec.ts` |
 | PASS | repayment schedule (simulated core banking) › takes no setting from the shared decimal.js, not even one changed before this file was loaded | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › hands on a clear answer and a flag, labelled by lending as simulated, and sends the subject | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › refuses a flag that is not yes or no as an answer | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › refuses no flag at all as an answer | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › refuses a list as an answer | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › refuses something that is not JSON as an answer | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › refuses a refusal as an answer | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › refuses a failure of its own as an answer | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › reports 503 as an outage, and silence as a timeout after the wait | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › reports a service that cannot be reached as an outage | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › does not follow an answer that sends the request elsewhere | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the fraud check › asks at the service’s address whether or not it ends in a slash | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › hands on the income, the obligations and the account, and nothing else, labelled simulated | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › hands on a customer with no account as one with none | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with an income of nothing | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with a negative income | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with an income with a fraction of a centavo | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with an income written as text | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with an income too large to hold exactly | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with no income | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with obligations with a fraction | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with negative obligations | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with another customer than was asked about | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with an account with no reference | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with an account whose reference is not printable | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses a profile with an account that is text | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › refuses "no such customer" and something that is not JSON as answers | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › reports 503 as an outage, and silence as a timeout | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | the adapters to the outside services › the customer profile service › keeps a reference from changing the address it asks at | `apps/api/src/simulators/outside-adapters.spec.ts` |
+| PASS | policy v2 › approves Maria Santos as v1 does, and lists the two new rules as not triggered | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | policy v2 › lists its rules in order: the four knockouts, then the six triggers | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | policy v2 › is pure: the same inputs give the same result, and the inputs are not changed | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | policy v2 › refuses to decide without the fraud check and the income on file among its inputs | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud flag refers › a flagged applicant who would be approved is referred, with the score, the terms and one code | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud flag refers › a flag never declines, and puts no cap on the recommended amount | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud flag refers › a flag neither softens nor hardens a knockout: Ramon Cruz is declined for sanctions alone | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud flag refers › a flag does not change a decline on score | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › a declared income equal to the income on file: mismatch 7800000 | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › a declared income lower than the income on file: mismatch 7000000 | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › a declared income one centavo above it: mismatch 7800001 | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › a declared income exactly 10% above it: mismatch 8580000 | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › a declared income one centavo more than 10% above it: mismatch 8580001 | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › a declared income twice the income on file: mismatch 15600000 | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › states both incomes on the rule, and keeps the score and the terms | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › is decided on whole centavos, with no rounding at the line | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a declared income well above the income on file refers › a mismatch does not change a decline on score | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud check or a profile service that does not answer refers › no fraud answer: referred without a score, with that code alone, and the record is incomplete | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud check or a profile service that does not answer refers › no income on file: referred the same way, with its own code | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud check or a profile service that does not answer refers › claims nothing else: every trigger is not evaluated | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud check or a profile service that does not answer refers › a knockout still declines while a service is silent, with its own code alone | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud check or a profile service that does not answer refers › every service down at once: four codes, in order, and no score | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | a fraud check or a profile service that does not answer refers › never approves and never declines for a missing answer alone, whatever else is true | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | reason codes of version 2 › adds four codes, each with its sentence | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | reason codes of version 2 › keeps every code and sentence of version 1, which is itself unchanged | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | reason codes of version 2 › lists them in order: knockouts, the score, services that did not answer, triggers, the band | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | reason codes of version 2 › every trigger at once: six codes in that order | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | with nothing for its two rules to find, v2 decides exactly as v1 does › has every number of v1, equal, and one number of its own | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
+| PASS | with nothing for its two rules to find, v2 decides exactly as v1 does › over 73920 combinations, on v1's lines and to each side of them | `apps/api/src/decisioning/policy/policy-v2.spec.ts` |
 
 ### Console unit
 
@@ -709,6 +772,7 @@
 | PASS | an application's page › says an application from the app was sent by it on the customer's behalf | `apps/backoffice/src/components/applications-table.test.tsx` |
 | PASS | an application's page › says a staff member's application was created by that staff member, in either edition | `apps/backoffice/src/components/applications-table.test.tsx` |
 | PASS | an application's page › puts the channels into words, and shows one it does not know as it is | `apps/backoffice/src/components/applications-table.test.tsx` |
+| PASS | an application's page › names the borrower's app in the case history as what it is, not as staff | `apps/backoffice/src/components/applications-table.test.tsx` |
 | PASS | an application's page › puts the status of edition 2.0 into words | `apps/backoffice/src/components/applications-table.test.tsx` |
 | PASS | BookingCard › draws nothing for an application that has no booking and nothing to say about one | `apps/backoffice/src/components/booking-card.test.tsx` |
 | PASS | BookingCard › offers a loan operations user Submit for booking on an approved application | `apps/backoffice/src/components/booking-card.test.tsx` |
@@ -734,6 +798,8 @@
 | PASS | every console page › bookings/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
 | PASS | every console page › page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
 | PASS | every console page › simulation/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | DecisionPanel, for a decision made under policy v2 › an income mismatch: referred, the code with its sentence, the rule triggered with both incomes, the fraud flag not triggered, and policy v2 | `apps/backoffice/src/components/decision-panel-v2.test.tsx` |
+| PASS | DecisionPanel, for a decision made under policy v2 › a fraud check that did not answer: the code with its sentence, no score, and both new rules not evaluated | `apps/backoffice/src/components/decision-panel-v2.test.tsx` |
 | PASS | DecisionPanel › shows Maria Santos's approval: the outcome, 742, grade A, policy v1, Simulated and the make-up of the score | `apps/backoffice/src/components/decision-panel.test.tsx` |
 | PASS | DecisionPanel › lists every rule with what it looked at and its result | `apps/backoffice/src/components/decision-panel.test.tsx` |
 | PASS | DecisionPanel › shows Joel Reyes's referral: 612, grade C, both reasons and the recommended terms | `apps/backoffice/src/components/decision-panel.test.tsx` |
@@ -1277,6 +1343,7 @@
 | PASS | the failure control › refuses a setting that is not one of the three, and keeps the one it had | `simulated-services/kit/test/kit.test.js` |
 | PASS | the file store › keeps its state across a restart, and starts from the first state in an empty directory | `simulated-services/kit/test/kit.test.js` |
 | PASS | the file store › starts from a file that was put there | `simulated-services/kit/test/kit.test.js` |
+| PASS | the file store › refuses to start over a state file that cannot be read, and names it | `simulated-services/kit/test/kit.test.js` |
 | PASS | the file store › lives in memory when it is given no directory | `simulated-services/kit/test/kit.test.js` |
 | PASS | values › a key is 1 to 100 printable ASCII characters | `simulated-services/kit/test/kit.test.js` |
 | PASS | values › an amount is a whole number of centavos above zero | `simulated-services/kit/test/kit.test.js` |
@@ -1302,11 +1369,21 @@
 | PASS | a credit › with no key is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | a credit › with a key of 101 characters is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | a credit › with no description is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key constructor credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key __proto__ credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key toString credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key hasOwnProperty credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key valueOf credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the customer constructor and the account undefined are not found | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the customer __proto__ and the account undefined are not found | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the customer toString and the account undefined are not found | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › survives a restart with such a key in its file | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | the failure control of the customer profile service › an outage is used up by one call | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | the failure control of the customer profile service › an outage credits nothing, and the same key then credits | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | the failure control of the customer profile service › a timeout credits and does not answer, and the same key then credits nothing more | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | the state of the customer profile service › survives a restart: the balance, and the key that made it | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | the state of the customer profile service › is the first state in an empty data directory | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the state of the customer profile service › reads a state file written when credits were kept under their keys | `simulated-services/customer-profile/test/customer-profile.test.js` |
 | PASS | the state of the customer profile service › can be started on data a test wrote: a customer with no account | `simulated-services/customer-profile/test/customer-profile.test.js` |
 
 ### Outside services: fraud check
@@ -1340,9 +1417,18 @@
 | PASS | the simulated e-signature service › refuses an envelope with no signer's name with 400, and makes none | `simulated-services/e-signature/test/e-signature.test.js` |
 | PASS | the simulated e-signature service › refuses an envelope with no application with 400, and makes none | `simulated-services/e-signature/test/e-signature.test.js` |
 | PASS | the simulated e-signature service › refuses a signature that names no signer with 400 | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key constructor prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key __proto__ prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key toString prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key hasOwnProperty prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the envelope constructor is not found, read or signed | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the envelope __proto__ is not found, read or signed | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the envelope toString is not found, read or signed | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › never returns the key an envelope was prepared under | `simulated-services/e-signature/test/e-signature.test.js` |
 | PASS | the failure control of the e-signature service › a timeout prepares the envelope and does not answer; the same key then returns it, the only one | `simulated-services/e-signature/test/e-signature.test.js` |
 | PASS | the failure control of the e-signature service › an outage prepares nothing | `simulated-services/e-signature/test/e-signature.test.js` |
 | PASS | the state of the e-signature service › survives a restart: a signed envelope reads as signed, with the same reference and time | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the state of the e-signature service › reads a state file written when envelopes were kept under their references | `simulated-services/e-signature/test/e-signature.test.js` |
 
 ### Borrower's app: loan microservice
 
@@ -1428,6 +1514,23 @@
 | PASS | the borrower's page, as served › may connect to the loan microservice and to nothing else | `simulated-borrower-app/app/test/serve.test.js` |
 | PASS | the borrower's page, as served › is told one address, the loan microservice's, and no credential | `simulated-borrower-app/app/test/serve.test.js` |
 | PASS | the borrower's page, as served › holds no credential and no address of lending in anything a browser can fetch | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the dashboard › before Maria Santos applies: her savings account with ₱42,350.75, no loan application, and the way to apply | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › shows the latest application, what was asked for, and where it stands | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that is RECEIVED reads Received | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that is SIGNED reads Signed | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that is RELEASED reads Released | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that was not approved says so, with no reason, score or code | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › lists the account's latest transactions, each with what it was and its amount | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › puts what a service sent into the page as text, never as markup | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › offers the amounts, the tenors and the three consents, each a control with a name | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › cannot be sent until an amount and a tenor are chosen, and can be sent without a consent: that is lending's to refuse | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › records a choice and a consent in what will be sent | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › sends once when the form is submitted, and not while a request is on its way | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › shows a refusal on the screen, as an alert, and keeps what was chosen | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › received: says so, with the reference, and not a word about the outcome | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › notifications: newest first as given, or that there are none | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › simulation: each service with how it will answer, and the three things that can be set | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › no problem box when nothing failed | `simulated-borrower-app/app/test/views.test.js` |
 
 ### API over HTTP
 
@@ -1506,6 +1609,27 @@
 | PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › refuses the removal of every booking at once, by the bookings table’s own guard | `apps/api/test/booking.e2e-spec.ts` |
 | PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › stores every booking record with the tenant identifier | `apps/api/test/booking.e2e-spec.ts` |
 | PASS | Booking (HTTP, real PostgreSQL) › can exchange a failed booking’s maker and checker for a test, keeping them two users | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › version 2 decides in edition 2.0 › Maria Santos is approved under version 2, with the two new rules not triggered | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › version 2 decides in edition 2.0 › the seeded applicants come out as they do under version 1 | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › version 2 decides in edition 2.0 › a version 2 record replays, under version 2 | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › version 2 decides in edition 2.0 › a version 1 record replays under version 1 in an edition 2.0 system | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › version 2 decides in edition 2.0 › the decision’s history entry names the version that made it | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › version 2 decides in edition 2.0 › an application from the app is decided under version 2 too | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the fraud check › a clear answer is stored in the record’s inputs, labelled simulated | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the fraud check › a flagged applicant is referred, with the score and one code | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the fraud check › an outage refers Maria Santos without a score, and the decision is run again once it is back | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the fraud check › a fraud check that stays silent refers the same way, after the waiting time | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the fraud check › a knockout still declines during an outage: Ramon Cruz, for sanctions alone | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the income check › the income on file is stored in the record’s inputs, labelled simulated, and nothing else of the profile | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the income check › exactly 10% above the income on file passes | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the income check › one centavo more refers, with the score, the grade and one code, and both incomes on the rule | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the income check › a lower declared income passes | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the income check › a customer profile outage refers, with its own code, and the decision is run again once it is back | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the income check › a customer profile service that stays silent refers the same way | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the income check › a profile service that does not know the customer is treated as no answer | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › both outside services down at once: two codes, in order | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services) › the decision record cannot be changed, as before | `apps/api/test/decisions-v2.e2e-spec.ts` |
+| PASS | Edition 1.0 decides with version 1 and asks no outside service (HTTP, real PostgreSQL) › Maria Santos’s record names v1 and holds no fraud answer and no income on file | `apps/api/test/decisions-v2.e2e-spec.ts` |
 | PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › records an approval as applied for: not a counter-offer, not an override | `apps/api/test/review.e2e-spec.ts` |
 | PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › records a counter-offer that overrides the system, with its reason and rationale | `apps/api/test/review.e2e-spec.ts` |
 | PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › records a recommendation to decline, with no amount and no tenor | `apps/api/test/review.e2e-spec.ts` |
@@ -1851,7 +1975,9 @@
 | PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › a channel of its own choosing is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
 | PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › an unknown customer is refused with 422 | `apps/api/test/channel.e2e-spec.ts` |
 | PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a repeat returns the first application: one application, one decision, no new history entry | `apps/api/test/channel.e2e-spec.ts` |
-| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a repeat with other content still returns the first, as it was made | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a repeat for the same customer with other content still returns the first, as it was made | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a key already used for another customer is refused with 409, and tells nothing of that customer’s application | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › two customers sending one key at the same moment: one application is made, and the other customer is refused | `apps/api/test/channel.e2e-spec.ts` |
 | PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › four requests with one key at the same moment make one application, with one decision | `apps/api/test/channel.e2e-spec.ts` |
 | PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › another key makes another application | `apps/api/test/channel.e2e-spec.ts` |
 | PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a request without a key is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
@@ -2397,18 +2523,18 @@
 | PASS | Session lifetime (HTTP, real PostgreSQL) › accepts the session until the last millisecond before it expires | `apps/api/test/session-lifetime.e2e-spec.ts` |
 | PASS | Session lifetime (HTTP, real PostgreSQL) › refuses the session from the moment it expires | `apps/api/test/session-lifetime.e2e-spec.ts` |
 | PASS | Session lifetime (HTTP, real PostgreSQL) › removes expired sessions the next time anyone signs in | `apps/api/test/session-lifetime.e2e-spec.ts` |
+| PASS | README (API section) › lists exactly the routes the API serves | `apps/api/test/readme.e2e-spec.ts` |
+| PASS | README (API section) › names every refusal type the API can answer with | `apps/api/test/readme.e2e-spec.ts` |
+| PASS | README (API section) › names every reason code a decision can give | `apps/api/test/readme.e2e-spec.ts` |
+| PASS | Rate limiting (HTTP, real PostgreSQL) › refuses the sixth health check in a minute when the limit is five | `apps/api/test/rate-limit.e2e-spec.ts` |
+| PASS | API foundation (HTTP, real PostgreSQL) › GET /api/health reports ok when the database is reachable | `apps/api/test/health.e2e-spec.ts` |
+| PASS | API foundation (HTTP, real PostgreSQL) › answers an unknown route with an RFC 9457 problem document | `apps/api/test/health.e2e-spec.ts` |
 | PASS | Requests refused before a route is reached (HTTP) › answers a body that is not valid JSON with a 400 problem document | `apps/api/test/request-errors.e2e-spec.ts` |
 | PASS | Requests refused before a route is reached (HTTP) › answers a field containing the NUL character with a 400 naming the field, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
 | PASS | Requests refused before a route is reached (HTTP) › answers a body nested thousands of levels deep with a 400, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
 | PASS | Requests refused before a route is reached (HTTP) › answers a body over the size limit with a 413 problem document, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
-| PASS | Rate limiting (HTTP, real PostgreSQL) › refuses the sixth health check in a minute when the limit is five | `apps/api/test/rate-limit.e2e-spec.ts` |
-| PASS | README (API section) › lists exactly the routes the API serves | `apps/api/test/readme.e2e-spec.ts` |
-| PASS | README (API section) › names every refusal type the API can answer with | `apps/api/test/readme.e2e-spec.ts` |
-| PASS | README (API section) › names every reason code a decision can give | `apps/api/test/readme.e2e-spec.ts` |
 | PASS | Database schema management (real PostgreSQL) › never lets the ORM alter tables from entity classes: synchronize is off | `apps/api/test/database.e2e-spec.ts` |
 | PASS | Database schema management (real PostgreSQL) › runs the migration runner when the API starts | `apps/api/test/database.e2e-spec.ts` |
-| PASS | API foundation (HTTP, real PostgreSQL) › GET /api/health reports ok when the database is reachable | `apps/api/test/health.e2e-spec.ts` |
-| PASS | API foundation (HTTP, real PostgreSQL) › answers an unknown route with an RFC 9457 problem document | `apps/api/test/health.e2e-spec.ts` |
 | PASS | API start-up configuration › refuses to start with an environment name it does not know | `apps/api/test/configuration.e2e-spec.ts` |
 | PASS | API start-up configuration › refuses to start with an empty DATABASE_URL | `apps/api/test/configuration.e2e-spec.ts` |
 
@@ -2517,10 +2643,20 @@
 | PASS | [v2-phone] The borrower's app (simulated) › reports the loan service itself as unavailable (503), and creates nothing | `qa/tests/borrower-app.v2.spec.ts` |
 | PASS | [v2-desktop] The borrower's app (simulated) › the simulation screen shows three services, sets a failure and sets it back, and the page does not use a failure up by refreshing | `qa/tests/borrower-app.v2.spec.ts` |
 | PASS | [v2-phone] The borrower's app (simulated) › the simulation screen shows three services, sets a failure and sets it back, and the page does not use a failure up by refreshing | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated): a keyboard and a screen reader › the page asks for news every three seconds without taking the focus, and names the unseen count on the bell | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated): a keyboard and a screen reader › the page asks for news every three seconds without taking the focus, and names the unseen count on the bell | `qa/tests/borrower-app.v2.spec.ts` |
 | PASS | [v2-desktop] One command starts both systems › each system states its edition, every service answers its health, and the page is served | `qa/tests/borrower-app.v2.spec.ts` |
 | PASS | [v2-phone] One command starts both systems › each system states its edition, every service answers its health, and the page is served | `qa/tests/borrower-app.v2.spec.ts` |
 | PASS | [v2-desktop] One command starts both systems › the two systems share no application, and edition 1.0 shows no edition and no channel | `qa/tests/borrower-app.v2.spec.ts` |
 | PASS | [v2-phone] One command starts both systems › the two systems share no application, and edition 1.0 shows no edition and no channel | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] Edition 2.0: the decision under policy version 2 › Maria Santos is approved under policy v2, with the fraud flag and the income mismatch among the rules | `qa/tests/decision-v2.v2.spec.ts` |
+| PASS | [v2-phone] Edition 2.0: the decision under policy version 2 › Maria Santos is approved under policy v2, with the fraud flag and the income mismatch among the rules | `qa/tests/decision-v2.v2.spec.ts` |
+| PASS | [v2-desktop] Edition 2.0: the decision under policy version 2 › a declared income of ₱85,800.01, one centavo more than 10% above the income on file, refers the application | `qa/tests/decision-v2.v2.spec.ts` |
+| PASS | [v2-phone] Edition 2.0: the decision under policy version 2 › a declared income of ₱85,800.01, one centavo more than 10% above the income on file, refers the application | `qa/tests/decision-v2.v2.spec.ts` |
+| PASS | [v2-desktop] Edition 2.0: the decision under policy version 2 › exactly 10% above, ₱85,800.00, is approved | `qa/tests/decision-v2.v2.spec.ts` |
+| PASS | [v2-phone] Edition 2.0: the decision under policy version 2 › exactly 10% above, ₱85,800.00, is approved | `qa/tests/decision-v2.v2.spec.ts` |
+| PASS | [v2-desktop] Edition 2.0: the decision under policy version 2 › the fraud check is set to fail from the command line, by the README's own command: the application is referred, and decided once the decision is run again | `qa/tests/decision-v2.v2.spec.ts` |
+| PASS | [v2-phone] Edition 2.0: the decision under policy version 2 › the fraud check is set to fail from the command line, by the README's own command: the application is referred, and decided once the decision is run again | `qa/tests/decision-v2.v2.spec.ts` |
 
 ## How to reproduce
 

@@ -3,7 +3,7 @@ import type {
   FraudCheckResult,
   ScreeningResult,
 } from '@whitebank/contracts';
-import { decideV1 } from './policy-v1';
+import { decideV1, V1 } from './policy-v1';
 import {
   decideV2,
   incomeIsAbove,
@@ -497,30 +497,61 @@ describe('reason codes of version 2', () => {
 });
 
 /**
- * What "v2 decides exactly as v1 does" means, tested. Over every
- * combination below (6,048 of them: every knockout, band and trigger of v1
- * crossed with every other, at their boundaries), with a clear fraud
+ * What "v2 decides exactly as v1 does" means, tested in two ways, because
+ * v1 is not edited and v2 does not import it: nothing but these tests
+ * holds the two files together.
+ *
+ * First, the numbers. Every number of v1 is in v2, equal, and v2 has one
+ * number of its own.
+ *
+ * Second, the logic. Over every combination below, with a clear fraud
  * answer and an income on file equal to the declared one, v2's result is
  * v1's but for the version and the two extra rules, which are never
- * triggered. v1 is not edited and v2 does not import it, so this
- * comparison is what holds the two together.
+ * triggered. The values sit on v1's lines and one step to each side of
+ * them: the ages 21 and 65; debt at 20%, 30%, 40% and 50% of income; the
+ * bureau scores 620, 660, 700 and 740; the automatic approval limit; the
+ * ten-year cap on years with the employer.
  */
 describe('with nothing for its two rules to find, v2 decides exactly as v1 does', () => {
-  // Aged 31, aged 20 (below the minimum) and aged 66 (above the maximum).
-  const dates = ['1995-03-14', '2006-01-01', '1960-06-30'];
-  // Seven years with the employer, none, and more than ten.
-  const employed = ['2019-06-01', '2026-06-01', '2010-01-01'];
+  it('has every number of v1, equal, and one number of its own', () => {
+    const { version: v2, incomeMismatchPercent, ...sharedByV2 } = V2;
+    const { version: v1, ...allOfV1 } = V1;
+
+    expect(sharedByV2).toEqual(allOfV1);
+    expect([v1, v2, incomeMismatchPercent]).toEqual(['v1', 'v2', 10]);
+  });
+
+  // On 1 December 2026: aged 31; 20 and exactly 21; exactly 65 and 66.
+  const dates = [
+    '1995-03-14',
+    '2005-12-02',
+    '2005-12-01',
+    '1961-12-01',
+    '1960-12-01',
+  ];
+  // With the employer for seven years, none, one, nine, exactly ten, more.
+  const employed = [
+    '2019-06-01',
+    '2026-06-01',
+    '2025-12-01',
+    '2017-12-01',
+    '2016-12-01',
+    '2010-01-01',
+  ];
   // Below the automatic limit, on it, one centavo over it, and well over.
   const amounts = [15_000_000, 30_000_000, 30_000_001, 50_000_000];
-  // None; 15%; exactly 40% and one centavo more; exactly 50% and one more.
+  // Of an income of ₱78,000.00: none; 15%; then each line of the scorecard
+  // and of the rules, with one centavo below and on it, or on it and one
+  // centavo above: 20%, 30%, 40%, 50%.
   const obligations = [
-    0, 1_200_000, 3_120_000, 3_120_001, 3_900_000, 3_900_001,
+    0, 1_200_000, 1_559_999, 1_560_000, 2_339_999, 2_340_000, 3_119_999,
+    3_120_000, 3_120_001, 3_900_000, 3_900_001,
   ];
   const bureaus: (BureauReport | 'UNAVAILABLE')[] = [
-    fullFile(),
-    fullFile({ bureauScore: 705 }),
+    ...[748, 740, 739, 700, 699, 660, 659, 620, 619, 500].map((bureauScore) =>
+      fullFile({ bureauScore }),
+    ),
     fullFile({ bureauScore: 640, missedPaymentLast12Months: true }),
-    fullFile({ bureauScore: 500 }),
     fullFile({ existingDefault: true }),
     thinFile(),
     'UNAVAILABLE',
@@ -549,14 +580,25 @@ describe('with nothing for its two rules to find, v2 decides exactly as v1 does'
 
   const NEW_RULES: RuleId[] = ['FRAUD_FLAG', 'INCOME_MISMATCH'];
 
-  it(`over ${cases.length} combinations`, () => {
-    expect(cases.length).toBe(6048);
+  it(`over ${cases.length} combinations, on v1's lines and to each side of them`, () => {
+    expect(cases.length).toBe(73_920);
     const outcomes = new Set<string>();
+    const grades = new Set<string | null>();
+    const scores = new Set<number>();
+    const points = new Map<string, Set<number>>();
     for (const changes of cases) {
       const given = inputs(changes);
       const v1 = decideV1(without(given, 'fraud', 'incomeOnFile'));
       const v2 = decideV2(given);
       outcomes.add(v1.outcome);
+      grades.add(v1.grade);
+      if (v1.score !== null) scores.add(v1.score);
+      for (const part of v1.scoreParts) {
+        points.set(
+          part.part,
+          (points.get(part.part) ?? new Set()).add(part.points),
+        );
+      }
 
       expect({
         ...v2,
@@ -569,13 +611,31 @@ describe('with nothing for its two rules to find, v2 decides exactly as v1 does'
         expect(['NOT_TRIGGERED', 'NOT_EVALUATED']).toContain(added.result);
       }
     }
-    // The combinations reach every outcome, or the comparison proves little.
-    expect([...outcomes].sort()).toEqual(['APPROVE', 'DECLINE', 'REFER']);
-  });
 
-  it('shares every number of v1 but its own', () => {
-    expect(V2.incomeMismatchPercent).toBe(10);
-    expect(V2.approveFrom).toBe(700);
-    expect(V2.referFrom).toBe(600);
+    // The combinations reach what they are meant to, or the comparison
+    // proves little: every outcome, every grade, every line of points the
+    // scorecard has, and the two score lines a score can sit on exactly
+    // (no combination of the scorecard's points gives exactly 740 or 560).
+    expect([...outcomes].sort()).toEqual(['APPROVE', 'DECLINE', 'REFER']);
+    expect([...grades].filter(Boolean).sort()).toEqual([
+      'A',
+      'B',
+      'C',
+      'D',
+      'E',
+    ]);
+    const reached = (part: string) =>
+      [...(points.get(part) ?? [])].sort((a, b) => a - b);
+    expect(reached('BUREAU_FILE')).toEqual([80, 130, 145, 170, 205, 235]);
+    expect(reached('DEBT_TO_INCOME')).toEqual([15, 45, 70, 87]);
+    expect(reached('YEARS_WITH_EMPLOYER')).toEqual([0, 10, 70, 90, 100]);
+    expect(reached('MISSED_PAYMENT')).toEqual([-70, 0]);
+    for (const line of [V1.approveFrom, V1.referFrom]) {
+      expect([line, scores.has(line), scores.has(line - 10)]).toEqual([
+        line,
+        true,
+        true,
+      ]);
+    }
   });
 });

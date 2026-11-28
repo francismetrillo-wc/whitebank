@@ -2119,6 +2119,67 @@ differs from both.
 
 ---
 
+## 2026-11-29 · Independent reviews of pull request B: a test that proved less than it said
+
+Two agents on Sonnet, neither of which wrote the code. Both read
+`policy-v1.ts` against `policy-v2.ts` line by line and found them the same
+but for the two new triggers and the four new codes. The code reviewer
+approved; the spec reviewer **rejected**, for a sentence that was false.
+
+**What was false.** The plan, the tasks and this log said the comparison
+test ran "every knockout, band and trigger of v1 at its boundaries". It
+did not. Its 6,048 combinations used the bureau scores 748, 705, 640 and
+500, so the floor at 660 was never reached and the others were probed from
+well above; debt at 0, 15%, 40% and 50% of income, so the lines at 20% and
+30% were never reached; the ages 20, 31 and 66, never 21 or 65. Both
+reviewers showed the same thing independently: a threshold moved in v2
+alone would have passed. Since v2 is a copy of v1 by decision, the test
+that holds the copy to the original is the control that matters, and it
+was weaker than the agent had said. The entry above this one repeats the
+claim and is left as it was written; this entry corrects it.
+
+**What it is now.** Two tests. One requires every number of v1 to be in
+v2, equal. The other runs 73,920 combinations through both, with values
+on each of v1's lines and one step to each side: the ages 21 and 65; debt
+at 20%, 30%, 40% and 50%; the bureau scores 620, 660, 700 and 740; the
+automatic approval limit; the ten-year cap on years with the employer. It
+also requires that the combinations reach every outcome, all five grades
+and every line of points the scorecard has, so that it cannot quietly stop
+covering something. Four changes were then made to v2 on purpose, each of
+a kind the old test would have missed, and each is caught: a debt band
+moved from 30 to 31 (both tests fail); "below" read as "at or below" with
+the numbers untouched; a bureau floor read as "above"; the maximum age
+read as "below 65".
+
+**A fault the new tests found.** A reviewer noted that an answer from a
+service that is not well formed had no test at the adapter. Writing those
+tests showed one adapter behaviour that was wrong: when a service stayed
+silent until the deadline, the adapter reported an outage, not a timeout.
+It told the deadline's error by asking whether it was an `Error`, and that
+answer depends on where the error was made. No earlier test saw it,
+because the decision's own timer, set to the same wait, usually reports
+the timeout first. The adapter now tells the error by its name alone, and
+so does the loan microservice.
+
+**Also from their notes.** An answer from a service that sends the request
+elsewhere is not followed. A service address may end in a slash. The test
+helper that starts the real services leaves no process and no directory
+behind when one fails to start, and a service that ignores a request to
+stop is stopped after three seconds. The registry has tests of its own for
+each edition. The README's table of tests names the new ones.
+
+**A fault in how the agent ran its own tests.** The first gate on this
+branch failed 950 tests. The cause was not in the branch: the agent was
+building the next pull request in a second working copy, and both copies
+used one test database; the second copy's migration added a table there
+that this branch's tests do not know how to empty. The second copy now has
+a test database of its own. Nothing was merged on the strength of the
+failed run, and the gate was run again from a clean database.
+
+**After the fixes.** API unit 717. API over HTTP 1,001.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

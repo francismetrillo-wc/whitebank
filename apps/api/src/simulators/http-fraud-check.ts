@@ -7,7 +7,7 @@ import {
   type SubjectIdentity,
 } from '@whitebank/contracts';
 import type { EnvironmentVariables } from '../config/env.validation';
-import { callOutside, isRecord } from './outside-http';
+import { baseOf, callOutside, isRecord } from './outside-http';
 
 export const SIMULATED_FRAUD_CHECK = 'simulated-fraud-check';
 
@@ -25,7 +25,7 @@ export class HttpFraudCheck implements FraudCheckPort {
   async check(subject: SubjectIdentity): Promise<FraudCheckResult> {
     const { status, body } = await callOutside(
       SIMULATED_FRAUD_CHECK,
-      `${this.config.get('FRAUD_CHECK_URL', { infer: true })}/checks`,
+      `${baseOf(this.config.get('FRAUD_CHECK_URL', { infer: true }))}/checks`,
       {
         method: 'POST',
         body: subject,

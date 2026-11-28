@@ -6,7 +6,13 @@ import {
   RELEASE_PROVIDER_MODE,
 } from '@whitebank/contracts';
 import type { EnvironmentVariables } from '../config/env.validation';
-import { callOutside, isCentavos, isRecord, isReference } from './outside-http';
+import {
+  baseOf,
+  callOutside,
+  isCentavos,
+  isRecord,
+  isReference,
+} from './outside-http';
 
 export const SIMULATED_CUSTOMER_PROFILE = 'simulated-customer-profile';
 
@@ -28,7 +34,7 @@ export class HttpCustomerProfile implements CustomerProfilePort {
   async getProfile(customerReference: string): Promise<CustomerProfile> {
     const { status, body } = await callOutside(
       SIMULATED_CUSTOMER_PROFILE,
-      `${this.config.get('CUSTOMER_PROFILE_URL', { infer: true })}/customers/${encodeURIComponent(customerReference)}`,
+      `${baseOf(this.config.get('CUSTOMER_PROFILE_URL', { infer: true }))}/customers/${encodeURIComponent(customerReference)}`,
       { waitMs: this.config.get('PROVIDER_TIMEOUT_MS', { infer: true }) },
     );
     if (
