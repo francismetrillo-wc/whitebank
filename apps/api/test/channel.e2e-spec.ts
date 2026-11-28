@@ -786,7 +786,11 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
         'submittedAt',
       ]);
       expect(listed[0].offer).toBeNull();
-      expect(response.text).not.toMatch(
+      // Everything told but the id, which is random and can hold any
+      // digits, the score's among them.
+      const { id, ...told } = listed[0];
+      expect(id).toBe(view.id);
+      expect(JSON.stringify(told)).not.toMatch(
         /score|grade|R-THIN-FILE|R-SCORE-BAND|rule|recommend|Paolo|Tan|612/i,
       );
     });
@@ -1006,7 +1010,14 @@ describe('Edition 1.0 has none of the channel (HTTP, real PostgreSQL)', () => {
     );
     const booked = await act('booking/check', 'ella');
     expect(booked.status).toBe('BOOKED');
-    for (const added of ['channel', 'offer', 'documents', 'checklist']) {
+    for (const added of [
+      'channel',
+      'offer',
+      'documents',
+      'checklist',
+      'canPrepareOffer',
+      'offerNotPrepared',
+    ]) {
       expect(booked).not.toHaveProperty(added);
     }
     expect(booked.history.map((entry) => entry.toStatus)).toEqual([

@@ -500,7 +500,12 @@ operations or the supervisor presses **Prepare the offer** on the
 application. To see it: on the borrower's Simulation screen set the
 e-signature service to an outage, apply as Maria Santos, then open the
 application as `marco.bautista`. A customer with no account on file gets
-no offer, and the page says why.
+no offer, and the console says why; the borrower's page keeps reading
+"Received". Asking for an offer is refused for an application that is not
+approved (404, as one that is not loan operations' to see) and for one
+that already has an offer (409, `/problems/wrong-state`). An acceptance is
+refused for an application that does not exist or is still a draft (404)
+and for one with no offer awaiting the borrower (409).
 
 **What a document is here.** A line under Documents: the agreement, its
 envelope reference at the simulated e-signature service, and, once signed,

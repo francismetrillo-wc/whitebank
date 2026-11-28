@@ -1,4 +1,6 @@
 import {
+  CORE_BANKING_PORT,
+  type CoreBankingPort,
   type Envelope,
   ESIGNATURE_PORT,
   type ESignaturePort,
@@ -1190,6 +1192,8 @@ describe('Edition 2.0: offer, signature and checklist (HTTP, real PostgreSQL, re
       for (const attempt of attempts) {
         const response = await attempt.set(bearer(tokens.marco)).send(met);
         expect(response.status).toBe(404);
+        // No such route: answered as any address that nothing serves.
+        expect(problem(response).type).toBe('about:blank');
       }
       expect((await open(offered.id)).checklist).toEqual(before);
     });
@@ -1604,6 +1608,49 @@ describe('The simulated core quotes a loan (in process, real PostgreSQL)', () =>
       regularInstalmentCentavos: 525_333,
       lastInstalmentCentavos: 525_345,
     });
+  });
+
+  it('a quote equals the account later opened on the same terms: the interest, the total and every instalment', async () => {
+    const terms = {
+      principalCentavos: 12_000_000,
+      tenorMonths: 36,
+      monthlyRateBp: 160,
+    };
+    const quote = await core.quoteLoan(terms);
+
+    const account = await app
+      .get<CoreBankingPort>(CORE_BANKING_PORT)
+      .openLoanAccount({
+        ...terms,
+        idempotencyKey: 'quote-then-account',
+        applicationReference: 'APP-000001',
+        borrower: {
+          reference: 'APL-0002',
+          fullName: 'Joel Reyes',
+          dateOfBirth: '1990-07-22',
+        },
+        openingDate: '2026-12-01',
+      });
+
+    expect({
+      interestCentavos: account.interestCentavos,
+      totalRepayableCentavos: account.totalRepayableCentavos,
+      instalments: account.schedule.length,
+    }).toEqual({
+      interestCentavos: quote.interestCentavos,
+      totalRepayableCentavos: quote.totalRepayableCentavos,
+      instalments: quote.instalments,
+    });
+    // Every instalment: all but the last are the regular one, and the last
+    // is the one the quote names.
+    const amounts = account.schedule.map((one) => one.amountCentavos);
+    expect(amounts.slice(0, -1)).toEqual(
+      Array.from({ length: 35 }, () => quote.regularInstalmentCentavos),
+    );
+    expect(amounts.at(-1)).toBe(quote.lastInstalmentCentavos);
+    expect(quote.lastInstalmentCentavos).not.toBe(
+      quote.regularInstalmentCentavos,
+    );
   });
 
   it('refuses to quote terms it cannot calculate', async () => {

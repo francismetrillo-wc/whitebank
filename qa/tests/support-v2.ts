@@ -114,17 +114,27 @@ export async function setFailure(
 }
 
 /**
- * How many applications the staff console of edition 2.0 lists for an
- * applicant, as the loan officer. Leaves the loan officer signed in.
+ * The references of an applicant's newest applications in the staff
+ * console of edition 2.0, newest first, as the loan officer. Leaves the
+ * loan officer signed in.
+ *
+ * Not a count: the list shows the newest 200 applications of all, so in a
+ * system that has been used for long a count stops rising when one more
+ * is made. The newest references always tell whether one was.
  */
-export async function applicationsInConsole(
+export async function newestInConsole(
   page: Page,
   applicant: string,
-): Promise<number> {
+  howMany = 2,
+): Promise<string[]> {
   await signInAs(page, "paolo");
   await page.goto("/applications");
   await expect(page.getByRole("heading", { name: "Applications" })).toBeVisible();
-  return part(page, "application-row").filter({ hasText: applicant }).count();
+  const references = await part(page, "application-row")
+    .filter({ hasText: applicant })
+    .getByRole("link", { name: /^APP-\d{6}$/ })
+    .allInnerTexts();
+  return references.slice(0, howMany);
 }
 
 /** What the customer profile service holds for a customer, asked directly. */
