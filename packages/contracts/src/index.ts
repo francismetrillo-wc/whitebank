@@ -189,8 +189,8 @@ export interface DisbursementReceipt {
   readonly amountCentavos: number;
   /**
    * When the provider released the funds: ISO 8601 in UTC, ending in Z or
-   * +00:00, for example 2026-12-01T02:00:00.000Z. Lending keeps it to the
-   * millisecond.
+   * +00:00, with a fraction of at most nine digits, for example
+   * 2026-12-01T02:00:00.000Z. Lending keeps it to the millisecond.
    */
   readonly releasedAt: string;
 }

@@ -1575,9 +1575,10 @@ fixed all the same.
   which is true of one character only; they now state the rule. Two lines
   of the task list claimed a little more than the removal of guards had
   shown, and now say what was shown. Cases the reviewer found untried are
-  added: the year 0000 as a release time, a time with no zone, and the
-  provider's name on a release. The README no longer links a test report
-  that is not committed, and says how to start again from the seeded data.
+  added (the year 0000 as a release time, the provider's name on a
+  release), and one more with them (a time with no zone). The README no
+  longer links a test report that is not committed, and says how to start
+  again from the seeded data.
 
 Each guard was removed again in turn, and the tests named for it fail: 10
 unit tests and 3 HTTP-level ones without the rule on characters, 4 without
@@ -1602,6 +1603,12 @@ accepted, 1 without the copy.
 - The page for an act refused for too many requests is checked by the walk
   and not by a unit test, as with the console's other pages.
 
+**What this replaces in the entry before.** That entry gives two rules as
+they stood at its time: a reference "with no control character", and a
+release time "to the millisecond at most", which lending "stores exactly
+as written". The rules above replace both: lending keeps a time to the
+millisecond and drops what is finer. Its count of 138 scenarios is now 139.
+
 **After this.** 595 unit tests and 543 HTTP-level tests in the API, 555 in
 the console, lint, type-check and both builds, with every task running at
 once. The change has 139 scenarios, and the specifications 397 in all.
@@ -1610,6 +1617,48 @@ once. The change has 139 scenarios, and the specifications 397 in all.
 ("four approve, two reject", "eleven notes", "fourteen") rests on the
 agents' own outputs, which are not in the repository; neither are the runs
 in which guards were removed. A reviewer of the round before said as much.
+
+---
+
+## 2026-11-28 · Before the merge: one more look, and a fresh clone
+
+**One more look.** Two agents on Sonnet that had written none of it read
+the commit that answered the last review: one the code and its tests, one
+the specification and the documents. Both approve, with no blocking
+finding. One of them wrote 200,000 times at random in the accepted forms
+and found each read as the instant it states, to the millisecond, and
+never rounded up.
+
+**Taken from their notes.** None of it changes what the system does. The
+requirement names the two endings a release time may have, where it said
+"in UTC", and its scenario tries a fraction of ten digits. A comment on the
+order in which an answer's faults are reported, and two phrases of the
+design note, now say what is so. Two cases are added to the tests: a
+provider's name of exactly 100 characters on a release, and that fraction
+of ten digits.
+
+**Left as it is.** A reference may hold a space, at either end too:
+"printable ASCII" includes it, so two references that differ only by a
+space at the end would look alike on a screen. No simulated service writes
+one, and refusing it would be one more change of behaviour after the last
+review.
+
+**A fresh clone.** The branch as pushed (commit d72dae1) was cloned from
+GitHub into an empty folder, which then held nothing that git does not
+track, and was started with the one documented command, `docker compose up
+--build`, under another project name and database port. The four scripted
+walks of the console were run against it, signed in as the seeded users:
+booking 116 of 116 checks, application capture 45 of 45, the credit
+decision 72 of 72, the referral review 71 of 71. The copy was then removed.
+
+**After this.** 596 unit tests and 543 HTTP-level tests in the API, 555 in
+the console, lint, type-check and both builds, with every task running at
+once.
+
+**Not verified.** No browser has shown any of this. That is the engineer's
+QA, and task 4.5 of the change stays open for it. The fresh clone was of
+the commit before this entry; the changes named under "Taken from their
+notes" came after it, and are covered by the automated tests only.
 
 ---
 

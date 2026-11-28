@@ -202,17 +202,19 @@ functions refuse, before they compare anything:
 - a reference, or a provider's name, that is not 1 to 100 printable ASCII
   characters. That leaves out what the database would refuse (the
   character NUL), what it would store as another character (half of a
-  surrogate pair), and what could make one reference look like another on
-  a screen (a line break, a character that reverses the text). The limit
-  of 100 is lending's own: the columns have none;
+  surrogate pair), and a line break or a character that reverses the
+  text, either of which could make one reference look like another on a
+  screen. A space is printable and is accepted. The limit of 100 is
+  lending's own: the columns have none;
 - a release time that is not an instant written as ISO 8601 in UTC,
-  ending in Z or +00:00. `Date.parse` does not decide this: it reads
-  "foo 1" as a date and 30 February as 2 March. Lending keeps the time to
-  the millisecond and drops finer digits;
+  ending in Z or +00:00, with a fraction of at most nine digits.
+  `Date.parse` does not decide this: it reads "foo 1" as a date and 30
+  February as 2 March. Lending keeps the time to the millisecond and drops
+  finer digits;
 - no provider, or a mode that does not exist.
 
-Neither function throws, whatever value it is given, so a faulty provider
-fails the booking and never the request. Whatever lending would store from
+Neither function throws, whatever value data can hold, so a faulty
+provider fails the booking and never the request. Whatever lending would store from
 an answer has been read by then, so the database is not the first to
 refuse a value for its form. One thing only the database can know: a
 reference already stored for another loan passes these checks and is

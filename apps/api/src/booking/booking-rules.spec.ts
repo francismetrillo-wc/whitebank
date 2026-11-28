@@ -613,6 +613,11 @@ describe('booking rules', () => {
         'the release has no time written as an instant in UTC',
       ],
       [
+        'a time with a fraction of ten digits',
+        { releasedAt: '2026-12-01T02:00:00.1234567890Z' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
         'a time in the year 0000',
         { releasedAt: '0000-01-01T00:00:00Z' },
         'the release has no time written as an instant in UTC',
@@ -676,11 +681,12 @@ describe('booking rules', () => {
       ).toBeNull();
     });
 
-    it('agrees with a time written without a fraction, and a reference of exactly 100 characters', () => {
+    it('agrees with a time written without a fraction, and a reference and a provider’s name of exactly 100 characters', () => {
       expect(
         disbursementDisagreement(BOOKING, 'LN-000001', {
           ...receipt(),
           disbursementReference: 'D'.repeat(100),
+          provider: { provider: 'p'.repeat(100), mode: 'simulated' },
           releasedAt: '2026-12-01T02:00:00Z',
         }),
       ).toBeNull();

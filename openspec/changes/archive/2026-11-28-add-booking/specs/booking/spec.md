@@ -273,13 +273,13 @@ not agree SHALL NOT be stored: the booking fails, saying so.
 - **THEN** the application is `BOOKING_FAILED`, the booking says the disbursement service's answer did not agree with the booking, and lending holds no loan account and no disbursement
 
 ### Requirement: An answer that is not well formed does not agree
-A provider's answer that is not well formed SHALL be treated as one that
-does not agree with the booking, and SHALL NOT fail the request: not an
-account or a release; a schedule holding something that is not an
-instalment; a reference or a provider's name that is not 1 to 100 printable
-ASCII characters; a release time not written as an ISO 8601 instant in UTC;
-a mode that does not exist. The failure stored SHALL carry a mode that
-exists. Lending SHALL keep a release time to the millisecond.
+A provider's answer that is not well formed SHALL count as one that does
+not agree with the booking, and SHALL NOT fail the request: not an account
+or a release; a schedule holding what is not an instalment; a reference or
+a provider's name that is not 1 to 100 printable ASCII characters; a
+release time that is not an ISO 8601 instant ending in Z or +00:00; a mode
+that does not exist. The failure stored SHALL carry a mode that exists.
+Lending SHALL keep a release time to the millisecond.
 
 #### Scenario: A core answer that is not well formed fails the booking, not the request
 - **GIVEN** Maria Santos's application, submitted for booking, and a core banking service that answers, in turn, with nothing at all, with text where an account belongs, with a schedule whose first entry is not an instalment, with a mode that does not exist, with an opening date in the year 0000, and with an account reference that holds the character NUL
@@ -295,7 +295,7 @@ exists. Lending SHALL keep a release time to the millisecond.
 
 #### Scenario: Each way an answer can be badly formed
 - **GIVEN** a booking of 15000000 centavos over 24 months at 120 basis points, the account the simulated core gives for it, and the release the simulated disbursement service gives
-- **WHEN** each is checked with these in turn: nothing, null, text, a number or a list in place of the answer; one instalment replaced by nothing, null, text, a number or a list, or its place in the schedule left empty; a schedule of 4294967295 places, all empty; a reference or a provider's name that is empty, not text, 101 characters long, or holds the character NUL; a reference that holds a line break or a letter outside ASCII; a release time of foo 1, of the number 123, on 30 February, in another zone, with no zone, or in the year 0000
+- **WHEN** each is checked with these in turn: nothing, null, text, a number or a list in place of the answer; one instalment replaced by nothing, null, text, a number or a list, or its place in the schedule left empty; a schedule of 4294967295 places, all empty; a reference or a provider's name that is empty, not text, 101 characters long, or holds the character NUL; a reference that holds a line break or a letter outside ASCII; a release time of foo 1, of the number 123, on 30 February, in another zone, with no zone, in the year 0000, or with a fraction of ten digits
 - **THEN** every one of them does not agree, and no check throws
 - **AND** a reference and a provider's name of exactly 100 characters agree, and so does a release time written with Z or with +00:00
 

@@ -150,11 +150,12 @@ const PRINTABLE_ASCII = /^[\x20-\x7E]+$/;
  * Text lending accepts as a reference or as a provider's name: 1 to 100
  * printable ASCII characters. That leaves out what the database would
  * refuse (the character NUL), what it would store as another character
- * (half of a surrogate pair), and what could make one reference look like
- * another on a screen (a line break, a character that reverses the
- * direction of the text). An answer with any of these is refused here, as
- * one that does not agree, and not by the database while the loan is being
- * stored.
+ * (half of a surrogate pair), and a line break or a character that
+ * reverses the direction of the text, either of which could make one
+ * reference look like another on a screen. A space is printable, so it is
+ * accepted, at either end too. An answer with a character left out here
+ * is refused as one that does not agree, and not by the database while the
+ * loan is being stored.
  */
 const isName = (value: unknown): value is string =>
   typeof value === 'string' &&
@@ -195,9 +196,10 @@ const sum = (values: number[]): number =>
  * What is wrong with the core's answer, or null when it agrees with the
  * booking. Lending never calculates a schedule (ADR-001 R5); this compares
  * and adds, and holds no formula. The seven points, in the order they are
- * reported (except that the number of instalments is checked before the
- * schedule is read at all, and that a value that is not a number is
- * reported next, since nothing else can be checked with it):
+ * reported, with two exceptions: the number of instalments is checked
+ * before the schedule is read at all; and a place in the schedule that
+ * holds no instalment, then an amount that is not a number, are reported
+ * before the rest, since nothing else can be checked with them:
  *
  *   1. the same principal, tenor and rate as the booking;
  *   2. a total to repay of the principal plus the interest;
