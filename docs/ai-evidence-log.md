@@ -667,6 +667,36 @@ restart resets the seeded product and applicants.
 
 ---
 
+## 2026-11-28 · CI failed on the application-capture pull request
+
+**What happened.** Every local run had passed. On the pull request, CI
+failed: all 55 tests of one HTTP-level test file, with "Exceeded timeout of
+5000 ms for a hook". The other 13 files passed.
+
+**A wrong first explanation, corrected by measuring.** The AI's first
+reading was that this file ran first and so paid for compiling and
+migrating on a cold start. That was measured before anything was changed,
+with a throwaway test on an empty database and no compile cache: the whole
+set-up took 0.4 seconds. So that was not the cause.
+
+**The cause, from the CI log.** The HTTP-level suite took 49 seconds in CI
+and takes about 6 alone. CI runs the lint, the unit tests, both builds and
+these tests at the same time on one shared machine. At eight times slower,
+one file's set-up (start the API, hash five passwords, sign five users in)
+passed Jest's default limit of five seconds, and every test in that file
+was failed with it.
+
+**The fix.** The HTTP-level tests now allow a step 30 seconds before it is
+treated as hung, with the reason written beside the setting. No assertion
+changed. A throwaway test with a six-second set-up reproduced the exact CI
+error under the old setting and passed under the new one.
+
+**What this shows about the evidence.** "All tests pass" had only ever been
+observed on a fast machine with nothing else running. The pull request's CI
+run is the first run under load, and it is the one that counts.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
