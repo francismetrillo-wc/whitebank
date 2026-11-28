@@ -93,6 +93,10 @@ const toasts = /** @type {HTMLElement} */ (
   document.querySelector('[data-testid="toasts"]')
 );
 
+const bell = /** @type {HTMLElement} */ (
+  document.querySelector('[data-testid="bell"]')
+);
+
 const route = () => location.hash.replace(/^#/, "") || "/";
 const seenKey = () => `whitebank-sim.seen.${state.customer}`;
 const seenIds = () => {
@@ -116,6 +120,34 @@ function toast(notification) {
   setTimeout(() => element.remove(), TOAST_MS);
 }
 
+/**
+ * Everything the screen is drawn from, as text. Two equal pictures draw
+ * the same screen.
+ */
+const picture = () =>
+  JSON.stringify([
+    route(),
+    state.customer,
+    state.dashboard,
+    state.dashboardFailure === undefined ? 0 : state.dashboardFailure,
+    state.services,
+    state.simulationFailure === undefined ? 0 : state.simulationFailure,
+    state.received,
+    seenIds(),
+  ]);
+/** The picture the screen was last drawn from. */
+let drawn = "";
+
+/**
+ * Draws the screen again only if what it shows has changed. The page asks
+ * for news every three seconds; drawing the same screen each time would
+ * take the focus from under a keyboard and make a screen reader repeat
+ * itself.
+ */
+function renderIfChanged() {
+  if (picture() !== drawn) render();
+}
+
 function render() {
   const notifications = state.dashboard?.notifications ?? [];
   const here = route();
@@ -130,6 +162,13 @@ function render() {
   const waiting = unseen(notifications, seenIds()).length;
   count.textContent = String(waiting);
   count.hidden = waiting === 0;
+  // The link's name is what a screen reader says, so the count is in it.
+  bell.setAttribute(
+    "aria-label",
+    waiting === 0
+      ? "Notifications"
+      : `Notifications, ${waiting} not yet seen`,
+  );
   armedNotice.hidden = !anyFailureSet(state.services);
   for (const link of document.querySelectorAll(".app-nav a")) {
     const target = link.getAttribute("href")?.replace(/^#/, "");
@@ -170,6 +209,7 @@ function render() {
   }
   screen.dataset.screen = here;
   screen.replaceChildren(.../** @type {Node[]} */ (content.filter(Boolean)));
+  drawn = picture();
 }
 
 /** Sends the application of this visit, with this visit's key. */
@@ -307,10 +347,17 @@ async function start() {
   onRoute();
   await refresh({ announce: false });
   render();
+  let refreshing = false;
   setInterval(() => {
-    // The Apply screen is not redrawn under the person's hands.
-    void refresh().then(() => {
-      if (route() !== "/apply") render();
+    // One at a time: a refresh still waiting for its answer is not
+    // overtaken by the next, whose older answer could then arrive last.
+    if (refreshing) return;
+    refreshing = true;
+    void refresh().finally(() => {
+      refreshing = false;
+      // The Apply screen is not redrawn under the person's hands, and no
+      // screen is redrawn when nothing on it changed.
+      if (route() !== "/apply") renderIfChanged();
       else armedNotice.hidden = !anyFailureSet(state.services);
     });
   }, REFRESH_MS);

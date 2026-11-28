@@ -443,17 +443,57 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
       expect(await historyOf(first.id)).toEqual(entries);
     });
 
-    it('a repeat with other content still returns the first, as it was made', async () => {
+    it('a repeat for the same customer with other content still returns the first, as it was made', async () => {
       const first = await received('key-maria-1');
 
       const again = await sendFromApp(
         app,
         'key-maria-1',
-        joelFromApp({ requestedAmountCentavos: 5_000_000 }),
+        mariaFromApp({
+          requestedAmountCentavos: 5_000_000,
+          requestedTenorMonths: 12,
+        }),
       ).expect(200);
 
       expect(again.body).toEqual(first);
       expect(await countApplications()).toBe(1);
+    });
+
+    it('a key already used for another customer is refused with 409, and tells nothing of that customer’s application', async () => {
+      const marias = await received('key-maria-1');
+
+      const response = await sendFromApp(
+        app,
+        'key-maria-1',
+        joelFromApp(),
+      ).expect(409);
+
+      expect(problem(response).type).toBe('/problems/safe-retry-key-reused');
+      expect(response.text).not.toContain(marias.reference);
+      expect(response.text).not.toContain(marias.id);
+      expect(response.text).not.toMatch(/15000000|Maria|CUS-0001/);
+      expect(await countApplications()).toBe(1);
+      expect(await listForCustomer(app, 'CUS-0002')).toEqual([]);
+      // With a key of his own, Joel Reyes's application goes through.
+      await sendFromApp(app, 'key-joel-1', joelFromApp()).expect(201);
+    });
+
+    it('two customers sending one key at the same moment: one application is made, and the other customer is refused', async () => {
+      const responses = await whileHolding(
+        app,
+        { sql: 'LOCK TABLE applications IN SHARE ROW EXCLUSIVE MODE' },
+        [
+          () => sendFromApp(app, 'key-shared', mariaFromApp()),
+          () => sendFromApp(app, 'key-shared', joelFromApp()),
+        ],
+      );
+
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        201, 409,
+      ]);
+      expect(await countApplications()).toBe(1);
+      const refused = responses.find((response) => response.status === 409)!;
+      expect(problem(refused).type).toBe('/problems/safe-retry-key-reused');
     });
 
     it('four requests with one key at the same moment make one application, with one decision', async () => {
@@ -908,6 +948,33 @@ describe('Edition 1.0 has none of the channel (HTTP, real PostgreSQL)', () => {
     expect(submitted.applicant).not.toHaveProperty('coreCustomerReference');
     expect(submitted.status).toBe('AUTO_APPROVED');
     expect(submitted.decision?.policyVersion).toBe('v1');
+
+    // An approval goes straight to booking, as it always did: nothing
+    // stands between, and the application carries no offer or checklist.
+    const act = async (route: string, who: StaffName) =>
+      (
+        await http()
+          .post(`/api/applications/${draft.id}/${route}`)
+          .set(bearer(tokens[who]))
+          .expect(200)
+      ).body as ApplicationView;
+    expect((await act('booking', 'marco')).status).toBe(
+      'BOOKING_PENDING_CHECK',
+    );
+    const booked = await act('booking/check', 'ella');
+    expect(booked.status).toBe('BOOKED');
+    for (const added of ['channel', 'offer', 'documents', 'checklist']) {
+      expect(booked).not.toHaveProperty(added);
+    }
+    expect(booked.history.map((entry) => entry.toStatus)).toEqual([
+      'DRAFT',
+      'SUBMITTED',
+      'AUTO_APPROVED',
+      'BOOKING_PENDING_CHECK',
+      'BOOKING_PENDING_CHECK',
+      'BOOKED',
+    ]);
+
     const stored = await database.query<{ channel: string }[]>(
       'SELECT channel FROM applications WHERE id = $1',
       [draft.id],

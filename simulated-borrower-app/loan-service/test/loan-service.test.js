@@ -481,6 +481,11 @@ describe("the simulation controls the page uses", () => {
   it("refuses a service it does not control with 404, and a setting that is not one of the three with 400", async () => {
     const { api } = await running();
 
+    for (const name of ["constructor", "__proto__", "toString"]) {
+      expect(
+        (await api.put(`/simulation/${name}`, { nextCall: "OUTAGE" })).status,
+      ).toBe(404);
+    }
     expect(
       (await api.put("/simulation/fraud-check", { nextCall: "OUTAGE" })).status,
     ).toBe(404);

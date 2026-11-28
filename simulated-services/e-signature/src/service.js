@@ -22,8 +22,7 @@ export const SIMULATED_E_SIGNATURE = "simulated-e-signature";
  *   signatureReference: string | null,
  * }} Envelope
  * @typedef {{
- *   envelopes: Record<string, Envelope>,
- *   byKey: Record<string, string>,
+ *   envelopes: (Envelope & { idempotencyKey: string })[],
  *   nextEnvelope: number,
  *   nextSignature: number,
  * }} State
@@ -43,23 +42,41 @@ export function createESignature({ dataDir, holdMs } = {}) {
     dir: dataDir,
     file: "e-signature.json",
     /** @returns {State} */
-    initial: () => ({
-      envelopes: {},
-      byKey: {},
-      nextEnvelope: 1,
-      nextSignature: 1,
-    }),
+    initial: () => ({ envelopes: [], nextEnvelope: 1, nextSignature: 1 }),
   });
   const { state } = store;
 
+  // Envelopes are a list, searched by value. A reference or a key is a
+  // caller's text, and text such as "constructor" must be one like any
+  // other: it is never used to index an object.
+
   /** @param {string} envelopeReference */
   const find = (envelopeReference) => {
-    const envelope = state.envelopes[envelopeReference];
+    const envelope = state.envelopes.find(
+      (one) => one.envelopeReference === envelopeReference,
+    );
     if (!envelope) {
       throw new HttpError(404, "There is no envelope with this reference.");
     }
     return envelope;
   };
+
+  /**
+   * An envelope as it is returned: without the key it was prepared under,
+   * which is its preparer's.
+   * @param {Envelope & { idempotencyKey: string }} envelope
+   * @returns {Envelope}
+   */
+  const shown = (envelope) => ({
+    envelopeReference: envelope.envelopeReference,
+    applicationReference: envelope.applicationReference,
+    signerReference: envelope.signerReference,
+    signerName: envelope.signerName,
+    signed: envelope.signed,
+    signedByReference: envelope.signedByReference,
+    signedAt: envelope.signedAt,
+    signatureReference: envelope.signatureReference,
+  });
 
   /** @param {unknown} body */
   const fields = (body) =>
@@ -98,11 +115,13 @@ export function createESignature({ dataDir, holdMs } = {}) {
             );
           }
 
-          const made = state.byKey[request.idempotencyKey];
-          if (made) return { status: 200, body: state.envelopes[made] };
+          const made = state.envelopes.find(
+            (one) => one.idempotencyKey === request.idempotencyKey,
+          );
+          if (made) return { status: 200, body: shown(made) };
 
-          /** @type {Envelope} */
           const envelope = {
+            idempotencyKey: request.idempotencyKey,
             envelopeReference: reference("ENV", state.nextEnvelope),
             applicationReference: request.applicationReference,
             signerReference: request.signerReference,
@@ -113,16 +132,15 @@ export function createESignature({ dataDir, holdMs } = {}) {
             signatureReference: null,
           };
           state.nextEnvelope += 1;
-          state.envelopes[envelope.envelopeReference] = envelope;
-          state.byKey[request.idempotencyKey] = envelope.envelopeReference;
+          state.envelopes.push(envelope);
           store.save();
-          return { status: 201, body: envelope };
+          return { status: 201, body: shown(envelope) };
         },
       },
       {
         method: "GET",
         path: "/envelopes/:reference",
-        handle: ({ params }) => ({ body: find(params.reference) }),
+        handle: ({ params }) => ({ body: shown(find(params.reference)) }),
       },
       {
         // Records the signer's signature, once: a second signing returns
@@ -141,7 +159,7 @@ export function createESignature({ dataDir, holdMs } = {}) {
               "This envelope was prepared for another signer.",
             );
           }
-          if (envelope.signed) return { status: 200, body: envelope };
+          if (envelope.signed) return { status: 200, body: shown(envelope) };
 
           envelope.signed = true;
           envelope.signedByReference = request.signerReference;
@@ -149,7 +167,7 @@ export function createESignature({ dataDir, holdMs } = {}) {
           envelope.signatureReference = reference("SIG", state.nextSignature);
           state.nextSignature += 1;
           store.save();
-          return { status: 201, body: envelope };
+          return { status: 201, body: shown(envelope) };
         },
       },
     ],

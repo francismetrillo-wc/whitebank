@@ -90,3 +90,25 @@ export const customerNotFound = () =>
     'Not found',
     'There is no customer with this reference.',
   );
+
+/**
+ * The app sent a safe-retry key that was already used for another
+ * customer's application. A key is one request's, for one customer: to
+ * answer with what it first made would hand one customer's application to
+ * another. The refusal says nothing about that application.
+ */
+export const safeRetryKeyReused = () =>
+  new ProblemException(
+    409,
+    PROBLEM_TYPES.safeRetryKeyReused,
+    'Safe-retry key already used',
+    'This safe-retry key was already used for another customer. Send a new key.',
+    [
+      {
+        field: 'Idempotency-Key',
+        messages: [
+          'This safe-retry key was already used for another customer. Send a new key.',
+        ],
+      },
+    ],
+  );

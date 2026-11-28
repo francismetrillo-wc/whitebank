@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  actorRoleLabel,
   type ApplicationSummary,
   arrivalSentence,
   channelLabel,
@@ -119,6 +120,11 @@ describe("an application's page", () => {
     expect(channelLabel("STAFF_ASSISTED")).toBe("Staff-assisted");
     expect(channelLabel("WHITEBANK_APP")).toBe("WhiteBank app (simulated)");
     expect(channelLabel("BRANCH_KIOSK")).toBe("BRANCH_KIOSK");
+  });
+
+  it("names the borrower's app in the case history as what it is, not as staff", () => {
+    expect(actorRoleLabel("CHANNEL_APP")).toBe("Borrower's app, not staff");
+    expect(actorRoleLabel("LOAN_OFFICER")).toBe("Loan officer");
   });
 
   it("puts the status of edition 2.0 into words", () => {

@@ -50,6 +50,7 @@ export const PROBLEM_TYPES = {
   overrideReasonRequired: '/problems/override-reason-required',
   aboveAuthority: '/problems/above-authority',
   makerChecker: '/problems/maker-checker',
+  safeRetryKeyReused: '/problems/safe-retry-key-reused',
 } as const;
 
 /**

@@ -32,9 +32,20 @@ export function createStore({ dir, file, initial }) {
   mkdirSync(dir, { recursive: true });
   const path = join(dir, file);
   /** @type {T} */
-  const state = existsSync(path)
-    ? JSON.parse(readFileSync(path, "utf8"))
-    : initial();
+  let state;
+  if (existsSync(path)) {
+    try {
+      state = JSON.parse(readFileSync(path, "utf8"));
+    } catch {
+      // Starting from the first state instead would quietly forget what
+      // the service did. It stops, and says which file to look at.
+      throw new Error(
+        `The state file ${path} cannot be read as JSON. Repair it or remove it; the service will not start over it.`,
+      );
+    }
+  } else {
+    state = initial();
+  }
 
   const save = () => {
     const draft = `${path}.writing`;

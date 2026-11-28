@@ -231,6 +231,20 @@ describe("the file store", () => {
     }
   });
 
+  it("refuses to start over a state file that cannot be read, and names it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "sim-kit-"));
+    try {
+      writeFileSync(join(dir, "state.json"), '{"n": 7');
+      expect(() =>
+        createStore({ dir, file: "state.json", initial: () => ({ n: 1 }) }),
+      ).toThrow(/state\.json cannot be read as JSON/);
+      // The file is left as it was, for a person to look at.
+      expect(readFileSync(join(dir, "state.json"), "utf8")).toBe('{"n": 7');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it("lives in memory when it is given no directory", () => {
     const store = createStore({ file: "x.json", initial: () => ({ n: 1 }) });
     store.state.n = 5;

@@ -130,11 +130,12 @@ SHALL create nothing.
 
 ### Requirement: A repeated safe-retry key creates nothing
 An application from the app SHALL carry a safe-retry key in the
-`Idempotency-Key` header: 1 to 100 printable ASCII characters. A request
-without one, or with one not of that form, SHALL be refused with status
-400. A request whose key was already used SHALL be answered with status 200
-and the application first made with it, SHALL create nothing and SHALL add
-nothing to any case history, also when two requests arrive together.
+`Idempotency-Key` header: 1 to 100 printable ASCII characters, else status
+400. A request whose key was already used for the same customer SHALL be
+answered with status 200 and the application first made with it, creating
+nothing, also when two arrive together. A key already used for another
+customer SHALL be refused with status 409 and
+`/problems/safe-retry-key-reused`, telling nothing of that application.
 
 #### Scenario: A repeat returns the first application
 - **GIVEN** Maria Santos's application, made by the channel identity with the key `key-maria-1`
@@ -146,6 +147,17 @@ nothing to any case history, also when two requests arrive together.
 - **GIVEN** an edition `2.0` system with no applications
 - **WHEN** four requests for Maria Santos's application arrive together with the key `key-maria-2`
 - **THEN** one is answered with status 201 and three with status 200, all with the same reference, and there is one application with one decision
+
+#### Scenario: A key used for another customer is refused
+- **GIVEN** Maria Santos's application, made by the channel identity with the key `key-maria-1`
+- **WHEN** the channel identity sends an application for `CUS-0002`, Joel Reyes, with the key `key-maria-1`
+- **THEN** it is refused with status 409 and the problem type `/problems/safe-retry-key-reused`, and the answer holds neither Maria Santos's reference nor anything else of her application
+- **AND** there is one application, and Joel Reyes has none
+
+#### Scenario: A repeat does not write to the history
+- **GIVEN** Maria Santos's application, made with the key `key-maria-1`, whose case history has two entries
+- **WHEN** the same request is sent again with the key `key-maria-1`
+- **THEN** its case history still has two entries
 
 #### Scenario: Another key makes another application
 - **GIVEN** Maria Santos's application, made with the key `key-maria-1`

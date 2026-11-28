@@ -49,6 +49,7 @@ import {
   customerNotFound,
   isWrongState,
   outsideProductLimits,
+  safeRetryKeyReused,
   unknownApplicant,
   unknownCustomer,
   unknownProduct,
@@ -233,8 +234,9 @@ export class ApplicationsService {
    * submitted, never as a draft, and then decided as a submission is.
    *
    * The safe-retry key makes a repeat harmless: a request whose key was
-   * used before is answered with the application first made with it, and
-   * creates nothing, also when two arrive together. Then the unique
+   * used before for the same customer is answered with the application
+   * first made with it, and creates nothing, also when two arrive
+   * together. A key used before for another customer is refused. Then the unique
    * constraint on the key lets one insert through and refuses the other,
    * which finds the first.
    */
@@ -243,7 +245,7 @@ export class ApplicationsService {
     key: string,
     channel: AuthenticatedUser,
   ): Promise<{ created: boolean; application: BorrowerApplicationView }> {
-    const already = await this.findByChannelKey(key);
+    const already = await this.findByChannelKey(key, dto.customerReference);
     if (already) return { created: false, application: already };
 
     let id: string;
@@ -309,7 +311,7 @@ export class ApplicationsService {
       // Another request with the same key stored its application first.
       // This one made nothing, and answers with that application.
       if (!isChannelKeyTaken(error)) throw error;
-      const first = await this.findByChannelKey(key);
+      const first = await this.findByChannelKey(key, dto.customerReference);
       if (!first) throw error;
       return { created: false, application: first };
     }
@@ -344,14 +346,28 @@ export class ApplicationsService {
     return applications.map((application) => toBorrowerView(application));
   }
 
+  /**
+   * The application first made with a safe-retry key, for the customer the
+   * key was used for. A key belongs to one customer: used again for
+   * another, it is refused, and nothing of the first customer's
+   * application is told.
+   */
   private async findByChannelKey(
     key: string,
+    customerReference: string,
   ): Promise<BorrowerApplicationView | null> {
     const application = await this.dataSource.manager.findOne(
       ApplicationEntity,
-      { where: { channelIdempotencyKey: key } },
+      {
+        where: { channelIdempotencyKey: key },
+        relations: { applicant: true },
+      },
     );
-    return application ? toBorrowerView(application) : null;
+    if (!application) return null;
+    if (application.applicant.coreCustomerReference !== customerReference) {
+      throw safeRetryKeyReused();
+    }
+    return toBorrowerView(application);
   }
 
   private async borrowerView(id: string): Promise<BorrowerApplicationView> {

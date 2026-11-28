@@ -41,6 +41,14 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 export const CHANNELS = ["STAFF_ASSISTED", "WHITEBANK_APP"] as const;
 export type Channel = (typeof CHANNELS)[number];
 
+/**
+ * The role of whoever made a history entry, in words. The borrower's app
+ * is named as what it is, so that nobody reads it as a member of staff.
+ */
+export function actorRoleLabel(role: StaffRole | "CHANNEL_APP"): string {
+  return role === "CHANNEL_APP" ? "Borrower's app, not staff" : roleLabel(role);
+}
+
 const CHANNEL_LABELS: Record<Channel, string> = {
   STAFF_ASSISTED: "Staff-assisted",
   // The borrower's app in this build is a web page that stands for it.
@@ -95,7 +103,15 @@ export interface Applicant {
 export interface HistoryEntry {
   sequence: number;
   action: string;
-  actor: { id: string | null; name: string; role: StaffRole | null };
+  /**
+   * Who acted. The role is a staff role or, in edition 2.0, that of the
+   * borrower's app, which is not staff.
+   */
+  actor: {
+    id: string | null;
+    name: string;
+    role: StaffRole | "CHANNEL_APP" | null;
+  };
   fromStatus: string | null;
   toStatus: string;
   summary: string;
@@ -224,7 +240,7 @@ export function describeHistoryEntry(entry: HistoryEntry): {
 } {
   return {
     who: entry.actor.name,
-    role: entry.actor.role ? roleLabel(entry.actor.role) : null,
+    role: entry.actor.role ? actorRoleLabel(entry.actor.role) : null,
     summary: entry.summary,
     when: formatDateTime(entry.occurredAt),
     simulated: entry.simulated === true,

@@ -218,6 +218,58 @@ describe("a credit", () => {
   });
 });
 
+describe("a key is a caller's text, whatever it spells", () => {
+  it.each(["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"])(
+    "the key %s credits once, like any other key",
+    async (key) => {
+      const api = await running();
+      const request = credit({ idempotencyKey: key, amountCentavos: 100 });
+
+      const first = await api.post("/accounts/SAV-10004821/credits", request);
+      const again = await api.post("/accounts/SAV-10004821/credits", request);
+
+      expect(first.status).toBe(201);
+      expect(first.body.transaction.amountCentavos).toBe(100);
+      expect(again.status).toBe(200);
+      expect(again.body.transaction).toEqual(first.body.transaction);
+      expect(await balanceOf(api, "CUS-0001")).toBe(4_235_175);
+    },
+  );
+
+  it.each(["constructor", "__proto__", "toString"])(
+    "the customer %s and the account %s are not found",
+    async (name) => {
+      const api = await running();
+
+      expect((await api.get(`/customers/${name}`)).status).toBe(404);
+      expect(
+        (await api.post(`/accounts/${name}/credits`, credit())).status,
+      ).toBe(404);
+    },
+  );
+
+  it("survives a restart with such a key in its file", async () => {
+    const dataDir = directory();
+    const first = await running({ dataDir });
+    await first.post(
+      "/accounts/SAV-10004821/credits",
+      credit({ idempotencyKey: "__proto__" }),
+    );
+    await first.stop();
+
+    const second = await running({ dataDir });
+    expect(
+      (
+        await second.post(
+          "/accounts/SAV-10004821/credits",
+          credit({ idempotencyKey: "__proto__" }),
+        )
+      ).status,
+    ).toBe(200);
+    expect(await balanceOf(second, "CUS-0001")).toBe(19_235_075);
+  });
+});
+
 describe("the failure control of the customer profile service", () => {
   it("an outage is used up by one call", async () => {
     const api = await running();

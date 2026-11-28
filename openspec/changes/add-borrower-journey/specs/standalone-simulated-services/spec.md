@@ -111,7 +111,7 @@ the form `SIG-` and six digits, and return the same signature to a repeat.
 
 #### Scenario: An envelope is prepared and read
 - **GIVEN** the e-signature service
-- **WHEN** an envelope is prepared with the key `offer-1` for the signer `CUS-0001` and the application `APP-000001`, and then read
+- **WHEN** an envelope is prepared with the key `offer-1` for the signer `CUS-0001`, named Maria Santos, and the application `APP-000001`, and then read
 - **THEN** it has a reference of the form `ENV-` and six digits, the signer `CUS-0001`, and is not signed
 
 #### Scenario: The same key returns the same envelope
@@ -141,7 +141,7 @@ the form `SIG-` and six digits, and return the same signature to a repeat.
 
 #### Scenario: An envelope that is not well formed is refused
 - **GIVEN** the e-signature service
-- **WHEN** an envelope is prepared with no key, and with no signer
+- **WHEN** an envelope is prepared with no key, with no signer, with no signer's name, and with no application
 - **THEN** each answers with status 400, and no envelope is made
 
 ### Requirement: Each outside service can be made to fail once

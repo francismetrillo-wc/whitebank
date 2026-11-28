@@ -44,9 +44,12 @@ ADR-004 R3 says how a simulated provider keeps what it did.
   this decision runs at edition 1.0 and still passes with what it expects
   unchanged. Such a test is edited only to take in something new (a route
   added to a table it reads, an argument a helper gained), never to expect
-  something else of edition 1.0. A requirement written before this
-  decision describes both editions unless a later requirement says that
-  it applies in its place in edition 2.0.
+  something else of edition 1.0. What edition 2.0 adds to an answer about
+  an application or an applicant is returned in edition 2.0 only. The one
+  thing added to edition 1.0 is that its health answer states its edition,
+  which is how the two systems are told apart. A requirement written
+  before this decision describes both editions unless a later requirement
+  says that it applies in its place in edition 2.0.
 - R5: The borrower's app reaches lending as one seeded identity,
   `whitebank.app`, with the role `CHANNEL_APP`, by a service credential
   sent as a bearer token and compared in constant time. It is not a staff

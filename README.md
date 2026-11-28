@@ -396,9 +396,13 @@ for it**, and says so on every screen.
 borrower's app (page) --> loan microservice --> lending API (edition 2.0)
    :4002                    :4003   |              :4001
                                     +--> customer profile service :4004
-                                    +--> e-signature service      :4006
-                            lending --> fraud check :4005 (and the two above)
 ```
+
+The fraud check (:4005) and the e-signature service (:4006) run too, and
+answer on their own addresses, but nothing asks them yet: the decision in
+edition 2.0 is still policy v1, and an approved application is not yet
+offered to the borrower for signature. Those are the next parts of this
+change (`openspec/changes/add-borrower-journey/tasks.md`, groups 5 to 7).
 
 - **The borrower's app** (http://localhost:4002) opens with Maria Santos
   signed in; "Signed in as" switches to the other seeded customers. The
@@ -428,13 +432,12 @@ answer, so the caller gives up and reports 504. While one is set the page
 says so and stops refreshing by itself, so that the refresh does not use
 the failure up. To see it: set the customer profile service to an outage,
 apply as Maria Santos (the page says which service was unavailable, and
-nothing is created), then press Apply again. The fraud check has no screen;
-it is set from the command line:
+nothing is created), then press Apply again. Every simulated service also
+has the same control on its own address (`GET` and `PUT /control`).
 
-```bash
-curl -X PUT http://localhost:4005/control \
-  -H 'Content-Type: application/json' -d '{"nextCall":"OUTAGE"}'
-```
+Open the page at `http://localhost:4002`, as written: the loan
+microservice allows that origin and no other, so the same page opened as
+`http://127.0.0.1:4002` cannot reach it.
 
 **What is simulated, plainly.** The borrower's sign-in; every figure and
 account; that the services trust each other without authentication (every
@@ -468,7 +471,8 @@ each change's design note under `openspec/changes/archive/`.
 
 ## API
 
-Every route needs a session except sign-in and the health check. Money is
+Every route needs a session except sign-in and the health check. "Any
+signed-in user" below means any staff member. Money is
 integer centavos in every request and response (`...Centavos`).
 
 The two routes under `/api/channel` exist in edition 2.0 only, and are for
@@ -519,6 +523,7 @@ stable `type`, and an `errors` list when it concerns particular fields.
 | 401 | `/problems/invalid-credentials` | Wrong username or password |
 | 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
 | 403 | `/problems/above-authority` | The amount is above the approver's authority limit, with both amounts stated |
+| 409 | `/problems/safe-retry-key-reused` | Edition 2.0: the borrower's app sent a safe-retry key that was already used for another customer |
 | 403 | `/problems/maker-checker` | The caller made the recommendation, or submitted the booking, and so cannot act on it |
 | 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name, or an application that is not this role's to see |
 | 409 | `/problems/wrong-state` | The application is not in a status that allows this: no longer a draft, already decided, not referred, not awaiting approval, not awaiting this booking act, or just changed by another request |

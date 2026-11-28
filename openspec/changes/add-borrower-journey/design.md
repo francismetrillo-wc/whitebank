@@ -131,8 +131,9 @@ services in this repository, set in the compose file.
 ### D4. The channel identity is a service credential, not a session
 
 The loan microservice calls lending with `Authorization: Bearer <key>`,
-where the key is `CHANNEL_API_KEY`, at least 32 characters, set on both
-sides by the compose file. The authentication guard compares it in
+where the key is `CHANNEL_API_KEY`, at least 32 characters, of those a
+bearer token may carry (letters, digits, `-` and `_`), set on both sides
+by the compose file. The authentication guard compares it in
 constant time and, on a match, sets the request's user to the seeded
 channel identity (`whitebank.app`, "WhiteBank app (simulated)", role
 `CHANNEL_APP`). Anything else is looked up as a session, as today.
@@ -168,9 +169,13 @@ then finds it and answers 200.
 - **The safe-retry key** is the `Idempotency-Key` header: 1 to 100
   printable ASCII characters, required. It is stored on the application
   under a unique constraint (ADR-002 R7). A request whose key exists
-  returns that application with 200 and writes nothing. Two that arrive
-  together: one inserts, the other meets the constraint and returns the
-  first.
+  for the same customer returns that application with 200 and writes
+  nothing. Two that arrive together: one inserts, the other meets the
+  constraint and returns the first. A key belongs to one customer: one
+  that was used for another customer is refused with 409
+  `/problems/safe-retry-key-reused`, and tells nothing of the application
+  it made. (An independent review found the first build returning one
+  customer's application to another.)
 - **Created** answers 201; a repeat answers 200.
 - **Channel.** `applications.channel` is `STAFF_ASSISTED` for everything
   created through the staff routes (the column's default, so 1.0's rows
@@ -452,7 +457,9 @@ wait is 3 seconds for the customer profile service and the e-signature
 service, and 15 for lending (`LENDING_TIMEOUT_MS`), because lending may
 itself wait 3 seconds for each of the services a decision and an offer
 ask. A 504 naming lending can mean lending finished after the wait; the
-same key then finds the application.
+same key then finds the application. The page itself waits 18 seconds
+for the loan microservice, longer than that, so that a slow answer is
+reported by the service that knows what happened.
 
 The page keeps nothing but the customer it acts as and which notifications
 have been seen (`localStorage`, optional). It makes the safe-retry key

@@ -5,6 +5,7 @@
  *
  *   PORT                      where to listen (4002)
  *   LOAN_SERVICE_PUBLIC_URL   where the browser finds the loan microservice
+ *   PAGE_TIMEOUT_MS           how long the page waits for it (18000)
  *
  * The page is given one address, the loan microservice's, and its content
  * security policy lets it connect there and nowhere else: it cannot call
@@ -18,7 +19,10 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL(".", import.meta.url));
 const loanServiceUrl =
   process.env.LOAN_SERVICE_PUBLIC_URL ?? "http://localhost:4003";
-const requestTimeoutMs = Number(process.env.PAGE_TIMEOUT_MS ?? 10_000);
+// Longer than the loan microservice waits for lending (15 seconds), so
+// that a slow answer is reported by the service that knows what happened,
+// not by the page as "no answer".
+const requestTimeoutMs = Number(process.env.PAGE_TIMEOUT_MS ?? 18_000);
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",

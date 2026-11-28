@@ -70,7 +70,7 @@ built-in `/code-review`.
 - `docs/qa/automation-test-report.md` is written by `pnpm qa` and is never edited by hand.
 - A failing test is never skipped, retried or weakened to get a pass.
 - Synthetic data only. Never log secrets, tokens or personal data.
-- Edition 1.0 does not change (ADR-005 R4). The API is edition 1.0 unless `EDITION=2.0`; a route of edition 2.0 answers 404 there; a test of edition 1.0 is edited only to take in something new, never to expect something else. New fields in an answer are returned in edition 2.0 only.
+- Edition 1.0 does not change (ADR-005 R4). The API is edition 1.0 unless `EDITION=2.0`; a route of edition 2.0 answers 404 there; a test of edition 1.0 is edited only to take in something new, never to expect something else. New fields in a lending answer (an application, an applicant) are returned in edition 2.0 only. The one addition to edition 1.0 is that its health answer states its edition, which is how the two systems are told apart.
 - The loan microservice and the borrower's page hold no lending rule and no credential a browser can reach (ADR-005 R9). Lending never records a fact about another system on a caller's word.
 - `simulated-services/` and `simulated-borrower-app/` are plain JavaScript on Node's standard library, with no runtime dependency outside the workspace. That is on purpose: they are not lending. Do not add a framework to them.
 - Stay on the reference stack majors: Node 22, NestJS 11, TypeScript 5, TypeORM 0.3, ESLint 9, Next.js 16, React 19, Tailwind 4, pnpm 9. The registry's default versions are newer, so always install with an explicit version range.

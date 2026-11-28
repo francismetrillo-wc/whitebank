@@ -132,6 +132,11 @@ export function createLoanService({
         path: "/customers",
         handle: async () => {
           const answer = await askProfile("/customers");
+          if (answer.status !== 200 || !Array.isArray(answer.body?.customers)) {
+            throw new HttpError(502, "The customer profile service failed.", {
+              service: "customer profile service",
+            });
+          }
           return { body: { customers: answer.body.customers } };
         },
       },
@@ -241,11 +246,13 @@ export function createLoanService({
               },
             };
           }
-          const other =
-            controlled[/** @type {keyof typeof controlled} */ (params.service)];
-          if (!other) {
+          // The name is a caller's text: it is looked up as an own entry,
+          // so that "constructor" is no service.
+          if (!Object.hasOwn(controlled, params.service)) {
             throw new HttpError(404, "There is no service with this name here.");
           }
+          const other =
+            controlled[/** @type {keyof typeof controlled} */ (params.service)];
           const answer = await ask({
             name: other.label.toLowerCase(),
             url: `${other.url}/control`,

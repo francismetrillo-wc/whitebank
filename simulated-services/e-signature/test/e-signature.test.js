@@ -150,6 +150,55 @@ describe("the simulated e-signature service", () => {
   });
 });
 
+describe("a key or a reference is a caller's text, whatever it spells", () => {
+  it.each(["constructor", "__proto__", "toString", "hasOwnProperty"])(
+    "the key %s prepares one envelope, like any other key",
+    async (key) => {
+      const api = await running();
+
+      const first = await api.post("/envelopes", envelopeFor({ idempotencyKey: key }));
+      const again = await api.post("/envelopes", envelopeFor({ idempotencyKey: key }));
+
+      expect(first.status).toBe(201);
+      expect(first.body.envelopeReference).toBe("ENV-000001");
+      expect(again.status).toBe(200);
+      expect(again.body.envelopeReference).toBe("ENV-000001");
+    },
+  );
+
+  it.each(["constructor", "__proto__", "toString"])(
+    "the envelope %s is not found, read or signed",
+    async (reference) => {
+      const api = await running();
+      await api.post("/envelopes", envelopeFor());
+
+      expect((await api.get(`/envelopes/${reference}`)).status).toBe(404);
+      expect(
+        (
+          await api.post(`/envelopes/${reference}/signature`, {
+            signerReference: "CUS-0001",
+          })
+        ).status,
+      ).toBe(404);
+    },
+  );
+
+  it("never returns the key an envelope was prepared under", async () => {
+    const api = await running();
+    const prepared = await api.post("/envelopes", envelopeFor());
+    const read = await api.get(`/envelopes/${prepared.body.envelopeReference}`);
+    const signed = await api.post(
+      `/envelopes/${prepared.body.envelopeReference}/signature`,
+      { signerReference: "CUS-0001" },
+    );
+
+    for (const answer of [prepared, read, signed]) {
+      expect(answer.body).not.toHaveProperty("idempotencyKey");
+      expect(JSON.stringify(answer.body)).not.toContain("offer-1");
+    }
+  });
+});
+
 describe("the failure control of the e-signature service", () => {
   it("a timeout prepares the envelope and does not answer; the same key then returns it, the only one", async () => {
     const api = await running();

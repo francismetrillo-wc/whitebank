@@ -57,7 +57,9 @@ export class HealthController {
     return {
       status: 'ok',
       environment: this.config.get('APP_ENV', { infer: true }),
-      // Asked of the one class that reads the edition (ADR-005 R2).
+      // Stated in both editions: it is how the two systems are told apart
+      // (ADR-005 R4). Asked of the one class that reads the edition (R2),
+      // made here from the configuration this controller already holds.
       edition: new Edition(this.config).name,
       database: 'up',
       externalServices: RELEASE_PROVIDER_MODE,

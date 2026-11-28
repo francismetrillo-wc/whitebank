@@ -60,7 +60,7 @@ export function firstState() {
       ...customer,
       account: { ...customer.account, kind: "SAVINGS", transactions: [] },
     })),
-    credits: {},
+    credits: [],
     nextTransaction: 1,
   };
 }
@@ -88,7 +88,7 @@ export function firstState() {
  * }} Customer
  * @typedef {{
  *   customers: Customer[],
- *   credits: Record<string, { accountReference: string, transaction: Transaction }>,
+ *   credits: { key: string, accountReference: string, transaction: Transaction }[],
  *   nextTransaction: number,
  * }} State
  */

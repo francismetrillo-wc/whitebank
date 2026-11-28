@@ -17,7 +17,7 @@ export default [
   },
   {
     // The page's own scripts run in a browser.
-    files: ["src/**/*.js"],
+    files: ["src/**/*.js", "test/views.test.js"],
     languageOptions: { globals: { ...globals.browser } },
   },
 ];

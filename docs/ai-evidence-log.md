@@ -1972,6 +1972,77 @@ their applications in the database of the second system.
 
 ---
 
+## 2026-11-29 · Independent reviews of pull request A, and what they found
+
+Two agents on Sonnet, neither of which wrote the code: one held the diff
+against the spec, the other read the code. **Both rejected it.** Every
+blocking finding was checked against the code before anything was changed.
+All were true.
+
+**Faults in the code, corrected.**
+
+- **One customer's key returned another customer's application.** The
+  safe-retry key was looked up alone. A request for Joel Reyes that carried
+  the key of Maria Santos's application was answered with her application:
+  its reference, amount and status. The agent's own test asserted exactly
+  that, with a title that said "a repeat with other content". A key now
+  belongs to one customer; used for another it is refused with 409 and a
+  type of its own, and the refusal says nothing of the first application.
+  Three tests: the refusal and that it holds none of her data; two
+  customers sending one key at the same moment; and the old test, now for
+  the same customer.
+- **Keys such as `constructor` and `__proto__` gave wrong answers in the
+  simulated services.** Credits and envelopes were kept in objects indexed
+  by the caller's key. `state.credits["constructor"]` is a function, which
+  is "found": the service answered 200 with nothing in it and credited
+  nothing, on the path whose whole purpose is to credit exactly once. They
+  are lists searched by value now. Tests for five such keys, as a key, as a
+  route parameter, and across a restart.
+- **The page took the focus from a keyboard every three seconds.** It
+  redrew the whole screen on every refresh, so a button a person had tabbed
+  to was destroyed under them, and a problem box was announced again each
+  time. It redraws only when what it shows has changed. A browser test
+  focuses a button, waits seven seconds and expects it still focused; with
+  the old redraw put back, that test fails, and it passes again without.
+- Smaller, from their notes: a refresh no longer starts while one is
+  waiting for its answer; the bell's name says how many notifications are
+  unseen; a state file that cannot be read stops the service with the
+  file's name instead of a stack trace; a service name that is not one of
+  the three is "not found", also when it spells `constructor`; the console
+  names the borrower's app in a case history as "Borrower's app, not
+  staff".
+
+**Faults in what was written, corrected.**
+
+- **A rule broader than the build.** AGENTS.md said new fields are
+  returned in edition 2.0 only, while the spec has the health answer state
+  its edition in both. Both reviewers found it. The spec is right: that
+  field is how the two systems are told apart. The rule and ADR-005 R4 now
+  name it as the one addition to edition 1.0.
+- **The README described the finished change, not this pull request.** It
+  drew lending calling the fraud check, and gave a command to make the
+  fraud check fail, when nothing asks the fraud check yet. It now says
+  what runs and what is still to come.
+- **A scenario with no test.** "Maria Santos's dashboard before she
+  applies" could not be tested in the browser, where earlier tests have
+  already applied for her. The screens now have tests of their own, drawn
+  in a simulated browser from given data: the first state, each status,
+  and that text from a service is never read as markup.
+
+**Not changed, with the reason.** The intake repeats the steps of a staff
+member's create and submit rather than calling them, and shares only the
+two rule functions: an application from the app is never a draft, so it
+has no draft to submit. A reviewer noted that a later change to the staff
+path will not reach it by itself. That is true, and is why both paths are
+tested against the same refusals.
+
+**After the fixes.** API unit 654, API over HTTP 980, console 566, outside
+packages 176 (kit 20, customer profile 31, fraud check 11, e-signature 22,
+loan microservice 25, the page 67, with its screens), and 16 browser tests
+of edition 2.0 at two sizes.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

@@ -233,7 +233,7 @@ test.describe("The borrower's app (simulated)", () => {
     // The loan service did the work and did not answer: the page gives up.
     await expect(inApp(page, "problem-title")).toHaveText(
       "The loan service did not answer",
-      { timeout: 20_000 },
+      { timeout: 30_000 },
     );
     await expect(inApp(page, "problem")).toContainText("safe to try again");
 
@@ -333,6 +333,9 @@ test.describe("The borrower's app (simulated)", () => {
     await expect(inApp(page, "problem-title")).toHaveText(
       "The loan service is unavailable (503)",
     );
+    await expect(inApp(page, "problem")).toContainText("Nothing was done.");
+    await expect(inApp(page, "problem")).toContainText("You can try again.");
+    await expect(inApp(page, "apply-form")).toBeVisible();
     expect(await applicationsInConsole(page, "Maria Santos")).toBe(before);
   });
 
@@ -384,6 +387,41 @@ test.describe("The borrower's app (simulated)", () => {
   });
 });
 
+test.describe("The borrower's app (simulated): a keyboard and a screen reader", () => {
+  test("the page asks for news every three seconds without taking the focus, and names the unseen count on the bell", async ({
+    page,
+  }) => {
+    await openApp(page);
+
+    // On the dashboard: the way to apply keeps the focus through refreshes.
+    await inApp(page, "apply-link").focus();
+    await page.waitForTimeout(7_000);
+    await expect(inApp(page, "apply-link")).toBeFocused();
+
+    // On the simulation screen: a button keeps it too.
+    await inApp(page, "nav-simulation").click();
+    const outage = inApp(page, "simulated-service")
+      .filter({ hasText: "E-signature service" })
+      .getByRole("button", { name: "Fail the next call: outage" });
+    await outage.focus();
+    await page.waitForTimeout(7_000);
+    await expect(outage).toBeFocused();
+
+    // The bell says how many notifications are not yet seen.
+    await inApp(page, "nav-notifications").click();
+    await expect(inApp(page, "bell")).toHaveAttribute(
+      "aria-label",
+      "Notifications",
+    );
+    await inApp(page, "nav-home").click();
+    await applyInApp(page, "₱50,000", "12 months");
+    await expect(inApp(page, "bell")).toHaveAttribute(
+      "aria-label",
+      "Notifications, 1 not yet seen",
+    );
+  });
+});
+
 test.describe("One command starts both systems", () => {
   test("each system states its edition, every service answers its health, and the page is served", async ({
     request,
@@ -428,5 +466,40 @@ test.describe("One command starts both systems", () => {
       "http://localhost:3001/api/channel/customers/CUS-0001/applications",
     );
     expect(channel.status()).toBe(404);
+
+    // And the other way: a draft Paolo Tan saves in edition 1.0 does not
+    // exist in edition 2.0, where he signs in separately.
+    const applicants = (await (
+      await request.get("http://localhost:3001/api/applicants", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    ).json()) as { id: string; fullName: string }[];
+    const draft = (await (
+      await request.post("http://localhost:3001/api/applications", {
+        headers: { Authorization: `Bearer ${token}` },
+        data: {
+          applicantId: applicants.find((one) => one.fullName === "Maria Santos")!.id,
+          productCode: "PL",
+        },
+      })
+    ).json()) as { id: string };
+    const signInTwo = await request.post("http://localhost:4001/api/auth/sign-in", {
+      data: {
+        username: "paolo.tan",
+        password: process.env.QA_DEMO_PASSWORD ?? "whitebank-demo",
+      },
+    });
+    const two = (await signInTwo.json()) as { token: string };
+    // A session of one system is nothing to the other.
+    const withOnesSession = await request.get(
+      "http://localhost:4001/api/applications",
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(withOnesSession.status()).toBe(401);
+    const inTwo = await request.get(
+      `http://localhost:4001/api/applications/${draft.id}`,
+      { headers: { Authorization: `Bearer ${two.token}` } },
+    );
+    expect(inTwo.status()).toBe(404);
   });
 });

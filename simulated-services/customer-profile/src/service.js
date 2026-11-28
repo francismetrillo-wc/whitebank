@@ -114,7 +114,12 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
             throw new HttpError(404, "There is no account with this reference.");
           }
 
-          const made = state.credits[request.idempotencyKey];
+          // The keys are a list, searched by value. A key is a caller's
+          // text, and text such as "constructor" must be a key like any
+          // other: it is never used to index an object.
+          const made = state.credits.find(
+            (credit) => credit.key === request.idempotencyKey,
+          );
           if (made) {
             return {
               status: 200,
@@ -142,10 +147,11 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
           };
           state.nextTransaction += 1;
           account.transactions.push(transaction);
-          state.credits[request.idempotencyKey] = {
+          state.credits.push({
+            key: request.idempotencyKey,
             accountReference: account.accountReference,
             transaction,
-          };
+          });
           store.save();
           return {
             status: 201,
