@@ -45,6 +45,13 @@ export class DisbursementEntity {
   })
   amountCentavos!: number;
 
+  /**
+   * Edition 2.0: the borrower's deposit account the funds were released
+   * to, as the service said. Null in edition 1.0.
+   */
+  @Column({ name: 'receiving_account_reference', type: 'text', nullable: true })
+  receivingAccountReference!: string | null;
+
   /** When the service released the funds, as it said. */
   @Column({ name: 'released_at', type: 'timestamptz' })
   releasedAt!: Date;

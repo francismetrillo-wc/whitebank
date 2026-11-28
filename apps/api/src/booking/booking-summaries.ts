@@ -15,13 +15,23 @@ export const checkedSummary = (madeBy: string): string =>
 
 export const RETRIED_SUMMARY = 'Asked for the booking to be tried again.';
 
+/**
+ * A loan booked. In edition 2.0 the release names the borrower's account
+ * the funds went to, by its last four characters; in edition 1.0 there is
+ * none, and the sentence is as it always was.
+ */
 export const bookedSummary = (loan: {
   accountReference: string;
   instalments: number;
   totalRepayableCentavos: number;
   disbursedCentavos: number;
+  receivingAccountReference?: string | null;
 }): string =>
-  `Booked: loan account ${loan.accountReference}, ${loan.instalments} instalments, ${formatCentavos(loan.totalRepayableCentavos)} to repay. Disbursed ${formatCentavos(loan.disbursedCentavos)}.`;
+  `Booked: loan account ${loan.accountReference}, ${loan.instalments} instalments, ${formatCentavos(loan.totalRepayableCentavos)} to repay. Disbursed ${formatCentavos(loan.disbursedCentavos)}${
+    loan.receivingAccountReference
+      ? ` to the account ending ${loan.receivingAccountReference.slice(-4)}`
+      : ''
+  }.`;
 
 /** A service in the middle of a sentence. */
 export const SERVICE_NAMES: Record<FailedService, string> = {

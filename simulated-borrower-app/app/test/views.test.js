@@ -426,6 +426,106 @@ describe("the offer screen", () => {
   });
 });
 
+describe("the dashboard, with a loan", () => {
+  const loan = {
+    accountReference: "LN-000001",
+    principalCentavos: 15_000_000,
+    instalments: 24,
+    firstDueDate: "2027-01-01",
+    regularInstalmentCentavos: 805_000,
+    lastInstalmentCentavos: 805_000,
+    totalRepayableCentavos: 19_320_000,
+    release: {
+      amountCentavos: 15_000_000,
+      receivingAccountReference: "SAV-10004821",
+      releasedAt: "2026-12-01T03:00:00.000Z",
+    },
+  };
+  const booked = () =>
+    dashboardScreen({
+      customer: MARIA,
+      account: {
+        accountReference: "SAV-10004821",
+        balanceCentavos: 19_235_075,
+        transactions: [
+          { description: "Loan proceeds", amountCentavos: 15_000_000 },
+        ],
+      },
+      applications: [
+        application({ borrowerStatus: "RELEASED", offer: { state: "x" }, loan }),
+      ],
+      notifications: [],
+    });
+
+  it("Maria Santos's booked loan: the balance, the loan proceeds, and My loan with its account, amount, instalments, first due date and total", () => {
+    draw(booked());
+
+    expect(text("account-balance")).toBe("₱192,350.75");
+    expect(
+      document.querySelector('[data-testid="transaction"]')?.textContent,
+    ).toBe("Loan proceeds+₱150,000.00");
+    expect(text("application-status")).toBe("Released");
+    expect(text("loan-account")).toBe("LN-000001");
+    expect(text("loan-amount")).toBe("₱150,000.00");
+    expect(text("loan-instalments")).toBe("24 instalments of ₱8,050.00");
+    expect(text("loan-first-due")).toBe("1 January 2027");
+    expect(text("loan-total")).toBe("₱193,200.00");
+  });
+
+  it("a loan whose last instalment differs says so", () => {
+    draw(
+      dashboardScreen({
+        customer: MARIA,
+        account: firstAccount,
+        applications: [
+          application({
+            borrowerStatus: "RELEASED",
+            loan: {
+              ...loan,
+              principalCentavos: 12_000_000,
+              instalments: 36,
+              regularInstalmentCentavos: 525_333,
+              lastInstalmentCentavos: 525_345,
+              totalRepayableCentavos: 18_912_000,
+            },
+          }),
+        ],
+        notifications: [],
+      }),
+    );
+
+    expect(text("loan-instalments")).toBe(
+      "35 instalments of ₱5,253.33 and a last one of ₱5,253.45",
+    );
+  });
+
+  it("no My loan while nothing is booked, and the latest booked loan when a newer application has none", () => {
+    draw(
+      dashboardScreen({
+        customer: MARIA,
+        account: firstAccount,
+        applications: [application({ loan: null })],
+        notifications: [],
+      }),
+    );
+    expect(document.querySelector('[data-testid="loan-card"]')).toBeNull();
+
+    draw(
+      dashboardScreen({
+        customer: MARIA,
+        account: firstAccount,
+        applications: [
+          application({ reference: "APP-000002", loan: null }),
+          application({ borrowerStatus: "RELEASED", loan }),
+        ],
+        notifications: [],
+      }),
+    );
+    expect(text("application-reference")).toBe("APP-000002");
+    expect(text("loan-account")).toBe("LN-000001");
+  });
+});
+
 describe("the dashboard, with an offer", () => {
   it("offers to view the offer when one is ready, and the signed offer afterwards; and nothing while there is none", () => {
     const withOffer = (/** @type {string} */ borrowerStatus) =>

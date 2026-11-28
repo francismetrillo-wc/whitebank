@@ -49,6 +49,7 @@ import {
   type FailedService,
   type FailureKind,
   refusalFor,
+  signedCostDisagreement,
   statedProviderMode,
 } from './booking-rules';
 import {
@@ -125,7 +126,38 @@ export const toBookingView = (booking: BookingEntity): BookingView => ({
           at: booking.lastFailedAt.toISOString(),
         }
       : null,
+  // Edition 2.0 only: a booking of edition 1.0 names no receiving account,
+  // and its answer has no such field (ADR-005 R4).
+  ...(booking.receivingAccountReference
+    ? { receivingAccountReference: booking.receivingAccountReference }
+    : {}),
 });
+
+/**
+ * A loan as its borrower's app is told of it: the account, what is to be
+ * repaid and when the first instalment is due, and the release of the
+ * funds. Each part names the provider that produced it.
+ */
+export interface BorrowerLoanView {
+  /** The core's own reference for the loan account, for example LN-000123. */
+  accountReference: string;
+  provider: { provider: string; mode: ProviderMode };
+  principalCentavos: number;
+  instalments: number;
+  /** ISO date. */
+  firstDueDate: string;
+  regularInstalmentCentavos: number;
+  lastInstalmentCentavos: number;
+  totalRepayableCentavos: number;
+  release: {
+    amountCentavos: number;
+    /** The borrower's deposit account the funds went to. */
+    receivingAccountReference: string | null;
+    /** ISO 8601, UTC. */
+    releasedAt: string;
+    provider: { provider: string; mode: ProviderMode };
+  };
+}
 
 /**
  * Books an approved application: a booking prepared by one person and
@@ -216,6 +248,15 @@ export class BookingService {
         tenorMonths: approved.approvedTenorMonths,
         monthlyRateBp: approved.approvedMonthlyRateBp,
       };
+      // Edition 2.0: the funds go to the account of the offer the borrower
+      // signed. The checklist has just found that offer and its account.
+      const receivingAccountReference = this.journey
+        ? ((await this.offers.offerOf(manager, applicationId))
+            ?.receivingAccountReference ?? null)
+        : null;
+      if (this.journey && receivingAccountReference === null) {
+        throw new Error(`Application ${approved.id} has no receiving account.`);
+      }
 
       const now = this.clock.now();
       if (this.journey) {
@@ -228,6 +269,7 @@ export class BookingService {
         // One key for the booking's whole life (ADR-004 R1).
         idempotencyKey: randomUUID(),
         ...terms,
+        receivingAccountReference,
         madeByUserId: actor.id,
         madeAt: now,
       });
@@ -311,6 +353,12 @@ export class BookingService {
             },
             amountCentavos: disbursement.amountCentavos,
             releasedAt: disbursement.releasedAt.toISOString(),
+            ...(disbursement.receivingAccountReference
+              ? {
+                  receivingAccountReference:
+                    disbursement.receivingAccountReference,
+                }
+              : {}),
           }
         : null,
       bookingActions: bookingActionsFor(
@@ -442,6 +490,7 @@ export class BookingService {
             instalments: outcome.account.schedule.length,
             totalRepayableCentavos: outcome.account.totalRepayableCentavos,
             disbursedCentavos: outcome.receipt.amountCentavos,
+            receivingAccountReference: booking.receivingAccountReference,
           }),
           simulated:
             outcome.account.provider.mode === 'simulated' ||
@@ -520,6 +569,23 @@ export class BookingService {
       );
       return this.failed('CORE_BANKING', 'DISAGREED', modeOf(account));
     }
+    if (this.journey) {
+      // Edition 2.0, before any funds are asked for: the account the core
+      // opened has to cost what the borrower signed (ADR-004 R10).
+      const offer = await this.offers.offerOf(
+        this.dataSource.manager,
+        application.id,
+      );
+      const costDisagrees = offer
+        ? signedCostDisagreement(offer.totalRepayableCentavos, account)
+        : 'there is no signed offer to compare the account with';
+      if (costDisagrees) {
+        this.logger.error(
+          `Core banking's answer did not agree with the offer the borrower signed: ${costDisagrees}. Nothing is stored and no funds are requested.`,
+        );
+        return this.failed('CORE_BANKING', 'DISAGREED', modeOf(account));
+      }
+    }
 
     const released = await askProvider(
       'disbursement service',
@@ -528,6 +594,11 @@ export class BookingService {
           idempotencyKey: booking.idempotencyKey,
           accountReference: account.accountReference,
           amountCentavos: terms.amountCentavos,
+          // Edition 2.0 names the borrower's account; edition 1.0 names
+          // none, and its request is as it always was.
+          ...(booking.receivingAccountReference
+            ? { receivingAccountReference: booking.receivingAccountReference }
+            : {}),
         }),
       asked,
     );
@@ -539,6 +610,7 @@ export class BookingService {
       terms,
       account.accountReference,
       receipt,
+      booking.receivingAccountReference,
     );
     if (receiptDisagrees) {
       this.logger.error(
@@ -605,8 +677,63 @@ export class BookingService {
       provider: receipt.provider.provider,
       mode: receipt.provider.mode,
       amountCentavos: receipt.amountCentavos,
+      // The check of the answer has found it equal to the booking's.
+      receivingAccountReference: receipt.receivingAccountReference ?? null,
       releasedAt: new Date(receipt.releasedAt),
     });
+  }
+
+  /**
+   * Edition 2.0: the loans of several applications as their borrower is
+   * told of them, by application id. An application with no loan has no
+   * entry.
+   */
+  async borrowerLoansOf(
+    manager: EntityManager,
+    applicationIds: string[],
+  ): Promise<Map<string, BorrowerLoanView>> {
+    if (applicationIds.length === 0) return new Map();
+    const accounts = await manager.find(LoanAccountEntity, {
+      where: { applicationId: In(applicationIds) },
+    });
+    if (accounts.length === 0) return new Map();
+    const instalments = await manager.find(RepaymentInstalmentEntity, {
+      where: { loanAccountId: In(accounts.map((account) => account.id)) },
+      order: { number: 'ASC' },
+    });
+    const releases = await manager.find(DisbursementEntity, {
+      where: { applicationId: In(applicationIds) },
+    });
+
+    const loans = new Map<string, BorrowerLoanView>();
+    for (const account of accounts) {
+      const schedule = instalments.filter(
+        (instalment) => instalment.loanAccountId === account.id,
+      );
+      const release = releases.find(
+        (one) => one.applicationId === account.applicationId,
+      );
+      // A loan is stored whole, with its schedule and its release
+      // (ADR-004 R5), so neither is ever missing.
+      if (schedule.length === 0 || !release) continue;
+      loans.set(account.applicationId, {
+        accountReference: account.accountReference,
+        provider: { provider: account.provider, mode: account.mode },
+        principalCentavos: account.principalCentavos,
+        instalments: schedule.length,
+        firstDueDate: schedule[0].dueDate,
+        regularInstalmentCentavos: schedule[0].amountCentavos,
+        lastInstalmentCentavos: schedule[schedule.length - 1].amountCentavos,
+        totalRepayableCentavos: account.totalRepayableCentavos,
+        release: {
+          amountCentavos: release.amountCentavos,
+          receivingAccountReference: release.receivingAccountReference,
+          releasedAt: release.releasedAt.toISOString(),
+          provider: { provider: release.provider, mode: release.mode },
+        },
+      });
+    }
+    return loans;
   }
 
   private async move(

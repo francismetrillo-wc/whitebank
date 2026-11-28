@@ -365,17 +365,40 @@ export function coreAnswerDisagreement(
 }
 
 /**
+ * Edition 2.0 (ADR-004 R10): whether the account the core opened costs
+ * what the borrower signed. The total to repay of the account is compared
+ * with the total the offer quoted, and nothing is calculated. Asked after
+ * `coreAnswerDisagreement` has found the account consistent with itself.
+ * The sentence names no amount, so it can be logged.
+ */
+export function signedCostDisagreement(
+  quotedTotalRepayableCentavos: number,
+  account: Pick<LoanAccount, 'totalRepayableCentavos'>,
+): string | null {
+  return account.totalRepayableCentavos === quotedTotalRepayableCentavos
+    ? null
+    : 'the total to repay is not the one the borrower signed';
+}
+
+/**
  * What is wrong with the disbursement service's answer, or null when it
  * agrees: the amount released is the booking's principal, and the account
  * is the one the core returned. An answer that is not well formed (not a
  * release; no reference lending accepts; no time written as an instant in
  * UTC; no provider and mode) is refused the same way. The function does
  * not throw, whatever value it is given.
+ *
+ * In edition 2.0 the booking names a receiving account, and the release
+ * has to name the same one: an answer that names another, or none, says
+ * the funds went somewhere the borrower did not sign for. A booking that
+ * names none, as every booking of edition 1.0, is answered by a release
+ * that names none.
  */
 export function disbursementDisagreement(
   booking: BookedTerms,
   accountReference: string,
   receipt: DisbursementReceipt,
+  receivingAccountReference: string | null = null,
 ): string | null {
   if (!isRecord(receipt)) return 'the answer is not a release';
   if (!isAmount(receipt.amountCentavos)) {
@@ -386,6 +409,13 @@ export function disbursementDisagreement(
   }
   if (receipt.accountReference !== accountReference) {
     return 'the release names another account';
+  }
+  if (
+    (receipt.receivingAccountReference ?? null) !== receivingAccountReference
+  ) {
+    return receivingAccountReference === null
+      ? 'the release names a receiving account that was not asked for'
+      : 'the release names another receiving account, or none';
   }
   if (!isName(receipt.disbursementReference)) {
     return 'the release has no reference that lending accepts';

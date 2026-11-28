@@ -6,6 +6,7 @@ import {
   type OpenLoanAccountRequest,
   type ReleaseFundsRequest,
 } from '@whitebank/contracts';
+import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import type {
@@ -79,6 +80,7 @@ export const simulatedDisbursement = (app: TestApi): DisbursementPort =>
     app.get(DataSource),
     app.get(SimulatorSwitches),
     app.get(Clock),
+    app.get(ConfigService),
   );
 
 /**

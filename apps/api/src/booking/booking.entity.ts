@@ -50,6 +50,14 @@ export class BookingEntity {
   @Column({ name: 'monthly_rate_bp', type: 'integer' })
   monthlyRateBp!: number;
 
+  /**
+   * Edition 2.0: the borrower's deposit account the funds go to, copied
+   * from the offer the borrower signed. Null in edition 1.0. Like the
+   * terms, it never changes.
+   */
+  @Column({ name: 'receiving_account_reference', type: 'text', nullable: true })
+  receivingAccountReference!: string | null;
+
   @Column({ name: 'made_by_user_id', type: 'uuid' })
   madeByUserId!: string;
 

@@ -4,6 +4,7 @@ import {
   AMOUNTS_CENTAVOS,
   anyFailureSet,
   applicationOf,
+  dateText,
   arrived,
   CONSENTS,
   failureWords,
@@ -93,6 +94,22 @@ describe("an offer's rate and instalments are written exactly", () => {
         lastInstalmentCentavos: 525_345,
       }),
     ).toBe("35 instalments of ₱5,253.33 and a last one of ₱5,253.45");
+  });
+});
+
+describe("a calendar date is read as a day, whatever the time zone", () => {
+  it.each([
+    ["2027-01-01", "1 January 2027"],
+    ["2026-12-31", "31 December 2026"],
+    ["2028-02-29", "29 February 2028"],
+  ])("%s is %s", (iso, text) => {
+    expect(dateText(iso)).toBe(text);
+  });
+
+  it("something that is not a date is not shown as one", () => {
+    expect(dateText("2027-13-01")).toBe("-");
+    expect(dateText("01/01/2027")).toBe("-");
+    expect(dateText(/** @type {any} */ (undefined))).toBe("-");
   });
 });
 
@@ -195,6 +212,27 @@ describe("notifications", () => {
         amountCentavos: 12_000_000,
       }).title,
     ).toBe("Agreement signed");
+  });
+
+  it("a release says how much, and to which account by its last four characters", () => {
+    expect(
+      notificationWords({
+        kind: "RELEASED",
+        reference: "APP-000001",
+        amountCentavos: 15_000_000,
+        accountReference: "SAV-10004821",
+      }),
+    ).toEqual({
+      title: "₱150,000.00 was released to your account ending 4821",
+      text: "APP-000001: your loan is booked.",
+    });
+    expect(
+      notificationWords({
+        kind: "RELEASED",
+        reference: "APP-000001",
+        amountCentavos: 15_000_000,
+      }).title,
+    ).toBe("₱150,000.00 was released");
   });
 
   it("the count is of those not yet seen", () => {

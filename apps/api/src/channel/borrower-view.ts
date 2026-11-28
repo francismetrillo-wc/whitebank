@@ -3,6 +3,7 @@ import type {
   ApplicationStatus,
   Channel,
 } from '../applications/application.types';
+import type { BorrowerLoanView } from '../booking/booking.service';
 import type { OfferEntity } from '../offers/offer.entity';
 import { type OfferView, toOfferView } from '../offers/offer.views';
 
@@ -68,12 +69,19 @@ export interface BorrowerApplicationView {
    * produced it. Null until then.
    */
   offer: OfferView | null;
+  /**
+   * The loan, once booked: the account, what is to be repaid, the first
+   * due date and the release of the funds, each part naming the provider
+   * that produced it. Null until then.
+   */
+  loan: BorrowerLoanView | null;
 }
 
 /** The borrower's view of an application that is past a draft. */
 export function toBorrowerView(
   application: ApplicationEntity,
   offer: OfferEntity | null = null,
+  loan: BorrowerLoanView | null = null,
 ): BorrowerApplicationView {
   if (
     application.status === 'DRAFT' ||
@@ -96,5 +104,6 @@ export function toBorrowerView(
     requestedTenorMonths: application.requestedTenorMonths,
     submittedAt: application.submittedAt.toISOString(),
     offer: offer ? toOfferView(offer) : null,
+    loan,
   };
 }

@@ -226,6 +226,11 @@ export function BookingCard({
               <h3 className="text-sm font-medium">Disbursement</h3>
               {released.simulated && <Simulated />}
             </div>
+            {released.releasedTo && (
+              <p data-testid="disbursement-account" className="text-sm">
+                {released.releasedTo}
+              </p>
+            )}
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <Fact label="Disbursed" value={released.amount} />
               <Fact label="Disbursement reference" value={released.reference} />

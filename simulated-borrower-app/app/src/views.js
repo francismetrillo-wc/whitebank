@@ -6,6 +6,7 @@
 import {
   AMOUNTS_CENTAVOS,
   CONSENTS,
+  dateText,
   failureWords,
   firstName,
   formatPesos,
@@ -169,12 +170,46 @@ export function dashboardScreen(dashboard) {
             "You have no loan application.",
           ),
     ),
+    loanCard(applications),
     h(
       "a",
       { class: "button", href: "#/apply", testid: "apply-link" },
       "Apply for a personal loan",
     ),
   ];
+}
+
+/**
+ * My loan: the latest loan booked for the customer, as lending holds it.
+ * Nothing is drawn while there is none.
+ * @param {any[]} applications
+ */
+function loanCard(applications) {
+  const booked = applications.find((one) => one.loan);
+  if (!booked) return null;
+  const { loan } = booked;
+  /** @param {string} label @param {string} value @param {string} testid */
+  const fact = (label, value, testid) =>
+    h(
+      "div",
+      { class: "row" },
+      h("span", { class: "muted" }, label),
+      h("span", { class: "amount", testid }, value),
+    );
+  return h(
+    "section",
+    { class: "card", testid: "loan-card" },
+    h("h2", {}, "My loan"),
+    fact("Loan account", loan.accountReference, "loan-account"),
+    fact("Amount", formatPesos(loan.principalCentavos), "loan-amount"),
+    fact("You repay", instalmentsText(loan), "loan-instalments"),
+    fact("First due date", dateText(loan.firstDueDate), "loan-first-due"),
+    fact(
+      "Total to repay",
+      formatPesos(loan.totalRepayableCentavos),
+      "loan-total",
+    ),
+  );
 }
 
 /**

@@ -38,10 +38,9 @@ const application = (overrides: Partial<Shown>): Shown => ({
 });
 const text = (testId: string) => screen.getByTestId(testId).textContent;
 const links = () =>
-  screen.queryAllByRole("link").map((link) => [
-    link.textContent,
-    link.getAttribute("href"),
-  ]);
+  screen
+    .queryAllByRole("link")
+    .map((link) => [link.textContent, link.getAttribute("href")]);
 
 afterEach(cleanup);
 
@@ -168,6 +167,36 @@ describe("BookingCard", () => {
     expect(screen.queryByTestId("booking-failure")).toBeNull();
     expect(screen.queryByTestId("booking-earlier-attempt")).toBeNull();
     expect(text("booking")).toContain("Checked by Ella Reyes");
+  });
+
+  /** Scenario: The receiving account on a booked loan (edition 2.0). */
+  it("in edition 2.0 the disbursement reads where the funds went, marked Simulated; in edition 1.0 it has no such line", () => {
+    const booked = (disbursement: typeof mariaDisbursement) =>
+      render(
+        <BookingCard
+          application={application({
+            status: "BOOKED",
+            booking: mariaChecked,
+            loanAccount: mariaLoan,
+            disbursement,
+          })}
+        />,
+      );
+
+    const two = booked({
+      ...mariaDisbursement,
+      receivingAccountReference: "SAV-10004821",
+    });
+    expect(screen.getByTestId("disbursement-account").textContent).toBe(
+      "Released to the savings account ending 4821",
+    );
+    expect(
+      within(screen.getByTestId("disbursement")).getByText("Simulated"),
+    ).toBeTruthy();
+    two.unmount();
+
+    booked(mariaDisbursement);
+    expect(screen.queryByTestId("disbursement-account")).toBeNull();
   });
 
   /** Scenario: A schedule whose last instalment differs. */
