@@ -2180,6 +2180,117 @@ failed run, and the gate was run again from a clean database.
 
 ---
 
+## 2026-11-29 · Offer, signature and pre-booking checklist (pull request C)
+
+**What was asked.** The engineer's decisions from the planning: step 5 is
+"another screen wherein maria has already pre-filled all the necessary
+forms/fields", with no real attached document ("we can fake that"); the
+checklist "should be worked out by the system" and is "part of the flow
+when maria did step 5", with the four lines the agent proposed. Then, on
+29 November, away from the keyboard: finish the code of edition 2.0, and
+run the browser tests in a visible browser, look at the screens and fix
+what is wrong.
+
+**Produced.** An `offers` module in the lending API. After any approval
+in edition 2.0 (by the policy at submission, by a decision run again, by
+an approver) lending prepares an offer: the cost from the simulated core
+(a quote, which opens no account), the receiving account from the
+customer profile service, an agreement at the e-signature service. The
+application keeps its approved status while the offer awaits the borrower.
+The borrower's page has an offer screen with nothing to type; the loan
+microservice has the e-signature service record the signature and then
+tells lending. Lending asks the e-signature service itself before it
+records anything, and takes nobody's word for a signature (ADR-005 R9).
+Four checklist lines are worked out from lending's own records; when all
+are met the application is `READY_FOR_BOOKING`, and only then can a
+booking be submitted. The console shows the offer, Documents and the
+checklist, and offers "Prepare the offer" when the API says it may.
+
+**An offer that could not be prepared.** Any of the three services can
+fail while an approval is being made. The approval is never undone for
+it: the application stays approved, its history says which service did
+not answer, and loan operations ask for the offer again. A lost answer
+from the e-signature service is safe, because the envelope is prepared
+under one key for the application.
+
+**Verified.** API unit 787. API over HTTP 1,113, of which 86 are the
+offer's own, run against the real e-signature and customer profile
+services as processes of their own. Console 595. The page 82 and its
+loan microservice 34. Browser: 129 runs in all; six tests are the offer's,
+each run at desktop and at phone size (Maria Santos's offer, her signature and the
+console following it; Joel Reyes told without reloading when Rina Aquino
+approves, and his counter-offer; the dashboard following a signature made
+elsewhere; signing again after an e-signature outage; Marco Bautista
+preparing an offer an outage left unprepared; a second press explained).
+
+**What the visible browser showed, and what was changed.** The tests were
+run headed at desktop and at phone size, and full-page pictures of every
+screen of the journey were taken and read.
+- The pop-up news lay at the bottom of the page and covered "Accept and
+  sign" for six seconds. It now lies over the top of the screen, under the
+  header, and a browser test measures that it clears the button.
+- The console's decision card said the decision was made from the bureau
+  and the screening service, in edition 2.0 too, where the fraud check and
+  the customer profile service are also asked. It now names all four for a
+  decision that asked them, and reads as before in edition 1.0.
+- Maria Santos's application is approved and offered at once, so she is
+  told twice, not once. The scenario said once; it now uses Joel Reyes,
+  whose application is referred, and a second scenario states the two.
+
+**Faults in the tests themselves, found by running them.**
+- Loan operations reach an application through Bookings, not through the
+  applications list; the first run of three tests failed on the agent's
+  own helper.
+- A test searched a whole answer for the score "612", and a random id can
+  hold those digits: about one run in a hundred failed. It failed once,
+  was traced, and now leaves the id out.
+- Browser tests counted an applicant's rows in a list that shows the
+  newest 200 of all. After a day of runs the edition 2.0 database held
+  more, and the count stopped rising. They now compare the newest
+  references, which hold in a system of any age.
+
+**Limits of this evidence.** An offer cannot be declined, withdrawn or
+changed, and does not expire. A document is a record at the simulated
+e-signature service: no file, template or certificate. The borrower's
+sign-in is a list to choose from, so the loan microservice signs as
+whichever customer the page names; lending still accepts only what the
+e-signature service says that customer signed.
+
+---
+
+## 2026-11-29 · Independent reviews of pull request C
+
+Two agents on Sonnet, neither of which wrote the code.
+
+**Code review: approve, no blocker.** It read the offer service, its
+rules, the migration, the adapter, the loan microservice and the booking
+changes in full, and looked for any path that records a signature on a
+caller's word; it found none. Its notes, none acted on in code: the loan
+microservice trusts the customer the page names (stated in ADR-005's
+limitations); the borrower's view carries the whole account reference
+though the page shows four characters; an envelope said to be signed with
+no signer is refused as not signed (422) where "unusable" (503) could be
+argued.
+
+**Spec review: reject, then approve.** One blocker: the scenario "A quote
+equals the account later opened" had no test, though the task that names
+it was ticked. The code was right, since the quote and the account come
+from one function, but nothing asserted it. A test now quotes a loan,
+opens an account on the same terms and compares the interest, the total
+and every instalment. Its notes, acted on: "No route sets a line" asserted
+only the status, and writing the rest showed the scenario itself was
+wrong, naming `/problems/not-found` where an address no route answers has
+always been answered with `about:blank`; the scenario was corrected, not
+the API, because edition 1.0 may not change. The edition 1.0 test now
+asserts that two more fields are absent. The README says who is told why
+there is no offer. The browser test of the offer goes on to book the loan
+in the console of edition 2.0.
+
+**After the fixes.** `pnpm qa` at `a7d3622`: 2,826 of 2,826 passed. Both
+reviewers approve on second look.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
