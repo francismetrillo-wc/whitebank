@@ -2291,6 +2291,118 @@ reviewers approve on second look.
 
 ---
 
+## 2026-11-29 · Release to the borrower's account, and both flows whole (pull request D)
+
+**What was asked.** The engineer's decision for step 7 of the planning:
+"we need to add a dashboard to our borrower account like how other banking
+apps have dashboard wherein they show the savings account", with a
+starting balance, for Joel Reyes too; and that the borrower's page is
+there "for our demo to be easily understandable", not as a product.
+
+**Produced.** In edition 2.0 a booking carries the receiving account of
+the offer the borrower signed, and the database refuses a change to it.
+The simulated disbursement service credits that account at the customer
+profile service, as "Loan proceeds", and only then records the release;
+both steps are keyed with the booking's one key. Lending checks two more
+things before it stores a loan: that the account the core opened costs
+what the borrower signed, before any funds are asked for; and that the
+release names the account it asked for. The case history and the console
+name the account by its last four characters. The borrower's view carries
+the loan, and the page shows My loan, the balance, the "Loan proceeds"
+line and a notification of the release.
+
+**Exactly once, and how it is shown.** A booking can fail before the
+credit, after it, or with the credit made and its answer lost. Each case
+has a test against the real customer profile service running as a process
+of its own, and in each the account is credited once in all: an outage at
+the credit leaves the balance where it was and the retry credits; a
+timeout credits and loses the answer, so the booking fails with the money
+already in the account, and the retry adds nothing; a timeout at the
+disbursement service the same. Two checks sent at the same moment credit
+once. The last of these is also a browser test: the booking fails in the
+console, the balance has already risen, the retry books the loan, and the
+account's newest transaction is the one the failed attempt made.
+
+**Edition 1.0.** A booking, a release and a disbursement of edition 1.0
+carry no receiving account, their answers have no such field, and the
+simulated disbursement service calls no other service: a test sets the
+customer profile service to fail, books a loan in an edition 1.0 API, and
+finds the failure still set. The guard on the bookings table keeps its
+old refusal, word for word, and gains one.
+
+**Both flows whole, in a visible browser.** `qa/tests/journey.v2.spec.ts`
+takes F1 and F2 from the borrower's screen to the borrower's balance, with
+the borrower's page in one tab and the console in another: Maria Santos
+applies, signs, is booked by Marco Bautista and Ella Reyes, and her page
+says by itself, without being reloaded, that ₱150,000.00 was released;
+Joel Reyes is referred, recommended at ₱120,000 over 36 months by Paolo
+Tan, approved by Rina Aquino, signs his counter-offer, and ₱120,000.00
+reaches his account. The balances are compared with what the customer
+profile service held before, so the tests hold in a system that has been
+used; in one as first started they are ₱192,350.75 and ₱128,120.40.
+
+**Verified.** `pnpm qa` at `5e90377`: 2,888 of 2,888 passed. API unit
+802. API over HTTP 1,139, of which 22 are the release's own, run against
+the real customer profile service. Console 598. The page 90 and its loan
+microservice 36. Browser: 137 runs; the four tests of the whole journey
+run at desktop and at phone size. Before that, every test of edition 2.0
+was run in a visible browser against this build: 62 of 62.
+
+**Limits of this evidence.** The file each outside service keeps its state
+in is safe for one process for each service, which is what runs. A crash
+between the credit and the record of the release is repaired by the
+retry, which repeats both with the same key; that crash itself is not
+simulated by a test. The first due date in the browser test is whatever
+the core's schedule gives for the day the test runs, read from lending,
+not a fixed date.
+
+---
+
+## 2026-11-29 · Independent reviews of pull request D, and the change archived
+
+Two agents on Sonnet, neither of which wrote the code. Both approved on
+first reading, with no blocker, and again after the follow-up commit.
+
+**Code review.** It walked each point at which a booking can fail (before
+the credit, credit made and answer lost, release recorded and answer
+lost, lending's own transaction failing after both, two checks at once, a
+retry by another user) and found no sequence that credits twice or stores
+a loan with no credit. One note was acted on: an edition 2.0 booking that
+names no receiving account would have been completed with no funds sent.
+Edition 2.0 cannot make such a booking, but an edition 1.0 API on the same
+database can. The attempt now stops before any service is asked, and a
+test makes that booking exactly so and finds nothing asked, stored or
+credited. Left as they are: the simulated credit route does not compare a
+repeated key's request with its first; a credit that completes after the
+caller gave up shows as a failed booking until it is retried.
+
+**Spec review.** Every scenario of tasks 7.1 to 7.6 was found implemented
+and tested. Two ticked tasks did not meet their own wording, and now do:
+the migrations test undoes this change's three migrations one at a time
+with an edition 1.0 loan booked, asserts what is gone and that the guard
+on bookings is the original, applies them again and repeats on an empty
+database; and a test of the helper that starts the outside services reads
+each one's health and finds nothing listening once they are stopped. It
+judged the browser tests' relative balances acceptable, since the absolute
+figures are asserted where the clock and the state are fixed.
+
+**Archived.** `add-borrower-journey` is in
+`openspec/changes/archive/2026-11-29-add-borrower-journey/`. The archive
+added 68 requirements to the main specs across nine capabilities, five of
+them new; the agent wrote the purpose of each new spec, pointed the tests'
+references at the main specs, and validated all twelve. No existing
+requirement was rewritten: where edition 2.0 differs, an added requirement
+says which one it applies in place of.
+
+**What is simulated, for whoever reads this last.** Everything outside
+lending in edition 2.0: the borrower's app (a web page, with a list to
+choose a customer from where a sign-in would be), its loan microservice,
+the customer profile service and its balances, the fraud check, the
+e-signature service and its signatures. None calls a real provider, and
+no file stands behind a document.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
