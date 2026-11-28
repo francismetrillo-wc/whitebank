@@ -1,5 +1,10 @@
 import type { HistoryEntryView } from '../case-history/case-history.types';
 import type { DecisionView } from '../decisioning/decision.views';
+import type {
+  ApprovedTermsView,
+  RecommendationView,
+  ReviewView,
+} from '../review/review.types';
 
 /**
  * The statuses an application can have. Each change that adds a step
@@ -15,6 +20,10 @@ export const APPLICATION_STATUSES = [
   'AUTO_APPROVED',
   'REFERRED',
   'DECLINED',
+  // The review of a referral.
+  'RECOMMENDED',
+  'ESCALATED',
+  'APPROVED',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -24,7 +33,9 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
  *
  * REFERRED can move again because a referral made without a service is
  * decided again once the service is back, and that decision may be any of
- * the three outcomes.
+ * the three outcomes. A complete referral is recommended on by a loan
+ * officer; an approver then approves it, declines it, returns it to the
+ * officer (REFERRED again) or, above their authority, escalates it.
  */
 export const ALLOWED_MOVES: Record<
   ApplicationStatus,
@@ -32,8 +43,11 @@ export const ALLOWED_MOVES: Record<
 > = {
   DRAFT: ['SUBMITTED'],
   SUBMITTED: ['AUTO_APPROVED', 'REFERRED', 'DECLINED'],
-  REFERRED: ['AUTO_APPROVED', 'REFERRED', 'DECLINED'],
+  REFERRED: ['AUTO_APPROVED', 'REFERRED', 'DECLINED', 'RECOMMENDED'],
+  RECOMMENDED: ['APPROVED', 'DECLINED', 'REFERRED', 'ESCALATED'],
+  ESCALATED: ['APPROVED', 'DECLINED', 'REFERRED'],
   AUTO_APPROVED: [],
+  APPROVED: [],
   DECLINED: [],
 };
 
@@ -147,6 +161,17 @@ export interface ApplicationView {
    * that the console never has to work it out.
    */
   canRunDecision: boolean;
+  /**
+   * What the application was approved at, by the policy or by an approver.
+   * Null until it is approved.
+   */
+  approvedTerms: ApprovedTermsView | null;
+  /** The latest recommendation, with how it ended. Null when there is none. */
+  recommendation: RecommendationView | null;
+  /** More than one after an approver has returned the case. */
+  recommendationCount: number;
+  /** What the signed-in user may do about the review, now. */
+  review: ReviewView;
   /** Oldest first. */
   history: HistoryEntryView[];
 }

@@ -1,4 +1,5 @@
 import type { Decision } from "./decisions";
+import type { ApprovedTerms, Recommendation, Review } from "./review";
 import { formatCentavos, formatDateTime } from "./format";
 import { roleLabel, type StaffRole } from "./staff";
 
@@ -15,6 +16,9 @@ export const APPLICATION_STATUSES = [
   "AUTO_APPROVED",
   "REFERRED",
   "DECLINED",
+  "RECOMMENDED",
+  "ESCALATED",
+  "APPROVED",
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -91,6 +95,13 @@ export interface Application {
   decisionCount: number;
   /** Whether the API will run the decision now. The console never works this out. */
   canRunDecision: boolean;
+  /** What it was approved at, by the policy or by an approver. */
+  approvedTerms: ApprovedTerms | null;
+  /** The latest recommendation, with how it ended. */
+  recommendation: Recommendation | null;
+  recommendationCount: number;
+  /** What the signed-in user may do about the review, as the API states it. */
+  review: Review;
   history: HistoryEntry[];
 }
 
@@ -102,6 +113,9 @@ const STATUS_LABELS: Record<ApplicationStatus, string> = {
   AUTO_APPROVED: "Approved automatically",
   REFERRED: "Referred for review",
   DECLINED: "Declined",
+  RECOMMENDED: "Recommended, awaiting approval",
+  ESCALATED: "Escalated to a higher authority",
+  APPROVED: "Approved",
 };
 
 /** A status the console does not know yet is shown as it is, not hidden. */

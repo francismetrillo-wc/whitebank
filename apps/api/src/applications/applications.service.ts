@@ -6,6 +6,8 @@ import { diffFields } from '../case-history/field-changes';
 import { Clock } from '../common/clock';
 import { DecisionService } from '../decisioning/decision.service';
 import type { DecisionView } from '../decisioning/decision.views';
+import type { DeclineDto, RecommendDto, ReturnDto } from '../review/review.dto';
+import { ReviewService, toRecommendationView } from '../review/review.service';
 import { ApplicantEntity } from './applicant.entity';
 import {
   applySentValues,
@@ -65,6 +67,7 @@ export class ApplicationsService {
     private readonly dataSource: DataSource,
     private readonly history: CaseHistoryService,
     private readonly decisions: DecisionService,
+    private readonly review: ReviewService,
     private readonly clock: Clock,
   ) {}
 
@@ -121,7 +124,7 @@ export class ApplicationsService {
         occurredAt: now,
       });
 
-      return this.load(manager, id);
+      return this.load(manager, id, actor);
     });
   }
 
@@ -142,7 +145,7 @@ export class ApplicationsService {
       const after = applySentValues(before, dto);
       const changes = diffFields(EDITABLE_FIELDS, before, after);
       // A save that changes nothing writes nothing: no update, no entry.
-      if (changes.length === 0) return this.load(manager, id);
+      if (changes.length === 0) return this.load(manager, id, actor);
 
       const product = await manager.findOneByOrFail(ProductEntity, {
         id: application.productId,
@@ -163,7 +166,7 @@ export class ApplicationsService {
         occurredAt: now,
       });
 
-      return this.load(manager, id);
+      return this.load(manager, id, actor);
     });
   }
 
@@ -188,7 +191,7 @@ export class ApplicationsService {
       // it has not failed.
       if (!isWrongState(error)) throw error;
     }
-    return this.get(id);
+    return this.get(id, actor);
   }
 
   /**
@@ -201,7 +204,53 @@ export class ApplicationsService {
     actor: AuthenticatedUser,
   ): Promise<ApplicationView> {
     await this.decisions.decide(id, actor);
-    return this.get(id);
+    return this.get(id, actor);
+  }
+
+  // The review of a referral. Each act is the review service's; what comes
+  // back is the application as the actor may now see it.
+
+  async recommend(
+    id: string,
+    dto: RecommendDto,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.review.recommend(id, dto, actor);
+    return this.get(id, actor);
+  }
+
+  async approve(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.review.approve(id, actor);
+    return this.get(id, actor);
+  }
+
+  async decline(
+    id: string,
+    dto: DeclineDto,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.review.decline(id, dto, actor);
+    return this.get(id, actor);
+  }
+
+  async returnToOfficer(
+    id: string,
+    dto: ReturnDto,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.review.returnToOfficer(id, dto, actor);
+    return this.get(id, actor);
+  }
+
+  async escalate(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.review.escalate(id, actor);
+    return this.get(id, actor);
   }
 
   /** Every decision made for an application, oldest first. */
@@ -269,9 +318,9 @@ export class ApplicationsService {
    * see the same state, so a response never pairs a status from before a
    * change with records from after it.
    */
-  get(id: string): Promise<ApplicationView> {
+  get(id: string, viewer: AuthenticatedUser): Promise<ApplicationView> {
     return this.dataSource.transaction('REPEATABLE READ', (manager) =>
-      this.load(manager, id),
+      this.load(manager, id, viewer),
     );
   }
 
@@ -293,9 +342,18 @@ export class ApplicationsService {
     return application;
   }
 
+  /**
+   * The application as one user may see it, with what that user may do.
+   *
+   * A loan officer sees every application. An approver sees one only once
+   * it has a recommendation; before that it is answered as not found, the
+   * same as an id that does not exist, so the answer does not say whether
+   * there is such an application (ADR-002 R6).
+   */
   private async load(
     manager: EntityManager,
     id: string,
+    viewer: AuthenticatedUser,
   ): Promise<ApplicationView> {
     const application = await manager.findOne(ApplicationEntity, {
       where: { id },
@@ -307,12 +365,29 @@ export class ApplicationsService {
       },
     });
     if (!application) throw applicationNotFound();
-    return toApplicationView(
-      application,
-      await this.history.listFor(manager, id),
-      await this.decisions.listFor(manager, id),
-      await this.decisions.mayDecide(manager, application),
-    );
+
+    const recommendation = await this.review.latestFor(manager, id);
+    if (viewer.role === 'APPROVER' && !recommendation) {
+      throw applicationNotFound();
+    }
+
+    const decisions = await this.decisions.listFor(manager, id);
+    return toApplicationView(application, {
+      history: await this.history.listFor(manager, id),
+      decisions,
+      canRunDecision: await this.decisions.mayDecide(manager, application),
+      recommendation: recommendation
+        ? toRecommendationView(recommendation)
+        : null,
+      // Recommendations are numbered from 1 with no gaps.
+      recommendationCount: recommendation?.sequence ?? 0,
+      review: this.review.stateFor(
+        viewer,
+        application,
+        decisions.at(-1)?.complete === true,
+        recommendation,
+      ),
+    });
   }
 
   private async nextReference(manager: EntityManager): Promise<string> {

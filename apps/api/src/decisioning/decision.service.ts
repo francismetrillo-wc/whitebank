@@ -184,6 +184,9 @@ export class DecisionService {
       await transaction.update(ApplicationEntity, applicationId, {
         status,
         updatedAt: now,
+        // An application the policy approves is approved at the terms and
+        // the price the policy recommended. Booking reads them from here.
+        ...(result.outcome === 'APPROVE' ? approvedTermsOf(result) : {}),
       });
       await this.history.record(transaction, {
         applicationId,
@@ -327,6 +330,30 @@ export class DecisionService {
       clearTimeout(timer);
     }
   }
+}
+
+/**
+ * What an automatic approval is approved at. An approval always carries
+ * recommended terms and a price; the database refuses one that does not.
+ */
+function approvedTermsOf(
+  result: DecisionResult,
+): Pick<
+  ApplicationEntity,
+  | 'approvedAmountCentavos'
+  | 'approvedTenorMonths'
+  | 'approvedMonthlyRateBp'
+  | 'approvedGrade'
+> {
+  if (!result.recommendedTerms || !result.pricing) {
+    throw new Error('An approval carries recommended terms and a price.');
+  }
+  return {
+    approvedAmountCentavos: result.recommendedTerms.amountCentavos,
+    approvedTenorMonths: result.recommendedTerms.tenorMonths,
+    approvedMonthlyRateBp: result.pricing.monthlyRateBp,
+    approvedGrade: result.pricing.grade,
+  };
 }
 
 /** The "at ..." lines of an error's stack, without its message. */

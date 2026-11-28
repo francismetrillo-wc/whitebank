@@ -6,11 +6,12 @@ authority limit, and booking into a simulated core banking service.
 
 **Status: in progress.** Built so far: the foundation (API, staff console,
 database, tests, CI), staff sign-in with roles enforced by the API,
-application capture with a permanent case history, and the automated credit
-decision: a submitted application is approved, referred or declined at once,
-with reason codes and a record that can be replayed. Review of a referral and
-booking are the next slices. `openspec/` shows what is specified and what is
-built.
+application capture with a permanent case history, the automated credit
+decision (a submitted application is approved, referred or declined at once,
+with reason codes and a record that can be replayed), and the review of a
+referral: a loan officer recommends, and an approver decides within an
+authority limit. Booking is the next slice. `openspec/` shows what is
+specified and what is built.
 
 **Everything external is simulated.** The credit bureau, KYC and AML
 screening, core banking and disbursement are simulators inside this
@@ -159,6 +160,52 @@ In the console, the application page shows the latest decision in full, with
 not run at all, the page says so and offers **Run the decision again** (or
 **Run the decision**); each run adds a record and keeps the earlier ones.
 
+### Review of a referral
+
+A referred application needs two people.
+
+1. **The loan officer recommends**: approval at an amount and a tenor, or
+   decline. Terms other than the ones applied for are a counter-offer. The
+   amount stays within the product's limits and is never more than was
+   applied for.
+2. **An override needs a reason.** A recommendation that differs from the
+   system's (a decline, or another amount or tenor than the decision
+   recommended) needs a reason code and a written rationale. The API works
+   out whether it is an override; the request cannot say it is not.
+3. **An approver decides, within an authority limit.** The approver approves
+   at the recommended terms, declines with a reason and a note, or returns
+   the case to the officer with a note. Approving and declining are allowed
+   only when the amount is within the approver's limit: ₱250,000.00 for Ben
+   Castro, ₱1,000,000.00 for Rina Aquino. At the limit is within it; one
+   centavo above is refused, and nothing changes.
+4. **Above the limit, the case is escalated.** The approver escalates it,
+   and an approver whose limit covers the amount decides it.
+5. **Nobody decides their own recommendation.** Whoever made a
+   recommendation cannot approve, decline, return or escalate it. The API
+   compares user ids, not roles, and a database constraint refuses a
+   recommendation whose maker is also the one who decided it.
+
+An approver cannot change the terms: that would be an override nobody
+checks. An approved application carries the amount, the tenor, the grade and
+the monthly rate it was approved at; one approved automatically carries what
+its decision recommended. An approver sees an application only once it has
+been recommended; before that it is answered as not found.
+
+| Reason code | For an override, or a decline by a person |
+|---|---|
+| `RV-INCOME-VERIFIED` | Verified income supports different terms. |
+| `RV-REPAYMENT-HISTORY` | Repayment history with the bank supports it. |
+| `RV-AFFORDABILITY` | Repayment capacity is weaker than the figures show. |
+| `RV-UNVERIFIED` | Information given could not be verified. |
+| `RV-NEW-INFORMATION` | Information the automated decision did not have. |
+| `RV-OTHER` | Other, explained in the note. |
+
+To see it: submit Joel Reyes's application as `paolo.tan` (referred, with
+₱100,000.00 recommended), recommend ₱120,000.00 over 36 months with a reason,
+then sign in as `rina.aquino` and approve it under **Approvals**. For the
+limit: submit Rafael Gomez's (the system recommends ₱300,000.00), recommend
+those terms, and sign in as `ben.castro`: he can only escalate or return it.
+
 ### The simulated services and how to make one fail
 
 The credit bureau and the screening service are simulators: tables in this
@@ -189,12 +236,19 @@ integer centavos in every request and response (`...Centavos`).
 | `GET /api/applicants` | loan officer | The seeded applicants |
 | `POST /api/applications` | loan officer | Creates a draft; it may be partial |
 | `GET /api/applications` | loan officer | Applications, newest first (at most 200) |
-| `GET /api/applications/:id` | loan officer | One application with its case history |
+| `GET /api/applications/:id` | loan officer; approver, once it has been recommended | One application with its case history, and what the caller may do |
 | `PATCH /api/applications/:id` | loan officer | Changes a draft: a field not sent is left alone, `null` clears it |
 | `POST /api/applications/:id/submit` | loan officer | Submits a complete draft and decides it |
 | `POST /api/applications/:id/decision` | loan officer | Runs the decision again: for an application whose decision did not run, or was made without a service |
 | `GET /api/applications/:id/decisions` | loan officer | Every decision record of an application, oldest first |
 | `POST /api/decisions/:id/replay` | loan officer | Runs a record's policy version on its stored inputs and compares the results; stores nothing |
+| `POST /api/applications/:id/recommendation` | loan officer | Recommends approval at an amount and a tenor, or decline, on a referral |
+| `POST /api/applications/:id/approve` | approver | Approves at the recommended terms, within the caller's authority limit |
+| `POST /api/applications/:id/decline` | approver | Declines, with a reason code and a note, within the caller's authority limit |
+| `POST /api/applications/:id/return` | approver | Returns the case to the loan officer, with a note |
+| `POST /api/applications/:id/escalate` | approver | Passes up a case above the caller's authority limit |
+| `GET /api/approvals` | approver | The applications awaiting an approver, longest waiting first |
+| `GET /api/review/reason-codes` | loan officer, approver | The reason codes for an override or a decline |
 | `GET /api/simulation` | any signed-in user | How each simulated service will answer its next call |
 | `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU` or `SCREENING` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
 
@@ -207,10 +261,14 @@ stable `type`, and an `errors` list when it concerns particular fields.
 | 401 | `/problems/not-signed-in` | No session, or one that is unknown or expired |
 | 401 | `/problems/invalid-credentials` | Wrong username or password |
 | 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
-| 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name |
-| 409 | `/problems/wrong-state` | The application is no longer a draft, or its decision cannot be run as it stands (it is decided, or another request has just decided it) |
+| 403 | `/problems/above-authority` | The amount is above the approver's authority limit, with both amounts stated |
+| 403 | `/problems/maker-checker` | The caller made the recommendation and so cannot act on it |
+| 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name, or an application that is not this role's to see |
+| 409 | `/problems/wrong-state` | The application is not in a status that allows this: no longer a draft, already decided, not referred, not awaiting approval, or just changed by another request |
 | 422 | `/problems/outside-product-limits` | An amount or tenor outside the product's limits, with the limit stated |
 | 422 | `/problems/application-incomplete` | Submitting without every required item, each one listed |
+| 422 | `/problems/terms-not-allowed` | Recommended terms outside the product's limits, or an amount above the one applied for |
+| 422 | `/problems/override-reason-required` | A recommendation that differs from the system's, without a reason code and a rationale |
 | 422 | `/problems/unknown-applicant`, `/problems/unknown-product` | The applicant or product named does not exist |
 | 429 | `/problems/rate-limited` | Too many requests in a minute |
 

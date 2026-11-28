@@ -15,7 +15,7 @@ import { ApiProblem, type ProblemDetails } from "./problems";
  */
 
 /** A peso amount typed into a field, or nothing. Becomes integer centavos or null. */
-const pesoAmount = (example: string) =>
+export const pesoAmount = (example: string) =>
   z
     .string()
     .trim()
@@ -34,7 +34,7 @@ const pesoAmount = (example: string) =>
     });
 
 /** A whole number of months typed into a field, or nothing. */
-const wholeMonths = z
+export const wholeMonths = z
   .string()
   .trim()
   .transform((text, context): number | null => {

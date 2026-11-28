@@ -450,10 +450,13 @@ describe('Credit decisions (HTTP, real PostgreSQL)', () => {
         `UPDATE decision_records SET outcome = 'APPROVE'`,
       ],
       ['its removal', 'DELETE FROM decision_records'],
-      ['the removal of every record at once', 'TRUNCATE decision_records'],
+      [
+        'the removal of every record at once',
+        'TRUNCATE decision_records CASCADE',
+      ],
       [
         'the removal of every record with its application',
-        'TRUNCATE decision_records, case_history, applications',
+        'TRUNCATE decision_records, recommendations, case_history, applications',
       ],
     ])(
       'refuses %s, made directly on the stored data',

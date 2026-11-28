@@ -948,6 +948,121 @@ scenarios rest on it. Neither reviewer used a browser.
 
 ---
 
+## 2026-11-28 · Referral review: the proposal (change `add-referral-review`)
+
+**Task.** Specify the fourth slice before any code: a loan officer's
+recommendation with overrides and their reasons, approval within an
+authority limit, escalation, maker-checker, approved terms, and the pages
+for both roles.
+
+**Context given.** The approved build plan and its list of open questions
+about this slice, the brief's required capabilities, the three ADRs, the
+five main specs and the code of the first three slices.
+
+**What the AI produced.** A proposal with ten numbered assumptions, a design
+note, one new spec and changes to three existing ones (92 scenarios), and a
+task list naming each scenario.
+
+**Independent check.** The proposal verifier, a separate agent on Sonnet,
+read-only, was asked to redo every figure from the seeded data and the
+policy code, and to check that each scenario's starting point could be
+reached under the plan's own rules.
+
+1. **REJECT**, with five blocking findings, all real:
+   - Four scenarios broke the plan's own rule. They had the officer
+     recommend terms that differ from the system's without a reason, which
+     the plan itself refuses. Two of them were the "at the limit" and "one
+     centavo above" scenarios of the authority limit.
+   - The order of two checks (are the terms allowed, has the override its
+     reason) was not stated, and the scenarios silently relied on one order.
+   - An approver opening an application not yet recommended was answered
+     403, where ADR-002 R6 says a record not visible to a role is 404. The
+     AI had found and corrected this itself while the verifier was reading.
+   - The four acts of an approver had no scenario for an unknown id, a
+     malformed id, or an application in the wrong status.
+   - Whether an approver above the amount may return a case was stated two
+     ways.
+2. **APPROVE**, with three notes, all applied.
+
+**Decided by the AI in closing the gaps, for the engineer to accept or
+change.** Returning a case is not deciding it, so any approver but the
+maker may return it whatever its amount. A recommendation row also records
+who escalated it and who decided it, so that maker and checker sit in one
+row and a database constraint can refuse a row in which they are the same
+user (ADR-002 R3). The first refusal a caller meets is the most basic one:
+not found, then wrong state, then own recommendation, then the rule of the
+act. An approval or an escalation that carries any field is refused.
+
+**Whose decision.** The engineer's: that the build be finished without
+stopping to ask (see the entry of the same day). Awaiting the engineer: the
+ten assumptions in the proposal, above all that authority applies to
+declining as well as approving, and that an approver cannot change terms.
+
+---
+
+## 2026-11-28 · Referral review: the implementation (change `add-referral-review`)
+
+**Task.** Build the approved plan.
+
+**What the AI produced.** In the API: a `review` module whose rules are
+pure functions (allowed terms, override, counter-offer, the amount at
+stake, and what a given user may do), a service that applies them inside
+the transaction of each act, a `recommendations` table with thirteen
+constraints, approved terms on the application, seven routes and four new
+refusal types. The decision service now sets the approved terms when it
+approves. In the console: the recommendation page, an Approvals list, one
+confirmation page for the four acts of an approver, and the review on the
+application page.
+
+**How it was verified.**
+
+- 337 unit tests and 356 HTTP-level tests in the API, 451 unit tests in the
+  console, lint, type-check and both builds, with every task running at
+  once.
+- Guards removed one at a time, to see their tests fail, then restored: the
+  maker-checker check (the approval was then stopped by the database
+  constraint instead, a 500 where the test expects a 403), the authority
+  check (five tests failed), and the row lock (both "four at the same
+  moment" tests failed).
+- "Four at the same moment" is made certain: a helper holds the
+  application's row lock, sends the requests, and lets go only when the
+  database reports all of them waiting for it.
+- Each of the thirteen constraints of the new table, and the three on the
+  approved terms, has a test that inserts a row breaking it.
+- The console was walked by script against the containers, as four users:
+  69 of 69 checks. By scenario: each role's own work (3), the form's
+  starting values (4), an override without a reason (2), a counter-offer
+  (5), nothing to recommend on (3), approving (13), above authority (9),
+  declining (6), returning (7), a refusal explained (5), who sees what (4),
+  and the armed-failure notice on the new pages (6). The earlier walks
+  still pass, with two checks changed to the new answer for an approver
+  opening an application that was never recommended: 72 and 45 checks.
+
+**What was corrected along the way.**
+
+1. **Two database errors that named the wrong rule.** A row with an unknown
+   status, and one with an unknown ending, each broke two constraints, and
+   the database reported the other one. The tests now make the rule under
+   test the only one broken.
+2. **Tests that emptied tables.** The new table refers to the decision
+   records, so a test statement that emptied the records alone was now
+   refused by the reference and no longer reached the trigger it was
+   testing. Those statements now empty the tables together, or by cascade.
+3. **A shell command refused by a safety check.** One edit, sent as a
+   script, was stopped because the checker could not parse the test code
+   inside it. Nothing was deleted or attempted; the same edit was made with
+   the file tools.
+4. **A lint warning** that the React compiler would skip the new form,
+   because of how it read a field. The form now uses the hook made for that.
+
+**Not verified.** Nothing has been seen in a real browser with scripts
+running. In particular: hiding the terms when "Decline" is chosen, the
+messages beside the fields after a refusal, and the pending state of the
+buttons are covered by the simulated-browser tests only. Task 4.5 stays
+open for the engineer's QA.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

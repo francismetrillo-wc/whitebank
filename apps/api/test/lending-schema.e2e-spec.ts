@@ -52,7 +52,7 @@ describe('Lending tables (real PostgreSQL)', () => {
   it('exist once the API has started', async () => {
     const rows = await database.query<{ name: string | null }[]>(
       `SELECT to_regclass('public.' || name)::text AS name
-       FROM unnest(ARRAY['products', 'applicants', 'applications', 'case_history', 'decision_records', 'simulator_settings']) AS name`,
+       FROM unnest(ARRAY['products', 'applicants', 'applications', 'case_history', 'decision_records', 'simulator_settings', 'recommendations']) AS name`,
     );
 
     expect(rows.map((row) => row.name)).toEqual([
@@ -62,6 +62,7 @@ describe('Lending tables (real PostgreSQL)', () => {
       'case_history',
       'decision_records',
       'simulator_settings',
+      'recommendations',
     ]);
   });
 
@@ -118,7 +119,16 @@ describe('Lending tables (real PostgreSQL)', () => {
     it.each<[string, Record<string, unknown>, string]>([
       [
         'a status that is not known',
-        { status: 'APPROVED' },
+        // With approved terms, so that the status is the only thing wrong:
+        // a status the database does not know is not among those that
+        // carry none.
+        {
+          status: 'MAYBE',
+          approved_amount_centavos: 15_000_000,
+          approved_tenor_months: 24,
+          approved_monthly_rate_bp: 120,
+          approved_grade: 'A',
+        },
         'applications_status_is_known',
       ],
       [
@@ -210,8 +220,16 @@ describe('Lending tables (real PostgreSQL)', () => {
       await expect(insertApplication()).rejects.toThrow(/unique constraint/);
     });
 
-    it.each(['AUTO_APPROVED', 'REFERRED', 'DECLINED'])(
-      'accept the decided status %s, with everything a submission records',
+    /** What an approved application carries, by the policy or by a person. */
+    const approvedTerms = {
+      approved_amount_centavos: 15_000_000,
+      approved_tenor_months: 24,
+      approved_monthly_rate_bp: 120,
+      approved_grade: 'A',
+    };
+
+    it.each(['REFERRED', 'DECLINED', 'RECOMMENDED', 'ESCALATED'])(
+      'accept the status %s, with everything a submission records and no approved terms',
       async (status) => {
         await insertApplication({
           ...submitted,
@@ -225,6 +243,88 @@ describe('Lending tables (real PostgreSQL)', () => {
         expect(rows).toEqual([{ status }]);
       },
     );
+
+    it.each(['AUTO_APPROVED', 'APPROVED'])(
+      'accept the status %s, with its approved terms',
+      async (status) => {
+        await insertApplication({
+          ...submitted,
+          ...approvedTerms,
+          status,
+          submitted_by_user_id: ids.user,
+        });
+
+        const rows = await database.query<{ status: string }[]>(
+          'SELECT status FROM applications',
+        );
+        expect(rows).toEqual([{ status }]);
+      },
+    );
+
+    it.each<[string, Record<string, unknown>, string]>([
+      [
+        'an approved application with no approved terms',
+        { status: 'APPROVED' },
+        'applications_approved_terms_follow_status',
+      ],
+      [
+        'an automatically approved application with no approved terms',
+        { status: 'AUTO_APPROVED' },
+        'applications_approved_terms_follow_status',
+      ],
+      [
+        'approved terms on an application that is only referred',
+        { status: 'REFERRED', ...approvedTerms },
+        'applications_approved_terms_follow_status',
+      ],
+      [
+        'approved terms on a declined application',
+        { status: 'DECLINED', ...approvedTerms },
+        'applications_approved_terms_follow_status',
+      ],
+      [
+        'approved terms with the rate missing',
+        {
+          status: 'APPROVED',
+          ...approvedTerms,
+          approved_monthly_rate_bp: null,
+        },
+        'applications_approved_terms_are_whole',
+      ],
+      [
+        'approved terms with the grade missing',
+        { status: 'APPROVED', ...approvedTerms, approved_grade: null },
+        'applications_approved_terms_are_whole',
+      ],
+      [
+        'an approved amount of zero',
+        { status: 'APPROVED', ...approvedTerms, approved_amount_centavos: 0 },
+        'applications_approved_terms_are_valid',
+      ],
+      [
+        'an approved tenor of zero',
+        { status: 'APPROVED', ...approvedTerms, approved_tenor_months: 0 },
+        'applications_approved_terms_are_valid',
+      ],
+      [
+        'a negative approved rate',
+        { status: 'APPROVED', ...approvedTerms, approved_monthly_rate_bp: -1 },
+        'applications_approved_terms_are_valid',
+      ],
+      [
+        'an approved grade that has no rate',
+        { status: 'APPROVED', ...approvedTerms, approved_grade: 'D' },
+        'applications_approved_terms_are_valid',
+      ],
+    ])('refuse %s', async (_label, overrides, constraint) => {
+      await expect(
+        insertApplication({
+          ...submitted,
+          submitted_by_user_id: ids.user,
+          ...overrides,
+        }),
+      ).rejects.toThrow(constraint);
+    });
 
     it('refuse a decided application that was never submitted', async () => {
       await expect(insertApplication({ status: 'REFERRED' })).rejects.toThrow(
@@ -359,10 +459,10 @@ describe('Lending tables (real PostgreSQL)', () => {
     it.each([
       ['a change', `UPDATE decision_records SET score = 800, grade = 'A'`],
       ['a removal', 'DELETE FROM decision_records'],
-      ['being emptied', 'TRUNCATE decision_records'],
+      ['being emptied', 'TRUNCATE decision_records CASCADE'],
       [
         'being emptied together with its application',
-        'TRUNCATE decision_records, case_history, applications',
+        'TRUNCATE decision_records, recommendations, case_history, applications',
       ],
     ])('refuse %s once written', async (_label, statement) => {
       const applicationId = await referredApplication();
@@ -377,6 +477,268 @@ describe('Lending tables (real PostgreSQL)', () => {
           'SELECT sequence, score, grade FROM decision_records',
         ),
       ).toEqual([{ sequence: 1, score: 612, grade: 'C' }]);
+    });
+  });
+
+  describe('recommendations', () => {
+    /** A recommended application with a decision, and a second user, inserted directly. */
+    const recommendedApplication = async () => {
+      await insertApplication({
+        ...submitted,
+        status: 'RECOMMENDED',
+        submitted_by_user_id: ids.user,
+      });
+      const one = async (sql: string, parameters: unknown[] = []) =>
+        (await database.query<{ id: string }[]>(sql, parameters))[0].id;
+      const application = await one(
+        `SELECT id FROM applications WHERE reference = 'APP-900001'`,
+      );
+      const decision = await one(
+        `INSERT INTO decision_records (application_id, sequence, policy_version, outcome, score, grade, complete, simulated, inputs, result, decided_at)
+         VALUES ($1, 1, 'v1', 'REFER', 612, 'C', true, true, '{}', '{}', '2026-12-01T02:05:00Z')
+         RETURNING id`,
+        [application],
+      );
+      const approver = await one(
+        `SELECT id FROM users WHERE username = 'rina.aquino'`,
+      );
+      return { application, decision, approver };
+    };
+    type Setup = Awaited<ReturnType<typeof recommendedApplication>>;
+    /** Inserts a recommendation directly, bypassing the API and its rules. */
+    const insertRecommendation = (
+      setup: Setup,
+      overrides: Record<string, unknown> = {},
+    ) => {
+      const row: Record<string, unknown> = {
+        application_id: setup.application,
+        sequence: 1,
+        decision_record_id: setup.decision,
+        outcome: 'APPROVE',
+        amount_centavos: 10_000_000,
+        tenor_months: 36,
+        counter_offer: true,
+        is_override: false,
+        reason_code: null,
+        rationale: null,
+        recommended_by_user_id: ids.user,
+        recommended_at: '2026-12-01T02:10:00Z',
+        ...overrides,
+      };
+      const columns = Object.keys(row);
+      const places = columns.map((_, index) => '$' + String(index + 1));
+      return database.query(
+        'INSERT INTO recommendations (' +
+          columns.join(', ') +
+          ') VALUES (' +
+          places.join(', ') +
+          ')',
+        Object.values(row),
+      );
+    };
+    const decline = {
+      outcome: 'DECLINE',
+      amount_centavos: null,
+      tenor_months: null,
+      counter_offer: false,
+      is_override: true,
+      reason_code: 'RV-UNVERIFIED',
+      rationale: 'The employer could not be reached.',
+    };
+    const decidedAt = '2026-12-01T03:00:00Z';
+    const recommendationCount = async () =>
+      Number(
+        (
+          await database.query<{ count: string }[]>(
+            'SELECT count(*) AS count FROM recommendations',
+          )
+        )[0].count,
+      );
+
+    it('accept an approval, a decline, and how each ended', async () => {
+      const setup = await recommendedApplication();
+
+      await insertRecommendation(setup, {
+        resolution: 'RETURNED',
+        resolved_by_user_id: setup.approver,
+        resolved_at: decidedAt,
+        resolution_note: 'Please confirm the employment date.',
+      });
+      await insertRecommendation(setup, {
+        sequence: 2,
+        ...decline,
+        escalated_by_user_id: setup.approver,
+        escalated_at: decidedAt,
+        resolution: 'DECLINED',
+        resolved_by_user_id: setup.approver,
+        resolved_at: decidedAt,
+        resolution_reason_code: 'RV-AFFORDABILITY',
+        resolution_note: 'Obligations were understated.',
+      });
+      await insertRecommendation(setup, {
+        sequence: 3,
+        resolution: 'APPROVED',
+        resolved_by_user_id: setup.approver,
+        resolved_at: decidedAt,
+      });
+
+      expect(await recommendationCount()).toBe(3);
+    });
+
+    it.each<[string, Record<string, unknown>, string]>([
+      [
+        'a number of zero',
+        { sequence: 0 },
+        'recommendations_sequence_is_positive',
+      ],
+      [
+        'an outcome that is not known',
+        { outcome: 'MAYBE' },
+        'recommendations_outcome_is_known',
+      ],
+      [
+        'an approval with no amount',
+        { amount_centavos: null },
+        'recommendations_terms_follow_outcome',
+      ],
+      [
+        'an approval with no tenor',
+        { tenor_months: null },
+        'recommendations_terms_follow_outcome',
+      ],
+      [
+        'a decline that carries terms',
+        { ...decline, amount_centavos: 10_000_000, tenor_months: 36 },
+        'recommendations_terms_follow_outcome',
+      ],
+      [
+        'an amount of zero',
+        { amount_centavos: 0 },
+        'recommendations_terms_are_positive',
+      ],
+      [
+        'an override with no reason code',
+        { is_override: true, rationale: 'Payslips show a steady income.' },
+        'recommendations_override_has_reason',
+      ],
+      [
+        'an override with no rationale',
+        { is_override: true, reason_code: 'RV-INCOME-VERIFIED' },
+        'recommendations_override_has_reason',
+      ],
+      [
+        'a decline that is not marked as an override',
+        { ...decline, is_override: false },
+        'recommendations_decline_is_override',
+      ],
+      [
+        'an escalation with no time',
+        { escalated_by_user_id: 'approver' },
+        'recommendations_escalation_is_whole',
+      ],
+      [
+        'an ending that is not known',
+        {
+          resolution: 'IGNORED',
+          resolved_by_user_id: 'approver',
+          resolved_at: decidedAt,
+          // With a note, so that the unknown ending is the only thing wrong.
+          resolution_note: 'Nobody looked at this.',
+        },
+        'recommendations_resolution_is_known',
+      ],
+      [
+        'an ending with nobody who decided it',
+        { resolution: 'APPROVED', resolved_at: decidedAt },
+        'recommendations_resolution_is_whole',
+      ],
+      [
+        'somebody who decided it, with no ending',
+        { resolved_by_user_id: 'approver', resolved_at: decidedAt },
+        'recommendations_resolution_is_whole',
+      ],
+      [
+        'a return with no note',
+        {
+          resolution: 'RETURNED',
+          resolved_by_user_id: 'approver',
+          resolved_at: decidedAt,
+        },
+        'recommendations_decline_or_return_has_note',
+      ],
+      [
+        'a decline by an approver with no reason code',
+        {
+          resolution: 'DECLINED',
+          resolved_by_user_id: 'approver',
+          resolved_at: decidedAt,
+          resolution_note: 'Obligations were understated.',
+        },
+        'recommendations_decline_has_reason',
+      ],
+      [
+        'its maker as the one who decided it',
+        {
+          resolution: 'APPROVED',
+          resolved_by_user_id: 'maker',
+          resolved_at: decidedAt,
+        },
+        'recommendations_maker_does_not_decide',
+      ],
+      [
+        'its maker as the one who escalated it',
+        { escalated_by_user_id: 'maker', escalated_at: decidedAt },
+        'recommendations_maker_does_not_escalate',
+      ],
+    ])('refuse %s', async (_label, overrides, constraint) => {
+      const setup = await recommendedApplication();
+      // The table is built before the ids are known, so markers stand in.
+      const people: Record<string, string> = {
+        approver: setup.approver,
+        maker: ids.user,
+      };
+      const resolved = Object.fromEntries(
+        Object.entries(overrides).map(([column, value]) => [
+          column,
+          typeof value === 'string' && value in people ? people[value] : value,
+        ]),
+      );
+
+      await expect(insertRecommendation(setup, resolved)).rejects.toThrow(
+        constraint,
+      );
+
+      expect(await recommendationCount()).toBe(0);
+    });
+
+    it('refuse a second recommendation with the same number for one application', async () => {
+      const setup = await recommendedApplication();
+      await insertRecommendation(setup);
+
+      await expect(insertRecommendation(setup)).rejects.toThrow(
+        'recommendations_one_per_number',
+      );
+    });
+
+    it('refuse a recommendation for an application or a decision that does not exist', async () => {
+      const setup = await recommendedApplication();
+      const nothing = '00000000-0000-4000-8000-000000000000';
+
+      await expect(
+        insertRecommendation({ ...setup, application: nothing }),
+      ).rejects.toThrow(/foreign key constraint/);
+      await expect(
+        insertRecommendation({ ...setup, decision: nothing }),
+      ).rejects.toThrow(/foreign key constraint/);
+    });
+
+    it('carry the tenant identifier', async () => {
+      const setup = await recommendedApplication();
+      await insertRecommendation(setup);
+
+      expect(
+        await database.query('SELECT tenant_id FROM recommendations'),
+      ).toEqual([{ tenant_id: 'whitebank' }]);
     });
   });
 

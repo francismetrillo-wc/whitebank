@@ -18,8 +18,11 @@ export function DecisionPanel({
   replayHref,
 }: {
   decision: Decision;
-  /** Where "Replay this decision" leads. */
-  replayHref: string;
+  /**
+   * Where "Replay this decision" leads. Null for a role the API does not
+   * let replay: the link is then not offered at all.
+   */
+  replayHref: string | null;
 }) {
   const view = describeDecision(decision);
   const providers = answeringProviders(decision);
@@ -182,14 +185,16 @@ export function DecisionPanel({
         </div>
       </section>
 
-      <div>
-        <Button asChild variant="outline" size="sm">
-          {/* Not fetched ahead of a press: a replay is asked for, not guessed. */}
-          <Link href={replayHref} prefetch={false} data-testid="replay-link">
-            Replay this decision
-          </Link>
-        </Button>
-      </div>
+      {replayHref && (
+        <div>
+          <Button asChild variant="outline" size="sm">
+            {/* Not fetched ahead of a press: a replay is asked for, not guessed. */}
+            <Link href={replayHref} prefetch={false} data-testid="replay-link">
+              Replay this decision
+            </Link>
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

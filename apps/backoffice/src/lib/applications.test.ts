@@ -15,6 +15,9 @@ describe("statusLabel", () => {
     ["AUTO_APPROVED", "Approved automatically"],
     ["REFERRED", "Referred for review"],
     ["DECLINED", "Declined"],
+    ["RECOMMENDED", "Recommended, awaiting approval"],
+    ["ESCALATED", "Escalated to a higher authority"],
+    ["APPROVED", "Approved"],
   ])("shows %s as %s", (status, label) => {
     expect(statusLabel(status)).toBe(label);
   });
@@ -33,7 +36,15 @@ describe("applicationActions", () => {
     });
   });
 
-  it.each(["SUBMITTED", "AUTO_APPROVED", "REFERRED", "DECLINED"])(
+  it.each([
+    "SUBMITTED",
+    "AUTO_APPROVED",
+    "REFERRED",
+    "DECLINED",
+    "RECOMMENDED",
+    "ESCALATED",
+    "APPROVED",
+  ])(
     "offers a %s application neither",
     (status) => {
       expect(applicationActions(status)).toEqual({

@@ -10,6 +10,9 @@ const VARIANTS: Record<
   AUTO_APPROVED: "default",
   REFERRED: "secondary",
   DECLINED: "destructive",
+  RECOMMENDED: "secondary",
+  ESCALATED: "secondary",
+  APPROVED: "default",
 };
 
 /** An application's status, in words. */

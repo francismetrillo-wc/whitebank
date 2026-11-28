@@ -12,7 +12,7 @@ export interface NavigationLink {
  */
 const WORK: Record<StaffRole, NavigationLink[]> = {
   LOAN_OFFICER: [{ href: "/applications", label: "Applications" }],
-  APPROVER: [],
+  APPROVER: [{ href: "/approvals", label: "Approvals" }],
   LOAN_OPS: [],
   LOAN_OPS_SUPERVISOR: [],
 };
