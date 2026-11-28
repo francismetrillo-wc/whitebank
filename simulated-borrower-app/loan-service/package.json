@@ -1,0 +1,24 @@
+{
+  "name": "@whitebank/sim-loan-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The loan microservice: the simulated borrower's app's own backend. It holds the app's credential for lending and no lending rule. Runs on its own, outside lending.",
+  "main": "./src/service.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@whitebank/sim-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@whitebank/sim-customer-profile": "workspace:*",
+    "@whitebank/sim-e-signature": "workspace:*",
+    "eslint": "^9.18.0",
+    "globals": "^17.0.0",
+    "vitest": "^5"
+  }
+}

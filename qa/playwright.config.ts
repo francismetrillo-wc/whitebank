@@ -9,6 +9,10 @@ import { defineConfig, devices } from "@playwright/test";
  * To point the tests at another copy of the system, set the variables below.
  */
 const consoleUrl = process.env.QA_CONSOLE_URL ?? "http://localhost:3000";
+// The second system, edition 2.0, with the borrower's journey (ADR-005).
+const consoleV2Url = process.env.QA_CONSOLE_V2_URL ?? "http://localhost:4000";
+/** The tests of edition 2.0: the borrower's app, and the console beside it. */
+const EDITION_TWO = /.*\.v2\.spec\.ts/;
 const resultsDir = path.join(__dirname, "results");
 
 export default defineConfig({
@@ -45,13 +49,29 @@ export default defineConfig({
   },
 
   projects: [
-    // Every test, in a desktop browser.
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
+    // Every test of edition 1.0, in a desktop browser.
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: EDITION_TWO,
+    },
     // The console tests again at phone size: the brief asks for a responsive application.
     {
       name: "phone",
       use: { ...devices["Pixel 7"] },
       testMatch: /.*\.ui\.spec\.ts/,
+    },
+    // Edition 2.0: the borrower's app and the staff console of the second
+    // system, in a desktop browser and again at phone size.
+    {
+      name: "v2-desktop",
+      use: { ...devices["Desktop Chrome"], baseURL: consoleV2Url },
+      testMatch: EDITION_TWO,
+    },
+    {
+      name: "v2-phone",
+      use: { ...devices["Pixel 7"], baseURL: consoleV2Url },
+      testMatch: EDITION_TWO,
     },
   ],
 });

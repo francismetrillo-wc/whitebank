@@ -191,6 +191,24 @@ export function createService({ name, provider, routes, allowOrigin, holdMs }) {
     server,
     name,
     /**
+     * The failure control, for a service that offers it through a route of
+     * its own as well as through /control.
+     */
+    control: {
+      get: () => nextCall,
+      /** @param {unknown} wanted */
+      set: (wanted) => {
+        if (!CALL_BEHAVIOURS.includes(/** @type {never} */ (wanted))) {
+          throw new HttpError(
+            400,
+            "nextCall must be one of OK, OUTAGE and TIMEOUT.",
+          );
+        }
+        nextCall = /** @type {(typeof CALL_BEHAVIOURS)[number]} */ (wanted);
+        return nextCall;
+      },
+    },
+    /**
      * Starts listening, and answers with the port it got.
      * @param {number} [port]
      * @param {string} [host]

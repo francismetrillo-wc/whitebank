@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WhiteBank app (simulated)</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="phone">
+      <p class="simulation-banner" data-testid="simulation-banner">
+        Simulation. This page stands in for the WhiteBank app as a borrower
+        sees it. It is not a real banking app, and nothing here is real money.
+      </p>
+      <header class="app-header">
+        <a class="brand" href="#/" data-testid="brand">WhiteBank</a>
+        <a
+          class="bell"
+          href="#/notifications"
+          data-testid="bell"
+          aria-label="Notifications"
+        >
+          <span aria-hidden="true">Notifications</span>
+          <span class="count" data-testid="unseen-count" hidden>0</span>
+        </a>
+      </header>
+      <div class="signed-in">
+        <label for="signed-in-as">Signed in as</label>
+        <select id="signed-in-as" data-testid="signed-in-as"></select>
+      </div>
+      <p class="armed-notice" data-testid="armed-notice" role="status" hidden>
+        A failure is set for the next call to a simulated service. This page
+        has stopped refreshing by itself until it is used.
+        <a href="#/simulation">Simulation</a>
+      </p>
+      <main id="screen" data-testid="screen" tabindex="-1">
+        <p class="loading">Loading…</p>
+      </main>
+      <nav class="app-nav" aria-label="Screens">
+        <a href="#/" data-testid="nav-home">Home</a>
+        <a href="#/notifications" data-testid="nav-notifications">Notifications</a>
+        <a href="#/simulation" data-testid="nav-simulation">Simulation</a>
+      </nav>
+    </div>
+    <div class="toasts" data-testid="toasts" aria-live="polite"></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

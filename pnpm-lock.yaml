@@ -236,6 +236,46 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
+  simulated-borrower-app/app:
+    devDependencies:
+      '@eslint/js':
+        specifier: ^9.18.0
+        version: 9.39.5
+      eslint:
+        specifier: ^9.18.0
+        version: 9.39.5(jiti@2.7.0)
+      globals:
+        specifier: ^17.0.0
+        version: 17.14.0
+      vitest:
+        specifier: ^5
+        version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
+  simulated-borrower-app/loan-service:
+    dependencies:
+      '@whitebank/sim-kit':
+        specifier: workspace:*
+        version: link:../../simulated-services/kit
+    devDependencies:
+      '@eslint/js':
+        specifier: ^9.18.0
+        version: 9.39.5
+      '@whitebank/sim-customer-profile':
+        specifier: workspace:*
+        version: link:../../simulated-services/customer-profile
+      '@whitebank/sim-e-signature':
+        specifier: workspace:*
+        version: link:../../simulated-services/e-signature
+      eslint:
+        specifier: ^9.18.0
+        version: 9.39.5(jiti@2.7.0)
+      globals:
+        specifier: ^17.0.0
+        version: 17.14.0
+      vitest:
+        specifier: ^5
+        version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
+
   simulated-services/customer-profile:
     dependencies:
       '@whitebank/sim-kit':

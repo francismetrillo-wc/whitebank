@@ -1,0 +1,250 @@
+// @ts-check
+/**
+ * The page's own logic, apart from the screen: how an amount is written,
+ * what a status is called, what a notification says, when a safe-retry key
+ * is made. No DOM here, so every line of it is tested.
+ *
+ * None of it is a lending rule. The page offers choices and words; whether
+ * an application is allowed is lending's to say (ADR-005 R9).
+ */
+
+/**
+ * The amounts and tenors the Apply screen offers. They are a menu, not a
+ * rule: the largest amount is above what the product allows, on purpose,
+ * so that lending can be seen refusing it.
+ */
+export const AMOUNTS_CENTAVOS = [
+  5_000_000, 15_000_000, 20_000_000, 40_000_000, 60_000_000,
+];
+export const TENORS_MONTHS = [12, 24, 36];
+
+/** The three consents, in the order the screen asks for them. */
+export const CONSENTS = /** @type {const} */ ([
+  ["consentCreditBureau", "I agree to a credit bureau check."],
+  ["consentDataProcessing", "I agree to the processing of my personal data."],
+  ["consentTerms", "I agree to the terms and conditions."],
+]);
+
+/**
+ * What the Apply screen sends: the amount and tenor chosen, and each
+ * consent as it stands on the screen, ticked or not. A box left unticked
+ * is "no", said plainly, so that lending can say which consent it needs.
+ * @param {Record<string, unknown>} chosen
+ */
+export function applicationOf(chosen) {
+  return {
+    requestedAmountCentavos: chosen.requestedAmountCentavos,
+    requestedTenorMonths: chosen.requestedTenorMonths,
+    ...Object.fromEntries(
+      CONSENTS.map(([name]) => [name, chosen[name] === true]),
+    ),
+  };
+}
+
+/**
+ * An amount in pesos, from whole centavos, with integer arithmetic only: no
+ * amount is ever divided as a fraction (ADR-001 R6).
+ * @param {number} centavos
+ * @returns {string} for example ₱150,000.00
+ */
+export function formatPesos(centavos) {
+  if (!Number.isSafeInteger(centavos)) return "₱-";
+  const sign = centavos < 0 ? "-" : "";
+  const whole = BigInt(centavos < 0 ? -centavos : centavos);
+  const pesos = (whole / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const cents = (whole % 100n).toString().padStart(2, "0");
+  return `${sign}₱${pesos}.${cents}`;
+}
+
+/** As formatPesos, without the centavos when there are none: ₱150,000. */
+export function formatWholePesos(/** @type {number} */ centavos) {
+  const text = formatPesos(centavos);
+  return text.endsWith(".00") ? text.slice(0, -3) : text;
+}
+
+/**
+ * The last four characters of an account's reference, as it is shown.
+ * @param {string} accountReference
+ */
+export const lastFour = (accountReference) => accountReference.slice(-4);
+
+/** A customer's first name, for the greeting. */
+export const firstName = (/** @type {string} */ fullName) =>
+  fullName.trim().split(/\s+/)[0] ?? fullName;
+
+const STATUS_WORDS = {
+  RECEIVED: "Received",
+  OFFER_READY: "Offer ready",
+  SIGNED: "Signed",
+  RELEASED: "Released",
+  NOT_APPROVED: "Not approved",
+};
+const STATUS_SENTENCES = {
+  RECEIVED: "We have your application and are looking at it.",
+  OFFER_READY: "Your offer is ready for you to accept and sign.",
+  SIGNED: "You have signed. The bank is preparing your loan.",
+  RELEASED: "Your loan has been released to your account.",
+  NOT_APPROVED: "We are not able to offer you this loan.",
+};
+
+/**
+ * Where an application stands, in the page's words. A status the page does
+ * not know yet is shown as it is, not hidden.
+ * @param {string} borrowerStatus
+ */
+export const statusWords = (borrowerStatus) =>
+  STATUS_WORDS[/** @type {keyof typeof STATUS_WORDS} */ (borrowerStatus)] ??
+  borrowerStatus;
+
+/** @param {string} borrowerStatus */
+export const statusSentence = (borrowerStatus) =>
+  STATUS_SENTENCES[
+    /** @type {keyof typeof STATUS_SENTENCES} */ (borrowerStatus)
+  ] ?? "";
+
+/**
+ * What a notification says.
+ * @param {{ kind: string, reference: string, amountCentavos: number }} notification
+ * @returns {{ title: string, text: string }}
+ */
+export function notificationWords(notification) {
+  switch (notification.kind) {
+    case "RECEIVED":
+      return {
+        title: "Application received",
+        text: `${notification.reference}, for ${formatPesos(notification.amountCentavos)}.`,
+      };
+    default:
+      return { title: notification.kind, text: notification.reference };
+  }
+}
+
+/**
+ * The notifications a person has not seen yet.
+ * @template {{ id: string }} T
+ * @param {T[]} notifications
+ * @param {Iterable<string>} seenIds
+ * @returns {T[]}
+ */
+export function unseen(notifications, seenIds) {
+  const seen = new Set(seenIds);
+  return notifications.filter((notification) => !seen.has(notification.id));
+}
+
+/**
+ * The notifications that arrived since the last look: in `now` and not in
+ * `before`. The first look of all announces nothing.
+ * @template {{ id: string }} T
+ * @param {T[] | null} before
+ * @param {T[]} now
+ * @returns {T[]}
+ */
+export function arrived(before, now) {
+  if (before === null) return [];
+  const known = new Set(before.map((notification) => notification.id));
+  return now.filter((notification) => !known.has(notification.id));
+}
+
+/**
+ * A safe-retry key: one for each visit to the Apply screen, sent with every
+ * attempt from that visit, so that applying again after no answer can
+ * never make a second application.
+ * @param {() => string} [make]
+ */
+export const newKey = (make = () => crypto.randomUUID()) => `app-${make()}`;
+
+/**
+ * What the page says when a request fails. An outage and a timeout name
+ * the service and say that trying again is safe; a refusal by lending is
+ * shown in lending's own words.
+ * @param {{ status: number, body?: any } | null} failure  null: no answer at all
+ * @returns {{ title: string, lines: string[] }}
+ */
+export function failureWords(failure) {
+  if (failure === null) {
+    return {
+      title: "The loan service did not answer",
+      lines: [
+        "We do not know whether your request went through.",
+        "It is safe to try again: nothing will be done twice.",
+      ],
+    };
+  }
+  const service = capitalised(failure.body?.service ?? "service");
+  if (failure.status === 503) {
+    return {
+      title: `${service} is unavailable (503)`,
+      lines: ["Nothing was done.", "You can try again."],
+    };
+  }
+  if (failure.status === 504) {
+    return {
+      title: `${service} did not answer (504)`,
+      lines: [
+        "We do not know whether your request went through.",
+        "It is safe to try again: nothing will be done twice.",
+      ],
+    };
+  }
+  if (failure.status >= 500) {
+    return {
+      title: `${service} failed (${failure.status})`,
+      lines: ["You can try again."],
+    };
+  }
+  /** @type {string[]} */
+  const details = (failure.body?.errors ?? []).flatMap(
+    (/** @type {{ messages?: string[] }} */ error) => error.messages ?? [],
+  );
+  return {
+    title: failure.body?.error ?? "The request was refused.",
+    lines: details,
+  };
+}
+
+/** @param {string} text */
+const capitalised = (text) => `The ${text}`.replace(/^The the /i, "The ");
+
+/**
+ * Whether a failure is set at any of the services the page can set one at.
+ * While one is, the page does not refresh by itself, so that the refresh
+ * does not use the failure up.
+ * @param {{ nextCall: string }[]} services
+ */
+export const anyFailureSet = (services) =>
+  services.some((service) => service.nextCall !== "OK");
+
+const NEXT_CALL_WORDS = {
+  OK: "Answers normally",
+  OUTAGE: "Next call: outage (503)",
+  TIMEOUT: "Next call: timeout (no answer, 504)",
+};
+/** @param {string} nextCall */
+export const nextCallWords = (nextCall) =>
+  NEXT_CALL_WORDS[/** @type {keyof typeof NEXT_CALL_WORDS} */ (nextCall)] ??
+  nextCall;
+
+/**
+ * A date and time as the page shows it, on the clock of the Philippines:
+ * "1 Dec 2026, 10:00 AM". The parts are put together here, so that every
+ * browser writes it the same way.
+ * @param {string} iso
+ */
+export function formatWhen(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Manila",
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  return `${parts.day} ${parts.month} ${parts.year}, ${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+}

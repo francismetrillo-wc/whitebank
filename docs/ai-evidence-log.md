@@ -1862,6 +1862,116 @@ use one browser engine. The narrowest width tried is a phone's 412 pixels.
 
 ---
 
+## 2026-11-28 to 29 · Edition 2.0: the plan, and its first part (change `add-borrower-journey`, pull request A)
+
+**What the engineer asked for.** Looking at the PRD's first flow beside
+the finished build, the engineer counted what it showed: of F1's twenty
+steps, ten, two in part, eight not at all, and every missing one a step
+where another system acts. The engineer decided to show the whole flow by
+simulating those systems as processes of their own, to keep the finished
+build running beside the result, and planned it with the agent one step at
+a time before any code. The decisions are the engineer's: a second system
+at its own addresses ("Fully separate 2.0 copy"), one command for
+everything, a backup branch of 1.0 first; a borrower's app in plain HTML,
+CSS and JavaScript with Maria Santos already signed in; "a loan
+microservice" between it and lending; a customer profile microservice that
+the income check also uses; a failure simulation on every simulated
+service; a fraud check with no screen; one more screen for accepting and
+signing, with no real document; a checklist worked out by the system; and
+a dashboard that shows the savings account.
+
+**What the agent advised against, and what was decided.** The engineer
+first proposed 404 for an outage; the agent advised 503, with the reason,
+and the engineer left the choice to it. The agent had proposed a separate
+income service; the engineer corrected it: the profile service holds the
+income. The agent had proposed leaving the balance out of the app; once
+the engineer asked for a dashboard with the account, the agent reversed
+its own advice, because a balance that does not move after a release looks
+broken, and took on the exactly-once credit that this needs.
+
+**The plan was rejected twice by an independent verifier.** An agent on
+Sonnet, which did not write the plan, read it against the binding
+decisions, the agent guide and every existing spec. First verdict: REJECT,
+with 24 findings, 7 of them blocking. The most serious was true and
+general: the plan added requirements for edition 2.0 and said existing
+ones described edition 1.0, but several existing requirements were
+plainly contradicted in 2.0 without the plan saying so. What changed:
+
+- A status the plan had added between approval and acceptance was removed.
+  An approved application now keeps its approved status while its offer
+  awaits the borrower. That alone made six existing requirements true in
+  both editions, and is less to build.
+- Each remaining difference names the requirement it applies in place of:
+  sessions on the app's routes, who may create an application, the order
+  of a booking's refusals, the order of reason codes, three summaries.
+- A quote from the core carries no key and no date; ADR-004 said every
+  call to core banking does. ADR-005 now says how those rules read.
+- What the app is told labels each simulated part as simulated.
+- Two scenarios that could not be tested as written were rewritten.
+
+Second verdict: REJECT, one blocker left (existing scenarios that submit
+an approved application for booking). Third verdict: APPROVE, with one
+note, closed. The plan is 68 requirements and 254 scenarios.
+
+**A rule the agent wrote too strongly, and corrected.** ADR-005 first said
+every earlier test "passes unedited". The first run showed why that is the
+right aim and the wrong wording: one existing test compares an applicant's
+whole answer, and failed because the core customer reference had been
+added to it in both editions. The code was changed, not the test: new
+fields are returned in edition 2.0 only. But two existing tests read the
+README's route table, and the table has to hold the new routes. The rule
+now says what was meant: a test of edition 1.0 is edited only to take in
+something new, never to expect something else of edition 1.0. The same
+aim changed two designs: the core's quote is a port of its own, so that
+stand-ins written against the core banking port still compile; and the
+moves of edition 2.0 are a second table, so that the existing test "an
+approval goes only to booking" still says what edition 1.0 does.
+
+**Produced in pull request A.** ADR-005 and the amended lines in ADR-002
+and ADR-004. The edition switch, read by one class. The channel identity,
+a service credential compared in constant time, not staff and with no
+password. An application from the app, received by the rules of a staff
+member's, under a safe-retry key. The channel on every application. What
+the app is told, with nothing of the decision. One migration, additive.
+Six plain-JavaScript packages with no runtime dependency outside the
+workspace: a kit, a customer profile service, a fraud check, an
+e-signature service, the loan microservice, and the borrower's page.
+Eight more services in Docker Compose. The console's channel column and
+edition mark.
+
+**Verified.**
+
+- API unit tests: 654 (was 618). API over HTTP: 978 (was 709): the channel
+  (53), and the access matrix, which now calls every route as every caller
+  in both editions, with the app as a seventh caller in 2.0 (379, was 163).
+- Console: 565 (was 556).
+- Outside packages: 141 (kit 19, customer profile 22, fraud check 11,
+  e-signature 14, loan microservice 25, the page 50).
+- Browser, edition 2.0: 15 tests at desktop and at phone size, against the
+  containers. The 75 of edition 1.0 are unchanged.
+- Three rules were broken on purpose, each caught by one test and put
+  back: a taken safe-retry key not handled (the four-at-once test fails);
+  the edition guard letting everything through (the edition 1.0 test
+  fails); the credential compared by its beginning only (the test of a
+  credential that differs in its last character fails).
+
+**Found by running it in a browser, not before.** The first browser run
+hung for ten minutes: the test pressed an amount's label, and the real
+radio button lies unseen over it. That was the test's fault and was
+corrected there. The second run found a fault in the page: a consent box
+left unticked was sent as missing, not as "no", so lending answered that a
+field was missing instead of saying which consent it needs. The page now
+sends each consent as it stands.
+
+**Limits of this evidence.** The borrower's sign-in is simulated and the
+simulated services trust each other; both are stated in ADR-005 and the
+README. The decision in edition 2.0 is still policy v1 at this commit:
+the fraud and income checks are the next pull request. The file store of
+a simulated service is safe for one process. The browser tests leave
+their applications in the database of the second system.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

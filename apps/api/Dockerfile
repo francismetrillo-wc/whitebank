@@ -16,6 +16,14 @@ COPY apps/api/package.json apps/api/
 COPY apps/backoffice/package.json apps/backoffice/
 COPY packages/contracts/package.json packages/contracts/
 COPY qa/package.json qa/
+# Every package of the workspace has to be there for the lockfile to match,
+# though none of these is installed into this image.
+COPY simulated-services/kit/package.json simulated-services/kit/
+COPY simulated-services/customer-profile/package.json simulated-services/customer-profile/
+COPY simulated-services/fraud-check/package.json simulated-services/fraud-check/
+COPY simulated-services/e-signature/package.json simulated-services/e-signature/
+COPY simulated-borrower-app/app/package.json simulated-borrower-app/app/
+COPY simulated-borrower-app/loan-service/package.json simulated-borrower-app/loan-service/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --filter "@whitebank/api..."
 

@@ -1,0 +1,524 @@
+// @ts-check
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { createService, HttpError } from "@whitebank/sim-kit";
+import { started } from "@whitebank/sim-kit/testing";
+import { createCustomerProfile } from "@whitebank/sim-customer-profile";
+import { createESignature } from "@whitebank/sim-e-signature";
+import { afterEach, describe, expect, it } from "vitest";
+import { notificationsOf } from "../src/notifications.js";
+import { createLoanService } from "../src/service.js";
+
+/**
+ * The loan microservice, through its HTTP interface, with the real
+ * customer profile and e-signature services behind it and a stand-in for
+ * lending that records what it is sent and answers as a test says.
+ *
+ * Spec: openspec/changes/add-borrower-journey/specs/simulated-borrower-app.
+ */
+const KEY = "test-channel-key-0123456789-abcdefgh";
+const APP_ORIGIN = "http://localhost:4002";
+
+/** @type {(() => Promise<void>)[]} */
+const stops = [];
+afterEach(async () => {
+  for (const stop of stops.splice(0).reverse()) await stop();
+});
+
+const APPLICATION = {
+  id: "6f1c2e0a-0000-4000-8000-000000000001",
+  reference: "APP-000001",
+  channel: "WHITEBANK_APP",
+  borrowerStatus: "RECEIVED",
+  requestedAmountCentavos: 15_000_000,
+  requestedTenorMonths: 24,
+  submittedAt: "2026-12-01T02:00:00.000Z",
+};
+
+/** A stand-in for lending's channel routes. */
+function lendingStandIn() {
+  /** @type {{ path: string, body: any, headers: import("node:http").IncomingHttpHeaders }[]} */
+  const received = [];
+  /** @type {{ status: number, body: unknown } | null} */
+  let next = null;
+  const service = createService({
+    name: "lending stand-in",
+    provider: "stand-in",
+    holdMs: 5000,
+    routes: [
+      {
+        method: "POST",
+        path: "/api/channel/applications",
+        handle: ({ body, headers }) => {
+          received.push({ path: "applications", body, headers });
+          if (next) {
+            const answer = next;
+            next = null;
+            return answer;
+          }
+          return { status: 201, body: APPLICATION };
+        },
+      },
+      {
+        method: "GET",
+        path: "/api/channel/customers/:customer/applications",
+        handle: ({ params, headers }) => {
+          received.push({ path: `list ${params.customer}`, body: null, headers });
+          if (params.customer === "CUS-0002") return { body: [] };
+          return { body: [APPLICATION] };
+        },
+      },
+    ],
+  });
+  return {
+    service,
+    received,
+    /** @param {number} status @param {unknown} body */
+    answerNext: (status, body) => {
+      next = { status, body };
+    },
+  };
+}
+
+/** @param {Partial<Parameters<typeof createLoanService>[0]>} [options] */
+async function running(options = {}) {
+  const lending = lendingStandIn();
+  const lendingApi = await started(lending.service);
+  const profile = await started(createCustomerProfile({ holdMs: 5000 }));
+  const eSignature = await started(createESignature({ holdMs: 5000 }));
+  const api = await started(
+    createLoanService({
+      lendingUrl: lendingApi.base,
+      customerProfileUrl: profile.base,
+      eSignatureUrl: eSignature.base,
+      channelKey: KEY,
+      appOrigin: APP_ORIGIN,
+      upstreamWaitMs: 700,
+      lendingWaitMs: 1000,
+      holdMs: 5000,
+      ...options,
+    }),
+  );
+  stops.push(lendingApi.stop, profile.stop, eSignature.stop, api.stop);
+  return { api, lending, lendingApi, profile, eSignature };
+}
+
+const chosen = (/** @type {Record<string, unknown>} */ overrides = {}) => ({
+  requestedAmountCentavos: 15_000_000,
+  requestedTenorMonths: 24,
+  consentCreditBureau: true,
+  consentDataProcessing: true,
+  consentTerms: true,
+  ...overrides,
+});
+/**
+ * @param {Awaited<ReturnType<typeof started>>} api
+ * @param {unknown} body
+ * @param {string} [key]
+ * @param {string} [customer]
+ */
+const apply = (api, body, key = "key-1", customer = "CUS-0001") =>
+  api.call("POST", `/customers/${customer}/applications`, body, {
+    headers: { "Idempotency-Key": key },
+  });
+
+describe("the loan microservice", () => {
+  it("lists the customers the page may act as, from the profile service", async () => {
+    const { api } = await running();
+    const { body } = await api.get("/customers");
+
+    expect(body.customers).toHaveLength(5);
+    expect(body.customers[0]).toEqual({
+      customerReference: "CUS-0001",
+      fullName: "Maria Santos",
+    });
+  });
+
+  it("gives the dashboard: the account from the profile service, the applications from lending, and what to tell the customer", async () => {
+    const { api } = await running();
+    const { status, body } = await api.get("/customers/CUS-0001/dashboard");
+
+    expect(status).toBe(200);
+    expect(body.customer).toEqual({
+      customerReference: "CUS-0001",
+      fullName: "Maria Santos",
+    });
+    expect(body.account).toMatchObject({
+      accountReference: "SAV-10004821",
+      balanceCentavos: 4_235_075,
+      transactions: [],
+    });
+    expect(body.applications).toEqual([APPLICATION]);
+    expect(body.notifications).toEqual([
+      {
+        id: `${APPLICATION.id}:received`,
+        kind: "RECEIVED",
+        applicationId: APPLICATION.id,
+        reference: "APP-000001",
+        amountCentavos: 15_000_000,
+        at: "2026-12-01T02:00:00.000Z",
+      },
+    ]);
+  });
+
+  it("answers the dashboard of a customer the profile service does not know with 404", async () => {
+    const { api, lending } = await running();
+
+    expect((await api.get("/customers/CUS-9999/dashboard")).status).toBe(404);
+    expect(lending.received).toEqual([]);
+  });
+
+  it("sends an application to lending for the customer, as the channel identity, with the page's key", async () => {
+    const { api, lending } = await running();
+    const answer = await apply(api, chosen(), "key-maria-1");
+
+    expect(answer.status).toBe(201);
+    // The stand-in is built with the kit, which labels what it answers.
+    expect(answer.body.application).toMatchObject(APPLICATION);
+    expect(lending.received).toHaveLength(1);
+    expect(lending.received[0].headers.authorization).toBe(`Bearer ${KEY}`);
+    expect(lending.received[0].headers["idempotency-key"]).toBe("key-maria-1");
+    expect(lending.received[0].body).toEqual({
+      customerReference: "CUS-0001",
+      requestedAmountCentavos: 15_000_000,
+      requestedTenorMonths: 24,
+      declaredMonthlyIncomeCentavos: 7_800_000,
+      monthlyObligationsCentavos: 1_200_000,
+      consentCreditBureau: true,
+      consentDataProcessing: true,
+      consentTerms: true,
+    });
+  });
+
+  it("takes the income and obligations from the profile service, never from the page", async () => {
+    const { api, lending } = await running();
+    await apply(
+      api,
+      chosen({
+        declaredMonthlyIncomeCentavos: 99_900_000,
+        monthlyObligationsCentavos: 0,
+        customerReference: "CUS-0005",
+      }),
+    );
+
+    expect(lending.received[0].body).toMatchObject({
+      customerReference: "CUS-0001",
+      declaredMonthlyIncomeCentavos: 7_800_000,
+      monthlyObligationsCentavos: 1_200_000,
+    });
+  });
+
+  it("relays a repeat as lending answers it: 200", async () => {
+    const { api, lending } = await running();
+    lending.answerNext(200, APPLICATION);
+
+    expect((await apply(api, chosen())).status).toBe(200);
+  });
+});
+
+describe("the loan microservice decides nothing", () => {
+  it("sends an amount lending refuses, and relays the refusal with its status and its sentence", async () => {
+    const { api, lending } = await running();
+    lending.answerNext(422, {
+      type: "/problems/outside-product-limits",
+      title: "Outside the product limits",
+      status: 422,
+      detail: "The amount or the tenor is outside what this product allows.",
+      errors: [
+        {
+          field: "requestedAmountCentavos",
+          messages: ["The amount must be at most ₱500,000.00."],
+        },
+      ],
+    });
+
+    const answer = await apply(
+      api,
+      chosen({ requestedAmountCentavos: 60_000_000 }),
+    );
+
+    expect(lending.received[0].body.requestedAmountCentavos).toBe(60_000_000);
+    expect(answer.status).toBe(422);
+    expect(answer.body).toMatchObject({
+      error: "The amount or the tenor is outside what this product allows.",
+      type: "/problems/outside-product-limits",
+      errors: [
+        {
+          field: "requestedAmountCentavos",
+          messages: ["The amount must be at most ₱500,000.00."],
+        },
+      ],
+    });
+  });
+
+  it("sends an application with a consent refused or missing: that is lending's to refuse", async () => {
+    const { api, lending } = await running();
+    lending.answerNext(422, {
+      type: "/problems/application-incomplete",
+      detail:
+        "The application cannot be submitted until every required item is given.",
+    });
+
+    const refused = await apply(api, chosen({ consentTerms: false }));
+    await apply(api, { requestedAmountCentavos: 1 }, "key-2");
+
+    expect(refused.status).toBe(422);
+    expect(refused.body.error).toBe(
+      "The application cannot be submitted until every required item is given.",
+    );
+    expect(lending.received[0].body.consentTerms).toBe(false);
+    // Nothing is filled in for the borrower: what was not chosen is not sent.
+    expect(lending.received[1].body.requestedAmountCentavos).toBe(1);
+    for (const notChosen of [
+      "requestedTenorMonths",
+      "consentCreditBureau",
+      "consentDataProcessing",
+      "consentTerms",
+    ]) {
+      expect(lending.received[1].body).not.toHaveProperty(notChosen);
+    }
+  });
+
+  it("holds no amount, tenor or consent rule: its source names no limit and compares no amount", () => {
+    const dir = fileURLToPath(new URL("../src/", import.meta.url));
+    const source = readdirSync(dir)
+      .map((file) => readFileSync(dir + file, "utf8"))
+      .join("\n")
+      // Comments say what the service does not do; only code is searched.
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/^\s*\/\/.*$/gm, "");
+
+    expect(source).not.toMatch(/minAmount|maxAmount|minTenor|maxTenor|limit/i);
+    expect(source).not.toMatch(
+      /requested(Amount|Tenor)\w*\s*[<>]|[<>]=?\s*\w*requested(Amount|Tenor)/,
+    );
+    expect(source).not.toMatch(/consent\w*\s*(===|!==|&&|\|\|)|!\s*\w*\.consent/);
+  });
+
+  it("allows the page's origin and no other", async () => {
+    const { api } = await running();
+    const fromElsewhere = await api.call("GET", "/customers", undefined, {
+      headers: { Origin: "http://evil.example" },
+    });
+    const preflight = await api.call(
+      "OPTIONS",
+      "/customers/CUS-0001/applications",
+      undefined,
+      { headers: { Origin: "http://evil.example" } },
+    );
+
+    for (const answer of [fromElsewhere, preflight]) {
+      const allowed = answer.headers.get("access-control-allow-origin");
+      expect(allowed).toBe(APP_ORIGIN);
+      expect(allowed).not.toBe("http://evil.example");
+      expect(allowed).not.toBe("*");
+    }
+  });
+
+  it("never gives the channel credential to the page", async () => {
+    const { api, lending } = await running();
+    lending.answerNext(401, { type: "/problems/not-signed-in", detail: "No." });
+
+    const answers = [
+      await api.get("/customers"),
+      await api.get("/customers/CUS-0001/dashboard"),
+      await apply(api, chosen()),
+      await api.get("/simulation"),
+      await api.get("/health"),
+    ];
+
+    for (const answer of answers) {
+      expect(JSON.stringify(answer.body)).not.toContain(KEY);
+      expect(JSON.stringify([...answer.headers])).not.toContain(KEY);
+    }
+  });
+});
+
+describe("a service that fails is reported as it failed", () => {
+  it("the customer profile service unavailable: 503 naming it, nothing sent to lending, and the next try goes through", async () => {
+    const { api, lending, profile } = await running();
+    await profile.setNextCall("OUTAGE");
+
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(503);
+    expect(failed.body).toMatchObject({
+      error: "The customer profile service is unavailable.",
+      service: "customer profile service",
+    });
+    expect(lending.received).toEqual([]);
+    expect((await apply(api, chosen())).status).toBe(201);
+  });
+
+  it("the customer profile service silent: 504 naming it", async () => {
+    const { api, lending, profile } = await running();
+    await profile.setNextCall("TIMEOUT");
+
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(504);
+    expect(failed.body).toMatchObject({
+      error: "The customer profile service did not answer in time.",
+      service: "customer profile service",
+    });
+    expect(lending.received).toEqual([]);
+  });
+
+  it("lending not reachable: 503 naming lending", async () => {
+    const { api } = await running({ lendingUrl: "http://127.0.0.1:9" });
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(503);
+    expect(failed.body.service).toBe("lending system");
+  });
+
+  it("lending does not answer in time: 504 naming lending", async () => {
+    const { api, lendingApi } = await running();
+    await lendingApi.setNextCall("TIMEOUT");
+
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(504);
+    expect(failed.body).toMatchObject({
+      error: "The lending system did not answer in time.",
+      service: "lending system",
+    });
+  });
+
+  it("lending fails in a way of its own: 502 naming lending", async () => {
+    const { api, lending } = await running();
+    lending.answerNext(500, { type: "about:blank", title: "Internal Server Error" });
+
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(502);
+    expect(failed.body.service).toBe("lending system");
+  });
+
+  it("the loan service itself unavailable: 503, and nothing is sent to lending", async () => {
+    const { api, lending } = await running();
+    await api.put("/simulation/loan-service", { nextCall: "OUTAGE" });
+
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(503);
+    expect(failed.body.service).toBe("loan service");
+    expect(lending.received).toEqual([]);
+  });
+
+  it("the loan service did the work and did not answer: the same key is sent again, so lending can tell", async () => {
+    const { api, lending } = await running();
+    await api.put("/simulation/loan-service", { nextCall: "TIMEOUT" });
+
+    const unanswered = await api.unanswered(
+      "POST",
+      "/customers/CUS-0001/applications",
+      chosen(),
+      1500,
+    );
+    // The page sends the same key with every attempt from one Apply screen.
+    await apply(api, chosen(), "key-1");
+
+    expect(unanswered).toBe(true);
+    expect(lending.received).toHaveLength(2);
+  });
+});
+
+describe("the simulation controls the page uses", () => {
+  it("shows the loan service, the customer profile service and the e-signature service, and not the fraud check", async () => {
+    const { api } = await running();
+    const { body } = await api.get("/simulation");
+
+    expect(body.services).toEqual([
+      { id: "loan-service", label: "Loan service", nextCall: "OK" },
+      {
+        id: "customer-profile",
+        label: "Customer profile service",
+        nextCall: "OK",
+      },
+      { id: "e-signature", label: "E-signature service", nextCall: "OK" },
+    ]);
+    expect(JSON.stringify(body)).not.toMatch(/fraud/i);
+  });
+
+  it("sets a failure at another service, which that service then shows and uses", async () => {
+    const { api, profile } = await running();
+
+    const set = await api.put("/simulation/customer-profile", {
+      nextCall: "OUTAGE",
+    });
+
+    expect(set.body).toMatchObject({ id: "customer-profile", nextCall: "OUTAGE" });
+    expect((await profile.get("/control")).body.nextCall).toBe("OUTAGE");
+    expect((await api.get("/simulation")).body.services[1].nextCall).toBe(
+      "OUTAGE",
+    );
+  });
+
+  it("reading the simulation, and setting it, uses no failure up", async () => {
+    const { api } = await running();
+    await api.put("/simulation/loan-service", { nextCall: "OUTAGE" });
+    await api.put("/simulation/e-signature", { nextCall: "TIMEOUT" });
+
+    for (let times = 0; times < 3; times += 1) {
+      const { body } = await api.get("/simulation");
+      expect(body.services.map((/** @type {any} */ one) => one.nextCall)).toEqual(
+        ["OUTAGE", "OK", "TIMEOUT"],
+      );
+    }
+  });
+
+  it("sets a failure back", async () => {
+    const { api } = await running();
+    await api.put("/simulation/e-signature", { nextCall: "TIMEOUT" });
+
+    const back = await api.put("/simulation/e-signature", { nextCall: "OK" });
+
+    expect(back.body.nextCall).toBe("OK");
+    expect((await api.get("/simulation")).body.services[2].nextCall).toBe("OK");
+  });
+
+  it("refuses a service it does not control with 404, and a setting that is not one of the three with 400", async () => {
+    const { api } = await running();
+
+    expect(
+      (await api.put("/simulation/fraud-check", { nextCall: "OUTAGE" })).status,
+    ).toBe(404);
+    expect(
+      (await api.put("/simulation/loan-service", { nextCall: "SLOW" })).status,
+    ).toBe(400);
+    expect(
+      (await api.put("/simulation/customer-profile", { nextCall: "SLOW" })).status,
+    ).toBe(400);
+  });
+});
+
+describe("notifications", () => {
+  it("are worked out from the applications, newest first, each with an id that does not change", () => {
+    const older = { ...APPLICATION };
+    const newer = {
+      ...APPLICATION,
+      id: "6f1c2e0a-0000-4000-8000-000000000002",
+      reference: "APP-000002",
+      requestedAmountCentavos: 5_000_000,
+      submittedAt: "2026-12-02T02:00:00.000Z",
+    };
+
+    const listed = notificationsOf([older, newer]);
+
+    expect(listed.map((one) => one.reference)).toEqual([
+      "APP-000002",
+      "APP-000001",
+    ]);
+    expect(listed.map((one) => one.id)).toEqual([
+      "6f1c2e0a-0000-4000-8000-000000000002:received",
+      "6f1c2e0a-0000-4000-8000-000000000001:received",
+    ]);
+    expect(notificationsOf([older, newer])).toEqual(listed);
+    expect(notificationsOf([])).toEqual([]);
+  });
+
+  it("a stand-in refusal is a refusal the kit knows how to make", () => {
+    expect(new HttpError(422, "x").status).toBe(422);
+  });
+});
