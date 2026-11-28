@@ -1,5 +1,7 @@
 import type {
   BureauReport,
+  FraudCheckResult,
+  ProviderInfo,
   ScreeningResult,
   UnavailableReason,
 } from '@whitebank/contracts';
@@ -43,6 +45,24 @@ export interface DecisionInputs {
   };
   screening: Asked<ScreeningResult>;
   bureau: Asked<BureauReport>;
+  /**
+   * What the fraud check answered. Given to policy v2, in edition 2.0;
+   * absent from a snapshot made for v1, which never asked.
+   */
+  fraud?: Asked<FraudCheckResult>;
+  /**
+   * The income the bank has on file for the customer, from the customer
+   * profile service. Given to policy v2, in edition 2.0; absent from a
+   * snapshot made for v1.
+   */
+  incomeOnFile?: Asked<IncomeOnFile>;
+}
+
+/** The one figure of a customer's profile that a decision uses. */
+export interface IncomeOnFile {
+  provider: ProviderInfo;
+  /** Integer centavos. */
+  monthlyIncomeCentavos: number;
 }
 
 export type Outcome = 'APPROVE' | 'REFER' | 'DECLINE';
@@ -56,7 +76,10 @@ export type RuleId =
   | 'IDENTITY'
   | 'THIN_FILE'
   | 'DEBT_REFERRAL'
-  | 'AMOUNT_LIMIT';
+  | 'AMOUNT_LIMIT'
+  // The two triggers policy v2 adds.
+  | 'FRAUD_FLAG'
+  | 'INCOME_MISMATCH';
 
 /**
  * A knockout passes or fails. A trigger is triggered or not. Either can be
@@ -89,8 +112,19 @@ export interface ScorePart {
   points: number;
 }
 
+/**
+ * A code a decision can carry: one of v1's (reason-codes.ts, which is left
+ * as it is), or one of the four policy v2 adds (policy-v2.ts).
+ */
+export type AnyReasonCode =
+  | ReasonCode
+  | 'R-FRAUD-UNAVAILABLE'
+  | 'R-PROFILE-UNAVAILABLE'
+  | 'R-FRAUD-FLAG'
+  | 'R-INCOME-MISMATCH';
+
 export interface Reason {
-  code: ReasonCode;
+  code: AnyReasonCode;
   text: string;
 }
 

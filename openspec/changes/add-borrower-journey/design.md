@@ -209,10 +209,11 @@ A draft is not returned: it is staff's unfinished work.
 
 `policy-v2.ts` sits beside `policy-v1.ts`, which is not edited, not even
 to export a helper (ADR-003 R3). v2 is a file that stands on its own: it
-copies v1's rules and numbers and adds to them. A test runs every case of
-v1's own test file through v2, with a clear fraud answer and an income on
-file equal to the declared one, and requires v1's result but for the
-version and the two extra rules. That test is what "decides exactly as v1
+copies v1's rules and numbers and adds to them. A test runs 6,048
+combinations through both (every knockout, band and trigger of v1 at its
+boundaries, crossed with every other), with a clear fraud answer and an
+income on file equal to the declared one, and requires of v2 v1's result
+but for the version and the two extra rules. That test is what "decides exactly as v1
 does" means. v2 adds:
 
 - inputs `fraud: Asked<FraudResult>` and

@@ -33,6 +33,10 @@ import {
   startEditionTwo,
   stopEditionTwo,
 } from './support/edition-two';
+import {
+  type OutsideServices,
+  startOutsideServices,
+} from './support/outside-services';
 
 /**
  * An application arrives from the borrower's app (edition 2.0), and edition
@@ -43,6 +47,9 @@ import {
  */
 describe('The channel: an application from the app (HTTP, real PostgreSQL)', () => {
   const now = new Date('2026-12-01T02:00:00.000Z');
+  // A decision in edition 2.0 asks the fraud check and the customer profile
+  // service, so the real ones run beside the API.
+  let outside: OutsideServices;
   let app: TestApi;
   let database: DataSource;
   let tokens: Record<StaffName, string>;
@@ -90,7 +97,11 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
     });
 
   beforeAll(async () => {
-    app = await startEditionTwo({ clock: new TestClock(now) });
+    outside = await startOutsideServices();
+    app = await startEditionTwo({
+      clock: new TestClock(now),
+      env: outside.env,
+    });
     database = app.get(DataSource);
     tokens = await signInEveryone(app);
     applicants = await seededApplicants(app, tokens.paolo);
@@ -102,6 +113,7 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
 
   afterAll(async () => {
     await stopEditionTwo(app);
+    await outside.stop();
   });
 
   // ------------------------------------------------- the channel identity
@@ -307,7 +319,11 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
         submittedAt: now.toISOString(),
         decisionCount: 1,
       });
-      expect(opened.decision).toMatchObject({ outcome: 'APPROVE', score: 742 });
+      expect(opened.decision).toMatchObject({
+        policyVersion: 'v2',
+        outcome: 'APPROVE',
+        score: 742,
+      });
     });
 
     it('Joel Reyes applies and is referred, as he is when a loan officer submits for him', async () => {

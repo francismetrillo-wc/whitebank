@@ -3,9 +3,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   CORE_BANKING_PORT,
   CREDIT_BUREAU_PORT,
+  CUSTOMER_PROFILE_PORT,
   DISBURSEMENT_PORT,
+  FRAUD_CHECK_PORT,
   SCREENING_PORT,
 } from '@whitebank/contracts';
+import { HttpCustomerProfile } from './http-customer-profile';
+import { HttpFraudCheck } from './http-fraud-check';
 import { SimulatedCoreBanking } from './simulated-core-banking';
 import { SimulatedCreditBureau } from './simulated-credit-bureau';
 import { SimulatedDisbursement } from './simulated-disbursement';
@@ -23,6 +27,11 @@ import { SimulatorSwitches } from './simulator-switches.service';
  * nothing from this folder; a lint rule enforces that. Replacing a
  * simulator with a real provider is a new adapter bound here.
  *
+ * Edition 2.0 adds services that are simulated outside this process
+ * (ADR-005 R6). Their adapters are bound here like any other, and reach
+ * them over HTTP at addresses of this repository's own services. In
+ * edition 1.0 they are bound and never asked.
+ *
  * Global, so that asking for a port does not require importing this module.
  */
 @Global()
@@ -35,12 +44,16 @@ import { SimulatorSwitches } from './simulator-switches.service';
     { provide: SCREENING_PORT, useClass: SimulatedScreening },
     { provide: CORE_BANKING_PORT, useClass: SimulatedCoreBanking },
     { provide: DISBURSEMENT_PORT, useClass: SimulatedDisbursement },
+    { provide: FRAUD_CHECK_PORT, useClass: HttpFraudCheck },
+    { provide: CUSTOMER_PROFILE_PORT, useClass: HttpCustomerProfile },
   ],
   exports: [
     CREDIT_BUREAU_PORT,
     SCREENING_PORT,
     CORE_BANKING_PORT,
     DISBURSEMENT_PORT,
+    FRAUD_CHECK_PORT,
+    CUSTOMER_PROFILE_PORT,
     SimulatorSwitches,
   ],
 })

@@ -2053,6 +2053,72 @@ of edition 2.0 at two sizes.
 
 ---
 
+## 2026-11-29 · Policy version 2: the fraud check and the income check (pull request B)
+
+**What was asked.** The engineer's decisions from the planning: the fraud
+check is automated, with no screen, and answers "clear" for everyone; the
+income check uses the customer profile service, not a service of its own;
+a declared income more than 10% above the income on file refers, and a
+mismatch refers and never declines; both are a new policy version that
+only edition 2.0 uses.
+
+**Produced.** `policy-v2.ts`, beside `policy-v1.ts`. Adapters to the fraud
+check and the customer profile service that reach the real simulated
+services over HTTP and turn what happened into what the decision already
+understands: 503 is an outage, a deadline passed is a timeout, anything
+else that cannot be used is an error. The decision service asks both in
+edition 2.0, with the bureau and the screening service, and stores the
+fraud check's answer and the income on file in the record's inputs. The
+registry holds both versions in both editions and picks the current one by
+edition.
+
+**v1 is not edited, and how that is held.** v2 needs v1's rules in another
+order, and v1 does not export them. Rather than add `export` to a file a
+binding decision says is never edited once it has decided (ADR-003 R3), v2
+stands on its own and writes the rules out again. Two copies can drift, so
+a test compares them: 6,048 combinations (three ages, three lengths of
+employment, four amounts and six debt ratios at their boundaries, seven
+bureau files and four screening answers), each decided by both, with a
+clear fraud answer and an income on file equal to the declared one. v2
+must give v1's result but for the version and its two extra rules, which
+must not be triggered, and the combinations must reach all three outcomes.
+`git diff` shows no change to `policy-v1.ts` or to its tests.
+
+**Tested against the real services, not stand-ins.** The HTTP-level tests
+start the customer profile service and the fraud check as processes of
+their own, as Docker Compose does, and arm their failures through their
+own controls. So the adapter and the service are tested together. One
+test starts a profile service on data in which a customer is missing, and
+finds the application referred, not failed. A flag cannot be made by the
+real fraud check, which never flags; that one case uses a stand-in for the
+port, and the policy's own tests cover the rule.
+
+**Verified.** API unit 683 (29 for policy v2). API over HTTP 1,001: 21 new,
+and the channel's now run with the real services beside the API, since a
+decision in edition 2.0 asks them. Console 568. Browser: four more tests
+of edition 2.0, one of which reads the README, finds the command that sets
+the fraud check to fail, runs it as written, and then sees the referral
+and the decision run again in the console.
+
+**Broken on purpose, each caught.** The 10% line itself counted as a
+mismatch (two tests fail); a silent fraud check treated as clear (three);
+a fraud flag declining (three); one of v1's numbers changed in v2 alone
+(the comparison fails).
+
+**Found by the tests.** With policy v2 in place, three tests of the first
+pull request failed: they expected an automatic approval from an edition
+2.0 system that had no fraud check or profile service to ask. That is the
+rule working: a service that does not answer refers. Those tests now start
+the real services.
+
+**Limits of this evidence.** The fraud check never flags, so a flagged
+referral is not something a reviewer can produce by hand. The income on
+file equals lending's own applicant record in the seeds; the two would
+differ in a real bank, and the test of a mismatch declares an income that
+differs from both.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
