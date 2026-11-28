@@ -365,6 +365,44 @@ describe('Edition 2.0: release to the borrower’s account (HTTP, real PostgreSQ
     });
   });
 
+  describe('a booking that names no receiving account', () => {
+    it('made outside edition 2.0, is not completed in edition 2.0: no service is asked, and nothing is stored or credited', async () => {
+      const before = await balanceOf();
+      // The only way to such a booking: an edition 1.0 API on this database.
+      const one = await startApi({ clock, env: outside.env });
+      let id = '';
+      try {
+        const applicants = await seededApplicants(one, tokens.paolo);
+        const draft = await createApplication(one, tokens.paolo, {
+          applicantId: applicants['Maria Santos'].id,
+          productCode: 'PL',
+          requestedAmountCentavos: 15_000_000,
+          requestedTenorMonths: 24,
+          declaredMonthlyIncomeCentavos: 7_800_000,
+          monthlyObligationsCentavos: 1_200_000,
+          consentCreditBureau: true,
+          consentDataProcessing: true,
+          consentTerms: true,
+        });
+        await submitApplication(one, tokens.paolo, draft.id);
+        await act(draft.id, 'booking', 'marco', one).expect(200);
+        id = draft.id;
+      } finally {
+        await one.close();
+      }
+
+      // A loan with no funds sent to the borrower is not something edition
+      // 2.0 books: the attempt stops before any service is asked.
+      await check(id).expect(500);
+
+      expect((await open(id)).status).toBe('BOOKING_PENDING_CHECK');
+      expect(await stored()).toEqual(NOTHING_STORED);
+      expect(await count('simulated_core_accounts')).toBe(0);
+      expect(await count('simulated_disbursements')).toBe(0);
+      expect(await balanceOf()).toBe(before);
+    });
+  });
+
   // ------------------------------------------------ the account cannot change
 
   describe('a booking keeps its receiving account', () => {

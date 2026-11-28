@@ -301,6 +301,125 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     await clearLendingData(app);
   });
 
+  /**
+   * Tasks 1.5 of the change that added the borrower's journey: its three
+   * migrations run down and up on a database holding edition 1.0 data, and
+   * on an empty one.
+   */
+  it('undoes the receiving accounts, the offers and the channel intake with an edition 1.0 loan booked, and applies them again', async () => {
+    const RECEIVING = 'AddReceivingAccounts1796428800000';
+    const OFFERS = 'CreateOffers1796342400000';
+    const CHANNEL = 'AddChannelIntake1796256000000';
+    const maria = (await seededApplicants(app, token))['Maria Santos'];
+    const draft = await createApplication(app, token, {
+      applicantId: maria.id,
+      productCode: 'PL',
+      requestedAmountCentavos: 15_000_000,
+      requestedTenorMonths: 24,
+      declaredMonthlyIncomeCentavos: maria.monthlyIncomeCentavos,
+      monthlyObligationsCentavos: maria.monthlyObligationsCentavos,
+      consentCreditBureau: true,
+      consentDataProcessing: true,
+      consentTerms: true,
+    });
+    await submitApplication(app, token, draft.id);
+    await bookingAct(app, tokens.marco, draft.id, 'booking').expect(200);
+    await bookingAct(app, tokens.ella, draft.id, 'booking/check').expect(200);
+    const before = await applied();
+    expect(before.slice(-3)).toEqual([CHANNEL, OFFERS, RECEIVING]);
+    const guard = async () =>
+      (
+        await database.query<{ prosrc: string }[]>(
+          `SELECT prosrc FROM pg_proc WHERE proname = 'guard_booking'`,
+        )
+      )[0].prosrc;
+    const changeAccount = () =>
+      database.query(
+        `UPDATE bookings SET receiving_account_reference = 'SAV-10004821' WHERE application_id = $1`,
+        [draft.id],
+      );
+    const changeTerms = () =>
+      database.query(
+        'UPDATE bookings SET amount_centavos = 1 WHERE application_id = $1',
+        [draft.id],
+      );
+    const withReceivingAccounts = await guard();
+    expect(withReceivingAccounts).toContain('receiving_account_reference');
+
+    // ---- down, one at a time: the receiving accounts
+    await database.undoLastMigration();
+    for (const table of [
+      'bookings',
+      'disbursements',
+      'simulated_disbursements',
+    ]) {
+      expect(await columns(table)).not.toContain('receiving_account_reference');
+    }
+    // The guard is the one the bookings were created with: it knows no
+    // receiving account, and still refuses a change to the terms.
+    expect(await guard()).not.toContain('receiving_account_reference');
+    await expect(changeTerms()).rejects.toThrow(
+      /the key, the terms and the maker of a booking cannot be changed/,
+    );
+
+    // ---- the offers, then the channel intake
+    await database.undoLastMigration();
+    expect(await exists('offers')).toBe(false);
+    await database.undoLastMigration();
+    expect(await columns('applications')).not.toContain('channel');
+    expect(await columns('applicants')).not.toContain(
+      'core_customer_reference',
+    );
+    expect(await applied()).toEqual(before.slice(0, -3));
+    // The loan of edition 1.0 is as it was.
+    expect(
+      await database.query(
+        `SELECT a.status, count(d.id)::int AS disbursements
+         FROM applications a
+         LEFT JOIN disbursements d ON d.application_id = a.id
+         WHERE a.id = $1 GROUP BY a.status`,
+        [draft.id],
+      ),
+    ).toEqual([{ status: 'BOOKED', disbursements: 1 }]);
+
+    // ---- up
+    await database.runMigrations();
+
+    expect(await applied()).toEqual(before);
+    expect(await exists('offers')).toBe(true);
+    expect(await guard()).toBe(withReceivingAccounts);
+    expect(
+      await database.query(
+        `SELECT b.receiving_account_reference AS booking,
+                d.receiving_account_reference AS release,
+                a.channel
+         FROM bookings b
+         JOIN disbursements d ON d.application_id = b.application_id
+         JOIN applications a ON a.id = b.application_id
+         WHERE b.application_id = $1`,
+        [draft.id],
+      ),
+    ).toEqual([{ booking: null, release: null, channel: 'STAFF_ASSISTED' }]);
+    await expect(changeAccount()).rejects.toThrow(
+      /the receiving account of a booking cannot be changed/,
+    );
+    await expect(changeTerms()).rejects.toThrow(
+      /the key, the terms and the maker of a booking cannot be changed/,
+    );
+    const read = await readApplication(app, tokens.marco, draft.id);
+    expect(read.status).toBe('BOOKED');
+    expect(read.loanAccount!.schedule).toHaveLength(24);
+    await clearLendingData(app);
+
+    // ---- and on a database with nothing in it
+    for (let undone = 0; undone < 3; undone += 1) {
+      await database.undoLastMigration();
+    }
+    expect(await applied()).toEqual(before.slice(0, -3));
+    await database.runMigrations();
+    expect(await applied()).toEqual(before);
+  });
+
   it('undoes the decision records and everything after, keeps the application, and applies it all again', async () => {
     const maria = (await seededApplicants(app, token))['Maria Santos'];
     const draft = await createApplication(app, token, {

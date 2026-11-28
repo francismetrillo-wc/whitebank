@@ -431,6 +431,14 @@ export class BookingService {
       // An application awaiting a check or a retry always has its booking.
       throw new Error(`Application ${applicationId} has no booking to ${act}.`);
     }
+    if (this.journey && !seenBooking.receivingAccountReference) {
+      // Edition 2.0 submits every booking with its offer's account, so
+      // this is a booking made some other way. Without an account there
+      // would be a loan and no funds sent: nothing is asked or stored.
+      throw new Error(
+        `The booking of application ${applicationId} names no receiving account.`,
+      );
+    }
 
     // Steps 2 to 5: the services, outside any transaction.
     const outcome = await this.askServices(seen, seenBooking);
