@@ -1,11 +1,14 @@
+import "server-only";
 import { connection } from "next/server";
+import { ApiProblem, toProblem } from "./problems";
 
 /**
  * Server-side access to the WhiteBank Lending API.
  *
  * The browser never calls the API directly. The Next.js server calls it over
- * the internal network, so the API address and (later) the session cookie
- * never have to be exposed to client-side code.
+ * the internal network, so the API address and the session token never reach
+ * client-side code. Importing this file from a client component is a build
+ * error ("server-only").
  */
 
 /** Shape of GET /api/health. Kept in step with HealthResponse in apps/api. */
@@ -34,6 +37,38 @@ async function apiBaseUrl(): Promise<string> {
     );
   }
   return url.replace(/\/+$/, "");
+}
+
+export interface ApiCall {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /** Sent as JSON. */
+  body?: unknown;
+  /** The signed-in user's session token, sent as a bearer token. */
+  token?: string | null;
+}
+
+/**
+ * Calls the API and returns its JSON body, or null for an empty response.
+ * Throws ApiProblem when the API answers with a problem document, so callers
+ * decide what each refusal means for the user.
+ */
+export async function callApi<T>(path: string, call: ApiCall = {}): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (call.body !== undefined) headers["Content-Type"] = "application/json";
+  if (call.token) headers.Authorization = `Bearer ${call.token}`;
+
+  const response = await fetch(`${await apiBaseUrl()}${path}`, {
+    method: call.method ?? "GET",
+    headers,
+    body: call.body === undefined ? undefined : JSON.stringify(call.body),
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (response.status === 204) return null as T;
+
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiProblem(toProblem(payload, response.status));
+  return payload as T;
 }
 
 export async function getSystemStatus(): Promise<SystemStatus> {

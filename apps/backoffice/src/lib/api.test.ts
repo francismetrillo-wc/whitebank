@@ -5,6 +5,8 @@ import { getSystemStatus } from "./api";
 vi.mock("next/server", () => ({
   connection: () => Promise.resolve(),
 }));
+// "server-only" exists to break a browser build that imports this file. A unit test is neither.
+vi.mock("server-only", () => ({}));
 
 const health = {
   status: "ok",

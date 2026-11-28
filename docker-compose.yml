@@ -4,6 +4,12 @@
 #   docker compose up --build   everything in containers: http://localhost:3000
 #
 # All values here are local development defaults. Nothing in this file is a secret.
+#
+# This file is for a run on your own machine. It uses a known demo password,
+# shows it on the sign-in page, and serves the API reference without a
+# session. So every port below is published on 127.0.0.1 only: nothing here is
+# reachable from another machine. A shared or hosted copy needs its own
+# configuration, not this file.
 name: whitebank
 
 services:
@@ -14,7 +20,7 @@ services:
       POSTGRES_PASSWORD: whitebank
       POSTGRES_DB: whitebank_dev
     ports:
-      - '${DB_PORT:-5432}:5432'
+      - '127.0.0.1:${DB_PORT:-5432}:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
       # Creates whitebank_test for the automated tests the first time the volume is initialised.
@@ -32,9 +38,13 @@ services:
     environment:
       DATABASE_URL: postgres://whitebank:whitebank@db:5432/whitebank_dev
       PORT: '3001'
+      # "local" also serves the API reference at /api/docs, without a session.
       APP_ENV: local
+      # The password every seeded demo user signs in with. Local default only.
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-whitebank-demo}
+      RATE_LIMIT_PER_MINUTE: '600'
     ports:
-      - '3001:3001'
+      - '127.0.0.1:3001:3001'
     depends_on:
       db:
         condition: service_healthy
@@ -51,10 +61,16 @@ services:
     environment:
       # The staff console calls the API server-side, over the compose network.
       API_INTERNAL_URL: http://api:3001
+      # Shows the seeded accounts and the demo password on the sign-in page.
+      # For this local run only: leave it unset in any shared or hosted copy.
+      DEMO_PASSWORD_HINT: ${DEMO_PASSWORD:-whitebank-demo}
+      # This run is plain HTTP on localhost, so the session cookie cannot be HTTPS-only.
+      # Anywhere served over HTTPS, remove this line: the cookie is Secure by default.
+      SESSION_COOKIE_SECURE: 'false'
       PORT: '3000'
       HOSTNAME: 0.0.0.0
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     depends_on:
       api:
         condition: service_healthy

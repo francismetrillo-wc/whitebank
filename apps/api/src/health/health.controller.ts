@@ -8,6 +8,7 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm';
 import { RELEASE_PROVIDER_MODE, type ProviderMode } from '@whitebank/contracts';
 import { DataSource } from 'typeorm';
+import { Public } from '../auth/access.decorators';
 import type {
   AppEnvironment,
   EnvironmentVariables,
@@ -30,7 +31,11 @@ export class HealthController {
     private readonly config: ConfigService<EnvironmentVariables, true>,
   ) {}
 
-  /** Used by the staff console, the container health check and CI. */
+  /**
+   * Used by the staff console, the container health check and CI.
+   * Public on purpose: it has to answer before anyone can sign in.
+   */
+  @Public()
   @Get()
   @ApiOkResponse({
     description: 'The API is running and can reach its database.',

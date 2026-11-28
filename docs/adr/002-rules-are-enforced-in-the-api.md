@@ -16,7 +16,15 @@ every control.
 ## Decision
 - R1: Every route is authenticated and declares the roles allowed to call it.
   Access is denied by default: a route with no declaration is refused. The
-  only public routes are sign-in and the health check.
+  only public routes are sign-in and the health check. A route is public only
+  when it is declared public itself and no role rule applies to it, from the
+  route or from its controller: declaring a whole controller public opens
+  nothing, and a contradictory declaration is treated as restricted. The
+  interactive API reference is served outside the guards, so it is mounted
+  only in the local environment and does not exist anywhere else; the
+  environment has no default, so a forgotten setting stops the start-up
+  instead of opening it.
+  (Amended 2026-11-28 by change `add-staff-sign-in`: the last two sentences.)
 - R2: A check that needs the record (case status, product limits, authority
   limit, maker-checker) runs in the service that makes the change, inside the
   same database transaction, immediately before the write.
@@ -31,8 +39,10 @@ every control.
   Business limits (product amount and tenor) are validated in the service
   against stored product data, not against values the client sent.
 - R6: Every refusal is an RFC 9457 problem response with a stable `type`:
-  401 not signed in, 403 not permitted, 404 not visible to this role,
-  409 wrong state or duplicate, 422 business rule not met.
+  400 request not valid (a missing or malformed field), 401 not signed in,
+  403 not permitted, 404 not visible to this role, 409 wrong state or
+  duplicate, 422 business rule not met, 429 rate limited.
+  (Amended 2026-11-28 by change `add-staff-sign-in`: 400 and 429 added.)
 - R7: Anything that must never happen twice (one booking per application, one
   account per booking, one disbursement per idempotency key) is a unique
   constraint in the database, not only an application check.

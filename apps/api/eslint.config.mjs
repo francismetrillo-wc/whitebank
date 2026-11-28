@@ -30,6 +30,20 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
       "prettier/prettier": ["error", { endOfLine: "auto" }],
+      // The API serves every request on one thread. A synchronous key
+      // derivation holds that thread for the whole hash, so a burst of
+      // sign-in attempts would stall every other request.
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['node:crypto', 'crypto'].map((name) => ({
+            name,
+            importNames: ['scryptSync', 'pbkdf2Sync'],
+            message:
+              'Use the asynchronous form (see src/auth/password.ts): the synchronous one blocks every other request while it hashes.',
+          })),
+        },
+      ],
     },
   },
 );
