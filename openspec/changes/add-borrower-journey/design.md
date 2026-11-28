@@ -209,10 +209,18 @@ A draft is not returned: it is staff's unfinished work.
 
 `policy-v2.ts` sits beside `policy-v1.ts`, which is not edited, not even
 to export a helper (ADR-003 R3). v2 is a file that stands on its own: it
-copies v1's rules and numbers and adds to them. A test runs every case of
-v1's own test file through v2, with a clear fraud answer and an income on
-file equal to the declared one, and requires v1's result but for the
-version and the two extra rules. That test is what "decides exactly as v1
+copies v1's rules and numbers and adds to them. Two tests hold the copy to
+the original. One requires every number of v1 to be in v2, equal. The
+other runs 73,920 combinations through both, with a clear fraud answer and
+an income on file equal to the declared one, and requires of v2 v1's
+result but for the version and the two extra rules. Its values sit on v1's
+lines and one step to each side: the ages 21 and 65, debt at 20%, 30%, 40%
+and 50% of income, the bureau scores 620, 660, 700 and 740, the automatic
+approval limit, and the ten-year cap on years with the employer. It also
+requires that the combinations reach every outcome, every grade and every
+line of points the scorecard has. (The first version of this test had
+6,048 combinations and reached too few of those lines; both independent
+reviewers of pull request B said so.) That test is what "decides exactly as v1
 does" means. v2 adds:
 
 - inputs `fraud: Asked<FraudResult>` and

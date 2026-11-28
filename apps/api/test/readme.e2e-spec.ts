@@ -7,6 +7,7 @@ import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configureApp, setupApiDocs } from '../src/app.setup';
 import { PROBLEM_TYPES } from '../src/common/problem-details';
+import { REASONS_V2 } from '../src/decisioning/policy/policy-v2';
 import { REASONS } from '../src/decisioning/policy/reason-codes';
 
 /**
@@ -80,6 +81,11 @@ describe('README (API section)', () => {
       [...readme.matchAll(/`([KDR]-[A-Z-]+)`/g)].map((match) => match[1]),
     );
 
-    expect([...named].sort()).toEqual(Object.keys(REASONS).sort());
+    // Version 1's twelve, and the four that version 2 adds in edition 2.0.
+    expect([...named].sort()).toEqual(
+      [
+        ...new Set([...Object.keys(REASONS), ...Object.keys(REASONS_V2)]),
+      ].sort(),
+    );
   });
 });

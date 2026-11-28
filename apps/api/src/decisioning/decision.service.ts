@@ -3,6 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import {
   CREDIT_BUREAU_PORT,
   type CreditBureauPort,
+  CUSTOMER_PROFILE_PORT,
+  type CustomerProfilePort,
+  FRAUD_CHECK_PORT,
+  type FraudCheckPort,
   SCREENING_PORT,
   type ScreeningPort,
   type SubjectIdentity,
@@ -24,6 +28,7 @@ import {
 } from '../case-history/case-history.service';
 import { askProvider } from '../common/ask-provider';
 import { Clock } from '../common/clock';
+import { Edition } from '../config/edition';
 import { PROBLEM_TYPES, ProblemException } from '../common/problem-details';
 import type { EnvironmentVariables } from '../config/env.validation';
 import { DecisionRecordEntity } from './decision-record.entity';
@@ -40,6 +45,7 @@ import type {
   Asked,
   DecisionInputs,
   DecisionResult,
+  IncomeOnFile,
   Outcome,
 } from './policy/policy.types';
 
@@ -77,6 +83,10 @@ export class DecisionService {
     private readonly config: ConfigService<EnvironmentVariables, true>,
     @Inject(CREDIT_BUREAU_PORT) private readonly bureau: CreditBureauPort,
     @Inject(SCREENING_PORT) private readonly screening: ScreeningPort,
+    @Inject(FRAUD_CHECK_PORT) private readonly fraudCheck: FraudCheckPort,
+    @Inject(CUSTOMER_PROFILE_PORT)
+    private readonly customerProfile: CustomerProfilePort,
+    private readonly edition: Edition,
   ) {}
 
   /**
@@ -105,9 +115,15 @@ export class DecisionService {
       fullName: seen.applicant.fullName,
       dateOfBirth: seen.applicant.dateOfBirth,
     };
-    const [screening, bureau] = await Promise.all([
+    const [screening, bureau, outside] = await Promise.all([
       this.ask('screening service', () => this.screening.screen(subject)),
       this.ask('credit bureau', () => this.bureau.getReport(subject)),
+      // Edition 2.0 also asks the fraud check and, for the income on file,
+      // the customer profile service (ADR-005 R2). Edition 1.0 asks
+      // neither, and its snapshot holds neither.
+      this.edition.hasBorrowerJourney
+        ? this.askOutside(subject, seen.applicant.coreCustomerReference)
+        : null,
     ]);
 
     // Phase 2: decide and store, under the application's row lock.
@@ -150,6 +166,7 @@ export class DecisionService {
         },
         screening,
         bureau,
+        ...(outside ?? {}),
       };
 
       const result = this.policies.current().decide(inputs);
@@ -285,6 +302,34 @@ export class DecisionService {
       return count;
     }
     return null;
+  }
+
+  /**
+   * What edition 2.0 adds to a decision's snapshot: the fraud check's
+   * answer, and the income on file. Of the customer's profile only that
+   * one figure is kept: it is what the policy uses, and a snapshot holds
+   * nothing it does not need.
+   */
+  private async askOutside(
+    subject: SubjectIdentity,
+    customerReference: string | null,
+  ): Promise<Pick<DecisionInputs, 'fraud' | 'incomeOnFile'>> {
+    const [fraud, incomeOnFile] = await Promise.all([
+      this.ask('fraud check', () => this.fraudCheck.check(subject)),
+      this.ask('customer profile service', async (): Promise<IncomeOnFile> => {
+        if (!customerReference) {
+          // An applicant the core does not know has no profile to ask for.
+          throw new Error('The applicant has no core customer reference.');
+        }
+        const profile =
+          await this.customerProfile.getProfile(customerReference);
+        return {
+          provider: profile.provider,
+          monthlyIncomeCentavos: profile.monthlyIncomeCentavos,
+        };
+      }),
+    ]);
+    return { fraud, incomeOnFile };
   }
 
   /**

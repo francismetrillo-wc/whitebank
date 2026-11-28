@@ -173,6 +173,29 @@ the application is referred with `R-BUREAU-UNAVAILABLE` or
 once the service is back. A knockout that can still be evaluated still
 declines.
 
+**Policy version 2, in edition 2.0.** The rules above are policy v1, which
+is what edition 1.0 decides with. Edition 2.0 decides with policy v2: v1,
+number for number, and two more reasons to refer an application that would
+be approved. Neither can decline, and neither softens a decline.
+
+| Code | Refers when |
+|---|---|
+| `R-FRAUD-FLAG` | The fraud check raised a flag on the applicant |
+| `R-INCOME-MISMATCH` | The declared income is more than 10% above the income the bank has on file for the customer |
+| `R-FRAUD-UNAVAILABLE` | The fraud check did not answer: no score, and the decision can be run again |
+| `R-PROFILE-UNAVAILABLE` | The customer profile service, which holds the income on file, did not answer: the same |
+
+The income comparison is made on whole centavos, with no rounding at the
+line: for an income on file of ₱78,000.00, a declared ₱85,800.00 (exactly
+10% above) passes and ₱85,800.01 refers. The fraud check's answer and the
+income on file are stored in the decision record with everything else the
+policy was given, so a v2 decision replays like any other, and a record
+made under v1 is replayed under v1 in either edition. v1's file is not
+edited to make v2: v2 stands beside it, and two tests hold them together.
+One requires every number of v1 in v2, equal. The other decides 73,920
+combinations with both, placed on each of v1's thresholds and one step to
+each side, and requires the same result.
+
 With the seeded files, on any day in December 2026:
 
 | Applicant | Request | Outcome |
@@ -394,15 +417,19 @@ for it**, and says so on every screen.
 
 ```
 borrower's app (page) --> loan microservice --> lending API (edition 2.0)
-   :4002                    :4003   |              :4001
-                                    +--> customer profile service :4004
+   :4002                    :4003   |              :4001  |
+                                    |                     +--> fraud check :4005
+                                    +--> customer profile service :4004 <--+
 ```
 
-The fraud check (:4005) and the e-signature service (:4006) run too, and
-answer on their own addresses, but nothing asks them yet: the decision in
-edition 2.0 is still policy v1, and an approved application is not yet
-offered to the borrower for signature. Those are the next parts of this
-change (`openspec/changes/add-borrower-journey/tasks.md`, groups 5 to 7).
+When lending decides an application in edition 2.0 it asks the fraud check
+about the applicant and the customer profile service for the income on
+file, beside the credit bureau and the screening service (see "Policy
+version 2" under [The automated decision](#the-automated-decision)). The
+e-signature service (:4006) runs too, and answers on its own address, but
+nothing asks it yet: an approved application is not yet offered to the
+borrower for signature. That is the next part of this change
+(`openspec/changes/add-borrower-journey/tasks.md`, groups 6 and 7).
 
 - **The borrower's app** (http://localhost:4002) opens with Maria Santos
   signed in; "Signed in as" switches to the other seeded customers. The
@@ -434,6 +461,18 @@ the failure up. To see it: set the customer profile service to an outage,
 apply as Maria Santos (the page says which service was unavailable, and
 nothing is created), then press Apply again. Every simulated service also
 has the same control on its own address (`GET` and `PUT /control`).
+
+The fraud check has no screen. It is set from the command line:
+
+```bash
+curl -X PUT http://localhost:4005/control -H 'Content-Type: application/json' -d '{"nextCall":"OUTAGE"}'
+```
+
+Then submit an application in the staff console at http://localhost:4000:
+it is referred with `R-FRAUD-UNAVAILABLE` and no score, and **Run the
+decision again** decides it once the fraud check answers. To see the
+income check, capture Maria Santos's application there with a declared
+income of ₱85,800.01: it is referred with `R-INCOME-MISMATCH`.
 
 Open the page at `http://localhost:4002`, as written: the loan
 microservice allows that origin and no other, so the same page opened as
@@ -570,6 +609,7 @@ Where the tests for each thing are:
 | What is tested | Where |
 |---|---|
 | The decision rules: knockouts before any score, every band at its boundary, each referral trigger; approve, refer and decline | `apps/api/src/decisioning/policy/policy-v1.spec.ts`, `apps/api/test/decisions.e2e-spec.ts` |
+| Edition 2.0: policy v2's fraud flag and income mismatch at their boundaries; that v2 has every number of v1 and decides as v1 does over 73,920 combinations; a fraud check or profile service that does not answer; replay of a v1 record in edition 2.0 | `apps/api/src/decisioning/policy/policy-v2.spec.ts`, `apps/api/test/decisions-v2.e2e-spec.ts`, `apps/api/src/simulators/outside-adapters.spec.ts` |
 | A stored decision replays to the same result, and one that was altered does not | `apps/api/test/decisions.e2e-spec.ts`, `apps/api/src/decisioning/decision.service.spec.ts` |
 | Amounts and tenors outside the product's limits; incomplete applications | `apps/api/test/applications.e2e-spec.ts`, `apps/api/src/applications/application-rules.spec.ts` |
 | Role boundaries: every route, as every role and with no session | `apps/api/test/access-matrix.e2e-spec.ts`, `apps/api/test/access-rules.e2e-spec.ts`, and with each feature's tests |

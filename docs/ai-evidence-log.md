@@ -2053,6 +2053,133 @@ of edition 2.0 at two sizes.
 
 ---
 
+## 2026-11-29 · Policy version 2: the fraud check and the income check (pull request B)
+
+**What was asked.** The engineer's decisions from the planning: the fraud
+check is automated, with no screen, and answers "clear" for everyone; the
+income check uses the customer profile service, not a service of its own;
+a declared income more than 10% above the income on file refers, and a
+mismatch refers and never declines; both are a new policy version that
+only edition 2.0 uses.
+
+**Produced.** `policy-v2.ts`, beside `policy-v1.ts`. Adapters to the fraud
+check and the customer profile service that reach the real simulated
+services over HTTP and turn what happened into what the decision already
+understands: 503 is an outage, a deadline passed is a timeout, anything
+else that cannot be used is an error. The decision service asks both in
+edition 2.0, with the bureau and the screening service, and stores the
+fraud check's answer and the income on file in the record's inputs. The
+registry holds both versions in both editions and picks the current one by
+edition.
+
+**v1 is not edited, and how that is held.** v2 needs v1's rules in another
+order, and v1 does not export them. Rather than add `export` to a file a
+binding decision says is never edited once it has decided (ADR-003 R3), v2
+stands on its own and writes the rules out again. Two copies can drift, so
+a test compares them: 6,048 combinations (three ages, three lengths of
+employment, four amounts and six debt ratios at their boundaries, seven
+bureau files and four screening answers), each decided by both, with a
+clear fraud answer and an income on file equal to the declared one. v2
+must give v1's result but for the version and its two extra rules, which
+must not be triggered, and the combinations must reach all three outcomes.
+`git diff` shows no change to `policy-v1.ts` or to its tests.
+
+**Tested against the real services, not stand-ins.** The HTTP-level tests
+start the customer profile service and the fraud check as processes of
+their own, as Docker Compose does, and arm their failures through their
+own controls. So the adapter and the service are tested together. One
+test starts a profile service on data in which a customer is missing, and
+finds the application referred, not failed. A flag cannot be made by the
+real fraud check, which never flags; that one case uses a stand-in for the
+port, and the policy's own tests cover the rule.
+
+**Verified.** API unit 683 (29 for policy v2). API over HTTP 1,001: 21 new,
+and the channel's now run with the real services beside the API, since a
+decision in edition 2.0 asks them. Console 568. Browser: four more tests
+of edition 2.0, one of which reads the README, finds the command that sets
+the fraud check to fail, runs it as written, and then sees the referral
+and the decision run again in the console.
+
+**Broken on purpose, each caught.** The 10% line itself counted as a
+mismatch (two tests fail); a silent fraud check treated as clear (three);
+a fraud flag declining (three); one of v1's numbers changed in v2 alone
+(the comparison fails).
+
+**Found by the tests.** With policy v2 in place, three tests of the first
+pull request failed: they expected an automatic approval from an edition
+2.0 system that had no fraud check or profile service to ask. That is the
+rule working: a service that does not answer refers. Those tests now start
+the real services.
+
+**Limits of this evidence.** The fraud check never flags, so a flagged
+referral is not something a reviewer can produce by hand. The income on
+file equals lending's own applicant record in the seeds; the two would
+differ in a real bank, and the test of a mismatch declares an income that
+differs from both.
+
+---
+
+## 2026-11-29 · Independent reviews of pull request B: a test that proved less than it said
+
+Two agents on Sonnet, neither of which wrote the code. Both read
+`policy-v1.ts` against `policy-v2.ts` line by line and found them the same
+but for the two new triggers and the four new codes. The code reviewer
+approved; the spec reviewer **rejected**, for a sentence that was false.
+
+**What was false.** The plan, the tasks and this log said the comparison
+test ran "every knockout, band and trigger of v1 at its boundaries". It
+did not. Its 6,048 combinations used the bureau scores 748, 705, 640 and
+500, so the floor at 660 was never reached and the others were probed from
+well above; debt at 0, 15%, 40% and 50% of income, so the lines at 20% and
+30% were never reached; the ages 20, 31 and 66, never 21 or 65. Both
+reviewers showed the same thing independently: a threshold moved in v2
+alone would have passed. Since v2 is a copy of v1 by decision, the test
+that holds the copy to the original is the control that matters, and it
+was weaker than the agent had said. The entry above this one repeats the
+claim and is left as it was written; this entry corrects it.
+
+**What it is now.** Two tests. One requires every number of v1 to be in
+v2, equal. The other runs 73,920 combinations through both, with values
+on each of v1's lines and one step to each side: the ages 21 and 65; debt
+at 20%, 30%, 40% and 50%; the bureau scores 620, 660, 700 and 740; the
+automatic approval limit; the ten-year cap on years with the employer. It
+also requires that the combinations reach every outcome, all five grades
+and every line of points the scorecard has, so that it cannot quietly stop
+covering something. Four changes were then made to v2 on purpose, each of
+a kind the old test would have missed, and each is caught: a debt band
+moved from 30 to 31 (both tests fail); "below" read as "at or below" with
+the numbers untouched; a bureau floor read as "above"; the maximum age
+read as "below 65".
+
+**A fault the new tests found.** A reviewer noted that an answer from a
+service that is not well formed had no test at the adapter. Writing those
+tests showed one adapter behaviour that was wrong: when a service stayed
+silent until the deadline, the adapter reported an outage, not a timeout.
+It told the deadline's error by asking whether it was an `Error`, and that
+answer depends on where the error was made. No earlier test saw it,
+because the decision's own timer, set to the same wait, usually reports
+the timeout first. The adapter now tells the error by its name alone, and
+so does the loan microservice.
+
+**Also from their notes.** An answer from a service that sends the request
+elsewhere is not followed. A service address may end in a slash. The test
+helper that starts the real services leaves no process and no directory
+behind when one fails to start, and a service that ignores a request to
+stop is stopped after three seconds. The registry has tests of its own for
+each edition. The README's table of tests names the new ones.
+
+**A fault in how the agent ran its own tests.** The first gate on this
+branch failed 950 tests. The cause was not in the branch: the agent was
+building the next pull request in a second working copy, and both copies
+used one test database; the second copy's migration added a table there
+that this branch's tests do not know how to empty. The second copy now has
+a test database of its own. Nothing was merged on the strength of the
+failed run, and the gate was run again from a clean database.
+
+**After the fixes.** API unit 717. API over HTTP 1,001.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
