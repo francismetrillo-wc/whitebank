@@ -56,8 +56,8 @@ jobs:
         run: pnpm exec turbo run lint test test:e2e build
 
   # The full QA pass: every test layer, ending with a browser driving the Docker Compose stack.
-  # Paused while the application is being built, so it runs only when started by hand.
-  # To make it a gate on every pull request again, remove the `if` below.
+  # Started by hand: it builds the containers and drives a browser through every flow,
+  # which takes several minutes. To make it a gate on every pull request, remove the `if` below.
   qa:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

@@ -4,10 +4,10 @@ description: Run QA on a change. Derives test cases from its spec scenarios, che
 ---
 # QA
 
-> **Paused while the application is being built** (the engineer's decision,
-> 28 November 2026). QA automation restarts when every slice is built, as one
-> full pass. Until then do not run this skill, the `qa-tester` agent or
-> `pnpm qa`, and do not add tests under `qa/tests`, unless the engineer asks.
+> **In use.** QA automation was paused while the slices were built and was
+> taken up again on 28 November 2026, at the engineer's request: the browser
+> tests in `qa/tests` cover every flow, and a change to a console page
+> changes or adds its browser test in the same pull request (AGENTS.md).
 >
 > **Model:** QA runs on a lower-cost model (Sonnet). The `qa-tester` agent is
 > configured that way; do the same when running this skill through any agent.

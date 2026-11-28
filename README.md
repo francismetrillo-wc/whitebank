@@ -492,9 +492,18 @@ run. It then writes `docs/qa/automation-test-report.md` from the result
 files the test runners produced. That report is generated, never edited.
 Its header says which code it covered and when.
 
-The full pass is paused: the finished build is tested by the engineer. The
-browser tests in `qa/tests` describe the foundation only, and no report is
-committed until a full pass has been run.
+The browser tests in `qa/tests` take every flow through the console as
+its users would: signing in as each role, capturing an application, a loan
+approved automatically and booked, a referred loan reviewed, approved within
+an authority limit and booked, and a service that fails with its retry. To
+watch them in a visible browser, slowed enough to follow:
+
+```bash
+pnpm --filter @whitebank/qa system-test:watch
+```
+
+They add applications to the database they run against. See "Starting
+again" above to empty it.
 
 First time on a machine, run `pnpm qa:install` to download the browser.
 
@@ -509,7 +518,7 @@ packages/
 qa/             QA automation: browser and whole-system tests, and the report generator
 openspec/       Behaviour specs and change proposals
 docs/adr/       Binding decisions, with numbered rules
-docs/qa/        The automation test report, once `pnpm qa` has written one
+docs/qa/        The automation test report, written by `pnpm qa`
 docs/           AI evidence log
 ```
 

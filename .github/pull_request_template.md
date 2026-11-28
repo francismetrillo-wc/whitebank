@@ -8,7 +8,7 @@
 ## Verification
 - Automated: <N> unit and HTTP-level tests passed (`pnpm lint`, `pnpm test`, `pnpm test:e2e`)
 - Manual: <Scenarios walked>
-- Full QA pass: paused until the build is complete <!-- when it has run: PASSED, N of N, and docs/qa/automation-test-report.md is regenerated in this PR -->
+- Full QA pass (`pnpm qa`): <PASSED, N of N; docs/qa/automation-test-report.md is regenerated in this PR> <!-- or: not run, and why -->
 - Not verified: <what, and why>
 
 ## ADR violations

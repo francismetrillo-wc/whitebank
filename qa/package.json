@@ -5,6 +5,7 @@
   "description": "QA automation: browser and API tests against the running system, and the automation test report",
   "scripts": {
     "system-test": "playwright test",
+    "system-test:watch": "QA_SLOW_MO=${QA_SLOW_MO:-250} playwright test --headed --project=desktop",
     "lint": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

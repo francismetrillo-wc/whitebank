@@ -30,10 +30,18 @@ export default defineConfig({
     ["html", { outputFolder: path.join(resultsDir, "html"), open: "never" }],
   ],
 
+  // A journey is many pages, each loaded from the real system.
+  timeout: 120_000,
+
   use: {
     baseURL: consoleUrl,
     trace: "retain-on-failure",
-    screenshot: "only-on-failure",
+    // A picture of where each test ended, passed or failed.
+    screenshot: "on",
+    // To watch a run: `pnpm --filter @whitebank/qa system-test:watch`. Each
+    // action is then slowed by QA_SLOW_MO milliseconds so that it can be
+    // followed.
+    launchOptions: { slowMo: Number(process.env.QA_SLOW_MO ?? 0) },
   },
 
   projects: [

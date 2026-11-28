@@ -1,8 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { expectedEnvironment } from "./support";
+import { expectedEnvironment, signInAs } from "./support";
 
+/**
+ * The start page of the console, once signed in: who is signed in, and the
+ * state of the system behind it.
+ */
 test.describe("Staff console: system status", () => {
   test.beforeEach(async ({ page }) => {
+    // The start page is shown to a signed-in user only.
+    await signInAs(page, "paolo");
     await page.goto("/");
     // The status streams in after the page shell. Every test below is about
     // what staff see once it has arrived, so wait until it is actually shown.
@@ -12,8 +18,9 @@ test.describe("Staff console: system status", () => {
   test("opens on the staff console", async ({ page }) => {
     await expect(page).toHaveTitle(/WhiteBank Lending/);
     await expect(
-      page.getByRole("heading", { name: "Staff console" }),
+      page.getByRole("heading", { name: "Welcome, Paolo Tan" }),
     ).toBeVisible();
+    await expect(page.getByTestId("welcome-role")).toBeVisible();
   });
 
   test("replaces the loading placeholder with the status", async ({ page }) => {
