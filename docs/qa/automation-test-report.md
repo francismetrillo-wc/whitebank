@@ -1,0 +1,2016 @@
+# Automation test report
+
+**Result: PASSED.** All 1958 automated tests passed, and the static checks are clean.
+
+| | |
+|---|---|
+| Run at | November 28, 2026 at 8:28 PM (Philippine time) |
+| Code under test | branch `fix/checked-submit-in-a-browser`, commit `da0ef13`, no uncommitted changes |
+| System under test | The Docker Compose stack built from this code: PostgreSQL, the API and the staff console |
+| Toolchain | Node 22.23.5, pnpm 9.15.9, Playwright 1.65.1 |
+| Command | `pnpm qa` |
+
+## Summary
+
+| Layer | What it proves | Tool | Tests | Result |
+|---|---|---|---|---|
+| Static checks | Lint and type checks pass for every package | ESLint, TypeScript | n/a | passed |
+| API unit | Rules and helpers behave correctly in isolation | Jest | 618 | 618 passed |
+| Console unit | The console's own logic: formatting and its API client | Vitest | 556 | 556 passed |
+| API over HTTP | Real requests against a real PostgreSQL get the right answer | Jest, supertest | 709 | 709 passed |
+| System | The whole system works the way a reviewer runs it: a browser and HTTP calls against the Docker Compose stack | Playwright, Chromium | 75 | 75 passed |
+| **Total** | | | **1958** | **1958 passed, 0 failed, 0 skipped** |
+
+## Every test
+
+### API unit
+
+| Result | Test | File |
+|---|---|---|
+| PASS | findShapeProblems › accepts an ordinary request body | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value undefined | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value null | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value 0 | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value 42 | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value true | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value "" | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value "paolo.tan" | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a field, naming the field | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a nested field, with a dotted path and the list position | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a single named value, such as a route parameter | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a field name, without repeating the name | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › names the whole value when the problem is at its top level | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › nesting › is accepted up to the limit | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › nesting › is refused one level past the limit | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › nesting › is refused at a depth that would exhaust the stack of a recursive walk | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › reports a limited number of problems however many there are | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › passes a sound value through unchanged | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › refuses an unsound body as a validation failure listing the field | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › names a route parameter by its name | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › leaves alone what the API itself attached to the request | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | validateEnv › applies defaults for the optional variables | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses a waiting time of "0" for external services | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses a waiting time of "-1" for external services | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses a waiting time of "soon" for external services | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses a waiting time of "2.5" for external services | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › accepts a waiting time given in milliseconds | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses to start without APP_ENV: the environment is never assumed | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › converts numbers from the strings the process environment gives it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses to start without DATABASE_URL | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses to start without a demo password: there is no built-in one | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses a demo password shorter than eight characters | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses an environment name it does not know | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses a PORT that is not a valid port number | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › refuses a rate limit of zero | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | PolicyRegistry › decides new applications with v1 and can find v1 by its version | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | PolicyRegistry › has no answer for a version that never existed | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | PolicyRegistry › keeps an old version callable when a newer one becomes current | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | the strong applicant these tests start from › scores 742, grade A, and is approved with nothing to explain | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the strong applicant these tests start from › shows how the score is made up | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the strong applicant these tests start from › lists every rule with its result and what it looked at | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the strong applicant these tests start from › is a pure function: the same inputs give the same result, and are not changed | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › born 2005-12-02, aged 20 on 1 December 2026: DECLINE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › born 2005-12-01, aged 21 on 1 December 2026: APPROVE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › born 1961-12-01, aged 65 on 1 December 2026: APPROVE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › born 1960-12-01, aged 66 on 1 December 2026: DECLINE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › declines an existing default, without a score | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › declines a sanctions match, without a score | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › declines debt one centavo above half of income, and not debt at exactly half | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › reports every knockout that failed, in the order of the rules | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | knockouts run before any score › recommends nothing and prices nothing for a decline | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 740: 235 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 739: 205 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 700: 205 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 699: 170 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 660: 170 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 659: 130 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 620: 130 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 619: 80 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a full file with a bureau score of 300: 80 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a thin file: 145 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › obligations of 1999999 against an income of 10000000: 87 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › obligations of 2000000 against an income of 10000000: 70 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › obligations of 2999999 against an income of 10000000: 70 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › obligations of 3000000 against an income of 10000000: 45 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › obligations of 3999999 against an income of 10000000: 45 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › obligations of 4000000 against an income of 10000000: 15 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › obligations of 5000000 against an income of 10000000: 15 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › employed since 2026-12-01, decided on 1 December 2026: 0 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › employed since 2025-12-02, decided on 1 December 2026: 0 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › employed since 2025-12-01, decided on 1 December 2026: 10 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › employed since 2016-12-01, decided on 1 December 2026: 100 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › employed since 2006-01-01, decided on 1 December 2026: 100 points | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › takes exactly 70 points for a missed payment in the last 12 months | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 740 is grade A | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 739 is grade B | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 700 is grade B | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 699 is grade C | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 600 is grade C | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 599 is grade D | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 560 is grade D | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › a score of 559 is grade E | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | scorecard points › scores an applicant the bureau does not know as a thin file | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | bands › declines at 599 and refers at 600 | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | bands › refers at 700 only when a trigger applies, and approves otherwise | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the band of a score, at the exact boundaries › a score of 599: DECLINE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the band of a score, at the exact boundaries › a score of 600: REFER | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the band of a score, at the exact boundaries › a score of 699: REFER | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the band of a score, at the exact boundaries › a score of 700: APPROVE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the band of a score, at the exact boundaries › a score of 0: DECLINE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the band of a score, at the exact boundaries › a score of 850: APPROVE | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | the band a score falls in, at each boundary › refers at 690 and approves at 700 with no trigger | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | referral triggers › approves at the automatic approval limit and refers one centavo above it | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | referral triggers › refers an identity that is not verified, with that one reason | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | referral triggers › refers a thin file that would otherwise be in the referral band, listing both | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | referral triggers › lists the reasons of a referral in the fixed order | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | referral triggers › does not soften a decline on score: only D-SCORE, and nothing recommended | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | recommended terms › recommends the requested terms for an approval | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | recommended terms › caps a thin file at 10000000 centavos | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | recommended terms › applies the lower of two caps | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | recommended terms › does not raise a request that is already below the cap | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | recommended terms › leaves the amount alone when no cap applies to the referral | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › refers without a score when the bureau did not answer, and says only that | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › refers even a strong applicant when screening did not answer | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › names both services, the bureau first, when neither answered | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › claims nothing else: a large amount is not mentioned during an outage | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › still declines on a knockout it can evaluate, with only that code | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › treats a OUTAGE the same way | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › treats a TIMEOUT the same way | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › treats a ERROR the same way | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | a service that did not answer › never approves on missing data, whatever else is true | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | reason codes › are these, with these sentences, in the order they are listed on a decision | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | reason codes › come with their sentence on every decision that has one | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | reason codes › are always listed in that fixed order | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › 4000000 of 10000000 is above 40%: false | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › 4000001 of 10000000 is above 40%: true | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › 3900000 of 7800000 is above 50%: false | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › 3900001 of 7800000 is above 50%: true | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › 1 of 3 is above 33%: true | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › 1 of 3 is above 34%: false | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › shows 1200000 of 7800000 as 15.38%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › shows 600000 of 5600000 as 10.71%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › shows 3010000 of 7000000 as 43.00%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › shows 3500000 of 18000000 as 19.44%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › shows 0 of 6000000 as 0.00%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › shows 3900001 of 7800000 as 50.00%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | debt to income › stays exact for the largest amounts a request may carry | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
+| PASS | isRoleAllowed › refuses every role when a route declares nothing | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › refuses every role when a route declares an empty list | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › allows exactly the roles a route declares | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › does not treat the supervisor as a kind of loan operations user | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › refuses a request that has no user | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | password hashing › accepts the password it was made from | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › refuses any other password | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › never stores the password, and salts each hash differently | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › refuses a stored value that is not one of its own hashes | `apps/api/src/auth/password.spec.ts` |
+| PASS | checkRecommendedTerms › allows 2000000 centavos over 6 months | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › allows 2000000 centavos over 36 months | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › allows 20000000 centavos over 36 months | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › allows 12000000 centavos over 24 months | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › refuses one centavo below the minimum, naming the limits | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › refuses one centavo more than was applied for, naming that amount | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › names the product limit, not the amount applied for, when both are passed | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › refuses a tenor of 5 months | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › refuses a tenor of 37 months | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › refuses a tenor of 0 months | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | checkRecommendedTerms › reports the amount and the tenor when both are wrong | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls terms other than the ones applied for a counter-offer | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls the system’s own terms no override | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls one centavo more than the system recommended an override | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls one centavo less than the system recommended an override | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls another tenor than the system recommended an override | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls the terms applied for than the system recommended an override | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls a decline an override, always | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | isCounterOffer and isOverride › calls anything an override when the system recommended no terms | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the amount at stake and the authority limit › measures an approval by what would be lent, and a decline by what was applied for | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the amount at stake and the authority limit › counts an amount at the limit as within it, and one centavo above as not | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the amount at stake and the authority limit › lets a limit of zero, or no limit, cover nothing | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer RECOMMEND on a referral whose decision is complete | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a referral made without a service | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a DRAFT application | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a SUBMITTED application | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a AUTO_APPROVED application | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a DECLINED application | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a RECOMMENDED application | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a ESCALATED application | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers a loan officer nothing on a APPROVED application | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver within authority APPROVE, DECLINE and RETURN | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver at the limit a decision, and one centavo above it only ESCALATE and RETURN | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver above authority only RETURN once the case is escalated | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver with enough authority a decision on an escalated case | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › does not offer APPROVE on a recommendation to decline, and measures it by the amount applied for | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers the maker of the recommendation nothing, whatever their authority | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver with a limit of zero, or none, only ESCALATE and RETURN | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver nothing on a REFERRED application, even one once recommended | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver nothing on a APPROVED application, even one once recommended | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver nothing on a DECLINED application, even one once recommended | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers an approver nothing on a AUTO_APPROVED application, even one once recommended | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers LOAN_OPS nothing | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | reviewFor › offers LOAN_OPS_SUPERVISOR nothing | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the review reasons › are six codes, in this order, each with its sentence | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › writes 120 basis points as 1.20% | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › writes 140 basis points as 1.40% | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › writes 160 basis points as 1.60% | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › writes 5 basis points as 0.05% | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › writes 1000 basis points as 10.00% | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › writes 0 basis points as 0.00% | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › refuses 1.5 | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › refuses -1 | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | formatRateBp › refuses NaN | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › a recommendation as applied for | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › a counter-offer that overrides the system, with its reason | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › a counter-offer that agrees with the system says nothing about differing | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › a recommendation to decline | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › an approval | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › a decline by an approver | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › a return | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | the sentences of the case history › an escalation | `apps/api/src/review/review-rules.spec.ts` |
+| PASS | booking rules › which applications loan operations may see › are the approved ones and those further along towards being booked | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › which applications loan operations may see › knows the two loan operations roles and no other | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › answers "not found" for no application, whatever the act | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › answers "not found" for an application that is DRAFT: not yet approved, or never | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › answers "not found" for an application that is SUBMITTED: not yet approved, or never | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › answers "not found" for an application that is REFERRED: not yet approved, or never | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › answers "not found" for an application that is RECOMMENDED: not yet approved, or never | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › answers "not found" for an application that is ESCALATED: not yet approved, or never | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › answers "not found" for an application that is DECLINED: not yet approved, or never | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › AUTO_APPROVED allows SUBMIT and answers "wrong state" to every other act | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › APPROVED allows SUBMIT and answers "wrong state" to every other act | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › BOOKING_PENDING_CHECK allows CHECK and answers "wrong state" to every other act | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › BOOKING_FAILED allows RETRY and answers "wrong state" to every other act | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › BOOKED allows null and answers "wrong state" to every other act | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › refuses a check by the user who made the booking, by user id | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › checks the status before the maker: the maker checking a booking that is not pending is told "wrong state" | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › lets the maker retry: the check was someone else’s, and it stands | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › why an act is refused, in order › does not apply the maker’s rule to a submission | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › on an application that is AUTO_APPROVED: the loan operations user may submit, the supervisor nothing | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › on an application that is APPROVED: the loan operations user may submit, the supervisor nothing | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › on a booking awaiting its check: the supervisor may check, and its maker, a loan operations user, nothing and nothing blocked | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › on a failed booking: both may retry | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › on a booked loan: neither may do anything | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › tells a supervisor who made the booking that the check is blocked as their own, only while it awaits its check | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › offers a LOAN_OFFICER nothing, whatever the status | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › offers a APPROVER nothing, whatever the status | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › what a user may do about a booking › offers nobody anything on an application that is not yet approved | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › agrees as the simulated core gives it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with the principal changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with the tenor changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with the rate changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with the total to repay changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one instalment removed changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with two instalments’ numbers exchanged changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one due date made equal to the one before changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one due date made 2027-02-30 changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with the first due date made the opening date changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one instalment’s amount changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one principal part changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one interest part changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one part made negative changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one amount made a fraction changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with one amount made too large to be held exactly changed | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an opening date that is not a date | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with no account reference | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an account reference that is not text | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an account reference with the character NUL in it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an account reference with a line break in it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an account reference with a letter outside ASCII | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an account reference with half of a surrogate pair in it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an account reference with a character that reverses the text | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an account reference of 101 characters | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with a provider’s name with the character NUL in it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with a provider’s name of 101 characters | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with a provider’s name that is empty | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with a provider’s name that is not text | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with no provider named | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with a mode that is not one | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with no schedule at all | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › does not agree with an amount that is not a number | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › agrees with a reference and a provider’s name of exactly 100 characters, the longest lending stores | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › agrees with an answer whose interest is lower than the formula gives, as long as it adds up: lending holds no formula to tell | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the core’s answer agrees with the booking › never puts an amount in the sentence it returns | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › agrees when it released the booking’s principal for the core’s account | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with another amount | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with another account | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with an amount that is not whole | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with no reference | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a reference with the character NUL in it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a reference of 101 characters | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a reference that is not text | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a reference with a line break in it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a reference with a letter outside ASCII | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with no time | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with words with a number in them where the time belongs | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a number where the time belongs | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a time on 30 February | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a time in another zone | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a time with a fraction of ten digits | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a time in the year 0000 | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a time that names no zone | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a time before the year 1, which the database does not hold | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a symbol where the time belongs | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a provider’s name with the character NUL in it | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a provider’s name that is empty | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a provider’s name that is not text | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with a provider’s name of 101 characters | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › does not agree with no provider named | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › agrees with a time written with +00:00, and finer than a millisecond | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › whether the disbursement service’s answer agrees with the booking › agrees with a time written without a fraction, and a reference and a provider’s name of exactly 100 characters | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses nothing where an account was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses null where an account was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a sentence where an account was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a number where an account was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a list where an account was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a schedule that holds null where an instalment was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a schedule that holds nothing where an instalment was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a schedule that holds a sentence where an instalment was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a schedule that holds a number where an instalment was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a schedule that holds a list where an instalment was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › does not go through a schedule of the wrong length, however long it says it is | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a schedule with a place left empty, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses nothing where a release was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses null where a release was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a sentence where a release was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a number where a release was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › refuses a list where a release was expected, and does not throw | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › an answer that is not well formed at all › returns a sentence for anything at all: an account made of the wrong kinds of thing | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is simulated when the answer says so | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is sandbox when the answer says so | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is live when the answer says so | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from a mode that does not exist | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from a mode that is not text | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from no mode | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from no provider | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from a provider that is not an object | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from null | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from nothing | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › the mode an answer states for its provider › is not taken from a sentence | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › amounts too large to add exactly › agrees when the parts add up to the largest amount there is | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › amounts too large to add exactly › does not agree when the parts add up to more than can be held exactly: the sum cannot wrap round to the principal | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | booking rules › amounts too large to add exactly › does not agree when the principal plus the interest is more than can be held exactly | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | isCalendarDate › accepts 2026-12-01 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2028-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2000-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2027-12-31 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › accepts 2027-04-30 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 30 February | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 29 February of a year that is not a leap year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 29 February 2100, which is not a leap year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses 31 April | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses month 13 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses the year 0000 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses month 0 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses day 0 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a date in words | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a date with a time | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a short year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a five-digit year | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses nothing | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses a number | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses null | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isCalendarDate › refuses undefined | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.000Z, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00Z, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.5Z, which is read as the instant 2026-12-01T02:00:00.500Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00+00:00, which is read as the instant 2026-12-01T02:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.123456+00:00, which is read as the instant 2026-12-01T02:00:00.123Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T02:00:00.123456789Z, which is read as the instant 2026-12-01T02:00:00.123Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2026-12-01T23:59:59.999999999Z, which is read as the instant 2026-12-01T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 2028-02-29T23:59:59.999Z, which is read as the instant 2028-02-29T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 0001-01-01T00:00:00.000Z, which is read as the instant 0001-01-01T00:00:00.000Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › accepts 9999-12-31T23:59:59.999999999Z, which is read as the instant 9999-12-31T23:59:59.999Z | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses words with a number in them, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a number, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses 30 February, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses hour 24, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a time in another zone, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a time that names no zone, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a date without a time, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a time without seconds, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a space where the T belongs, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a small z, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses the year 0000, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a fraction of ten digits, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses an offset of minus nothing, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a year before the year 1, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a six-digit year, which JavaScript would read as a date | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses minute 60 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses second 60 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses month 13 | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a date in words | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a fraction with no digits | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses text after the instant | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses nothing | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses null | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses undefined | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a date object | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | isUtcInstant › refuses a symbol | `apps/api/src/common/calendar-date.spec.ts` |
+| PASS | toProblemDetails › gives a refusal its own stable type and title | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › lists the fields a business refusal is about | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › leaves the field list out of a refusal that is not about a field | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › maps an HTTP exception to a plain problem with the standard title | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › lists each invalid field on a validation failure | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › keeps the 4xx status of an error raised by middleware, without its message | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › does not trust a 5xx status claimed by a foreign error | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › never sends the message of an unexpected error to the caller | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | flattenValidationErrors › uses a dotted path for nested fields | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | checkProductLimits › amount of ₱19,999.99, one centavo below the minimum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › amount of ₱20,000.00, the minimum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › amount of ₱150,000.00 | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › amount of ₱500,000.00, the maximum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › amount of ₱500,000.01, one centavo above the maximum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › amount of zero | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › amount of the largest amount a request may carry | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › tenor of 5 months, one below the minimum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › tenor of 6 months, the minimum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › tenor of 24 months | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › tenor of 36 months, the maximum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › tenor of 37 months, one above the maximum | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › tenor of zero | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › tenor of the longest tenor a request may carry | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › reports both when both are wrong | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › accepts a draft that has neither yet | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › checks the one that is entered when the other is not | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › states the limit in pesos and in months | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | checkProductLimits › uses the limits it is given, not fixed ones | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › finds nothing missing in a complete application | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › names requestedAmountCentavos when only that is missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › names requestedTenorMonths when only that is missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › names declaredMonthlyIncomeCentavos when only that is missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › names monthlyObligationsCentavos when only that is missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › names consentCreditBureau when only that is missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › names consentDataProcessing when only that is missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › names consentTerms when only that is missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › treats obligations of zero as an answer, not as missing | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › lists every item of an empty draft, in the order of the form | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › lists exactly what is missing and nothing else | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | missingForSubmission › says how to answer when there are no obligations | `apps/api/src/applications/application-rules.spec.ts` |
+| PASS | assertEmptyBody › accepts nothing | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › accepts null | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › accepts an empty object | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses one field, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses two fields, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a field that is empty, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a list, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a list of things, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a sentence, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a number, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses false, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | moves between statuses › allows DRAFT to SUBMITTED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to RECOMMENDED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to ESCALATED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows AUTO_APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_FAILED to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_FAILED to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › refuses every other move | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › has an entry for every status, so none can be forgotten | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets an approval go only to booking, nothing leave a decline, and nothing skip the decision | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets nothing be booked without a check, a failed booking fail again, and nothing leave a booked loan | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets nothing reach an approver without a recommendation, and no person approve without one | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › approves Maria Santos: 742, grade A | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Joel Reyes: 612, grade C, a thin file, and recommends ₱100,000.00 | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › declines Ramon Cruz on a sanctions match, without a score | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Nico Villareal: 615, grade C, for debt at 43% of income | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Rafael Gomez: 707, grade B, for the amount alone, and recommends the limit | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › gives every decline and referral among them at least one reason with its sentence | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | philippineDate › is the date in the Philippines, which is eight hours ahead of UTC | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-11-30T15:59:59.999Z is 2026-11-30 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-11-30T16:00:00.000Z is 2026-12-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-12-01T02:00:00.000Z is 2026-12-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-12-31T16:00:00.000Z is 2027-01-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2005-12-02 to 2026-12-01 is 20 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2005-12-01 to 2026-12-01 is 21 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1961-12-01 to 2026-12-01 is 65 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1960-12-01 to 2026-12-01 is 66 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1960-12-02 to 2026-12-01 is 65 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2026-12-01 to 2026-12-01 is 0 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2025-12-02 to 2026-12-01 is 0 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2025-12-01 to 2026-12-01 is 1 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2016-12-01 to 2026-12-01 is 10 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2006-01-01 to 2026-12-01 is 20 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1995-03-14 to 2026-12-01 is 31 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2019-06-01 to 2026-12-01 is 7 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2023-09-01 to 2026-12-01 is 3 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2018-04-01 to 2026-12-01 is 8 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2012-03-01 to 2026-12-01 is 14 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › counts a 29 February birthday from 1 March in a year without one | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › is never negative, even for a date in the future | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › refuses anything that is not an ISO date | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | centavos › accepts a whole number of centavos | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a number too large to be exact | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › reads a bigint column, which arrives as text, back as a number | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a stored value that a number cannot hold exactly | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › passes null through when writing, and checks everything else | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 0 centavos as ₱0.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 5 centavos as ₱0.05 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 99 centavos as ₱0.99 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 100 centavos as ₱1.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 1999999 centavos as ₱19,999.99 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 2000000 centavos as ₱20,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 15000000 centavos as ₱150,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 50000001 centavos as ₱500,000.01 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 100000000 centavos as ₱1,000,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 123456789012 centavos as ₱1,234,567,890.12 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats -250 centavos as -₱2.50 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
+| PASS | applySentValues › leaves alone what was not sent | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › clears a number sent as null | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › treats a consent sent as null as not given | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › accepts zero obligations as a value, not as "not sent" | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › does not change the values it was given | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › lists only the values that differ, with old and new | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › finds nothing when a save changes nothing | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › records a value being cleared and a value being entered | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with the amount in pesos and the tenor in months | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with nothing entered yet | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with only one of the two entered | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes each changed value with what it was and what it became | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › says "not entered" for an empty value and yes or no for a consent | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › records the consents and the terms version at submission | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 1 as APP-000001 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 42 as APP-000042 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 999999 as APP-999999 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | booking summaries › says what was submitted for booking | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says whose booking was checked | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says a retry was asked for | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says what was booked and what was disbursed | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says core banking did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says the disbursement service did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says core banking’s answer did not agree, that no funds were requested, and does not promise that a retry helps | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says the disbursement service’s answer did not agree, without saying that no funds were requested | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | whether a replayed result is the stored one › is, when every part is the same | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is, when the same content comes back with its keys in another order, as it does from the database | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another policy version | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another outcome | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another answer to whether it is complete | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a score one point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no score | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another grade | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with other points for one part | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one part missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another result for one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another value looked at by one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one rule missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another reason code | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with other words for one reason | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one reason missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with the reasons in another order | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a recommended amount one centavo higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another recommended tenor | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no recommended terms | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a rate one basis point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no pricing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | HealthController › reports ok, and that external services are simulated, when the database answers | `apps/api/src/health/health.controller.spec.ts` |
+| PASS | HealthController › answers 503 when the database does not answer | `apps/api/src/health/health.controller.spec.ts` |
+| PASS | the simulated credit bureau › Maria Santos: a FULL file, bureau score 748, 6 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Joel Reyes: a THIN file, bureau score null, 1 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Ramon Cruz: a FULL file, bureau score 655, 4 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Nico Villareal: a FULL file, bureau score 671, 5 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › Rafael Gomez: a FULL file, bureau score 698, 9 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › gives the same answer to the same question | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › has a thin, empty file for someone it does not know | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › fails as an outage when its next call is set to | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated credit bureau › does not answer at all when its next call is set to time out | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › verifies all five seeded applicants and matches only Ramon Cruz | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › verifies and clears someone it does not know | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › says where its answer came from | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › fails as an outage when its next call is set to | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | the simulated screening service › does not answer at all when its next call is set to time out | `apps/api/src/simulators/simulated-services.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › ₱150,000.00 over 24 months at 1.20% a month: every instalment is ₱8,050.00 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › ₱120,000.00 over 36 months at 1.60% a month: the last instalment takes the 12 centavos left over | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › an amount that divides into neither part evenly: 168016.8 rounds up, and both remainders go to the last instalment | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › exactly half a centavo rounds up: 1.5 to 2, and 0.5 to 1 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › just under half a centavo rounds down, and just over rounds up | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › a rate of zero gives no interest: 12 instalments of ₱1,000.00, all principal | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › a principal smaller than the tenor puts all of it in the last instalment | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › a single instalment is the whole loan | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › every schedule reconciles, to the centavo, across 126 combinations | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › interest and instalments are exact › gives the interest the formula gives, checked with whole-number arithmetic that shares nothing with it | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › instalments fall due monthly from the day the account was opened › a loan booked on the first of a month: the first on 2027-01-01, the last on 2028-12-01 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › instalments fall due monthly from the day the account was opened › a loan booked on the 31st: a shorter month uses its last day, and the 31st comes back | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › instalments fall due monthly from the day the account was opened › a schedule that crosses a leap February | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › instalments fall due monthly from the day the account was opened › the thirteenth instalment of a loan opened on 31 January 2027 falls on 29 February 2028 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › instalments fall due monthly from the day the account was opened › a year that divides by 100 and not by 400 has no 29 February | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › instalments fall due monthly from the day the account was opened › due dates always rise, and the first is after the opening date | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › instalments fall due monthly from the day the account was opened › the longest loan from the latest opening date still has four-digit years | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a tenor of zero | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a tenor of 601 months | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a tenor that is not whole | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a principal of zero | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a principal below zero | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a principal of 1000.5 centavos | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a rate of -1 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a rate of 1.5 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses the opening date 2027-02-30 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses the opening date 2027-02-29, in a year that is not a leap year | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses the opening date 1 December 2026 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses the opening date 2200-01-01 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses the opening date 1899-12-31 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses the opening date 2026-13-01 | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses terms whose interest cannot be calculated exactly | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses terms whose total to repay cannot be held exactly | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses terms whose product is one more than the largest exact number | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses terms whose product fits and whose total is far over the largest exact number | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses terms whose total is one more than the largest exact number | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a principal that is not a number held exactly, at a rate of zero | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › refuses a principal that is not a number | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts a tenor of 1, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts a tenor of 600, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts a principal of one centavo, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts a rate of zero, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts the opening date 2027-02-28, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts the opening date 2028-02-29, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts the opening date 2199-12-31, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts the opening date 1900-01-01, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts terms whose product is exactly the largest exact number, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts terms whose total is exactly the largest exact number, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › accepts the largest principal there is, at a rate of zero, just inside the limit | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › calculates the largest product exactly: 900719925474.0991 rounds down | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › the core refuses terms it cannot open an account for › calculates the largest total exactly: 900629862487.8503 rounds up, and the total is the largest exact number | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › is the only code that holds the formula, and divides no number by a number | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › is not changed by what the rest of the process does to decimal.js | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| PASS | repayment schedule (simulated core banking) › takes no setting from the shared decimal.js, not even one changed before this file was loaded | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+
+### Console unit
+
+| Result | Test | File |
+|---|---|---|
+| PASS | ApplicationForm, new application › starts with what is on file for the applicant | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › states the product's limits beside the amount and the tenor | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › points out a malformed amount at its field and sends nothing | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › sends a well-formed form to the action exactly as typed | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › sends the form in a browser, which ignores a submit asked for while it is still dispatching one | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › sends the form once when the button is pressed twice in quick succession | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › lets a corrected form through after a first attempt was held back | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › shows what the server refused at its field, and keeps what was typed | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, new application › drops the server's message for a field once the officer changes it | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, a draft › shows the draft as stored | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, a draft › tells the action which button was pressed | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | ApplicationForm, a draft › holds back Submit application, too, when a value is malformed | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | BookingCard › draws nothing for an application that has no booking and nothing to say about one | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › offers a loan operations user Submit for booking on an approved application | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › tells a supervisor that an approved application is waiting to be submitted, and offers nothing | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › tells the loan operations user that a pending booking is waiting for a supervisor, and offers nothing | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › offers a supervisor Check and book on a pending booking | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › tells the maker of a booking that someone else has to check it, and offers no Check | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › shows a booked loan: the reference, interest, 24 instalments of ₱8,050.00, the disbursement, each marked Simulated | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › shows all 36 instalments of a loan whose last one differs, and says why | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › shows a failed booking: Booking failed, which service did not answer, that retrying is safe, marked Simulated, and Retry | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › shows, on a loan booked by a retry, the failure as an earlier attempt and not as the state of the booking | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › does not promise that a retry helps when a service’s answer did not agree | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | BookingCard › shows a loan officer or an approver the loan and no action | `apps/backoffice/src/components/booking-card.test.tsx` |
+| PASS | every console page › is found: the start page, the applications pages and the simulation page | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › applications/[id]/booking/[act]/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › applications/[id]/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › applications/[id]/recommend/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › applications/[id]/review/[act]/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › applications/[id]/submit/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › applications/new/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › applications/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › approvals/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › bookings/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | every console page › simulation/page.tsx serves its content inside ConsolePage | `apps/backoffice/src/components/console-page.test.ts` |
+| PASS | DecisionPanel › shows Maria Santos's approval: the outcome, 742, grade A, policy v1, Simulated and the make-up of the score | `apps/backoffice/src/components/decision-panel.test.tsx` |
+| PASS | DecisionPanel › lists every rule with what it looked at and its result | `apps/backoffice/src/components/decision-panel.test.tsx` |
+| PASS | DecisionPanel › shows Joel Reyes's referral: 612, grade C, both reasons and the recommended terms | `apps/backoffice/src/components/decision-panel.test.tsx` |
+| PASS | DecisionPanel › shows Ramon Cruz's decline: the reason, and that no score was calculated | `apps/backoffice/src/components/decision-panel.test.tsx` |
+| PASS | DecisionPanel › says which service did not answer for a decision made without one | `apps/backoffice/src/components/decision-panel.test.tsx` |
+| PASS | DecisionPanel › offers to replay the decision, at the address the page gives it | `apps/backoffice/src/components/decision-panel.test.tsx` |
+| PASS | CaseHistory › lists the two entries by Paolo Tan, loan officer, then the decision by System, marked Simulated, each with its time in the Philippines | `apps/backoffice/src/components/decision-panel.test.tsx` |
+| PASS | RecommendForm › starts from the system's recommended terms, as an approval, with no reason chosen | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | RecommendForm › sends a counter-offer with its reason and rationale to the action, as typed | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | RecommendForm › points out a malformed amount at its field and sends nothing | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | RecommendForm › hides the terms for a decline, and still sends the form | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | RecommendForm › shows the server's explanation of an override without a reason, beside what was typed | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | RecommendForm › offers the way back to the application | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ApproverActForm › approves with one button and no fields | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ApproverActForm › escalates with one button and no fields | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ApproverActForm › does not send a decline with no reason and no note, and says what is missing | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ApproverActForm › sends a decline once it has a reason and a note | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ApproverActForm › needs a note to return, and asks for no reason | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › draws nothing when there is nothing to show and nothing to do | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › offers a loan officer Recommend on a referral | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › shows the recommendation: the terms, that it is a counter-offer and an override, the reason and the rationale | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › offers an approver within authority the three acts, with the amount against the limit | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › tells an approver the amount is above his authority, and offers Escalate and Return only | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › offers only Return once the case is escalated | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › tells the maker of the recommendation why nothing is offered | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › shows the approved terms, and who escalated and who approved | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › shows the approved terms of an automatic approval, which has no recommendation | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | ReviewCard › says which recommendation this is when a case has been returned and recommended again | `apps/backoffice/src/components/review-forms.test.tsx` |
+| PASS | SignedInOnly › hands the page back once the API has accepted the session | `apps/backoffice/src/components/signed-in-only.test.ts` |
+| PASS | SignedInOnly › hands nothing back when the session is not accepted | `apps/backoffice/src/components/signed-in-only.test.ts` |
+| PASS | SignedInOnly › does not hand the page back before the API has answered | `apps/backoffice/src/components/signed-in-only.test.ts` |
+| PASS | getSystemStatus › returns the API's health when the API answers | `apps/backoffice/src/lib/api.test.ts` |
+| PASS | getSystemStatus › calls the health endpoint of the configured API, ignoring a trailing slash | `apps/backoffice/src/lib/api.test.ts` |
+| PASS | getSystemStatus › reports the API as unreachable when the request fails | `apps/backoffice/src/lib/api.test.ts` |
+| PASS | getSystemStatus › shows the reason the API gives in its problem document | `apps/backoffice/src/lib/api.test.ts` |
+| PASS | getSystemStatus › falls back to the status code when the error body is not a problem document | `apps/backoffice/src/lib/api.test.ts` |
+| PASS | getSystemStatus › fails loudly, naming the variable, when the API address is not configured | `apps/backoffice/src/lib/api.test.ts` |
+| PASS | applicationFormSchema › turns what was typed into centavos, months and ticks | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › reads an empty field as not entered, which a draft allows | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › reads obligations of 0 as zero, not as not entered | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › says to enter an amount in pesos when the amount is not one | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › refuses a tenor of "24.5" | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › refuses a tenor of "two years" | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › refuses a tenor of "-6" | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › refuses a tenor of "1e2" | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › refuses a tenor of "12345" | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › reports every malformed field at once | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | applicationFormSchema › does not judge the lending rules: an amount of one peso is well formed | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | the form's starting values › fills in what is on file when an applicant is chosen | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | the form's starting values › shows obligations of zero on file as 0.00, not as empty | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | the form's starting values › shows a draft exactly as stored, empty where nothing was entered | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | the form's starting values › gives values that read back as what is stored | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | formInputFromFormData › reads text fields as typed and a ticked box as ticked | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | formInputFromFormData › ignores a file sent where text was expected | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | toApiValues › names the fields as the API does, with null for not entered | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › puts each message at the form field it concerns | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › keeps a message about something the form has no field for | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › copes with a refusal that names no fields | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for /problems/outside-product-limits | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for /problems/validation-failed | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for /problems/application-incomplete | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for /problems/wrong-state | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for /problems/not-found | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for /problems/not-permitted | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for /problems/rate-limited | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › says the right thing for about:blank | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › stateAfterFailure › turns a refusal into messages and keeps what was typed | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › stateAfterFailure › counts each answer, so the form is rebuilt each time | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › stateAfterFailure › says the service did not answer when it could not be reached | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › stateAfterFailure › throws on anything it cannot explain, such as the redirect to sign-in | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | refusals from the API › tells an unreachable API from a refusal | `apps/backoffice/src/lib/application-form.test.ts` |
+| PASS | statusLabel › shows DRAFT as Draft | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows SUBMITTED as Submitted, not yet decided | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows AUTO_APPROVED as Approved automatically | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows REFERRED as Referred for review | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows DECLINED as Declined | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows RECOMMENDED as Recommended, awaiting approval | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows ESCALATED as Escalated to a higher authority | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows APPROVED as Approved | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows BOOKING_PENDING_CHECK as Awaiting booking check | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows BOOKING_FAILED as Booking failed | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows BOOKED as Booked | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | statusLabel › shows a status it does not know yet as it is, not as nothing | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a draft both saving and submitting | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a SUBMITTED application neither | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a AUTO_APPROVED application neither | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a REFERRED application neither | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a DECLINED application neither | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a RECOMMENDED application neither | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a ESCALATED application neither | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers a APPROVED application neither | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | applicationActions › offers nothing for a status it does not know | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | amounts and tenors not yet entered › shows a dash for an empty amount and pesos for an entered one | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | amounts and tenors not yet entered › shows a dash for an empty tenor and months for an entered one | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | describeHistoryEntry › gives the name, the role as staff read it, the summary and Philippine time | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | describeHistoryEntry › shows a decision as the system's: the name System, no role, marked simulated | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | describeHistoryEntry › does not mark an entry simulated unless the API says so | `apps/backoffice/src/lib/applications.test.ts` |
+| PASS | the booking acts › are submit, check and retry, each with its route in the API | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | the booking acts › does not take "approve" from an address for an act | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | the booking acts › does not take "" from an address for an act | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | the booking acts › does not take "booking" from an address for an act | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | the booking acts › does not take "check/../retry" from an address for an act | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | the booking acts › does not take "CHECK" from an address for an act | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | the booking acts › says what each act will do, before it does | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | the booking acts › offers a link for each act the API allows, and for no other | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › tells the maker of a booking that someone else has to check it | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says an approved application is waiting to be submitted, to a user who cannot submit it | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says a pending booking is waiting for a supervisor, to a user who cannot check it | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says a failed booking can be retried by loan operations, to a user who cannot retry it | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says nothing is awaited for an application that is BOOKED | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says nothing is awaited for an application that is DRAFT | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says nothing is awaited for an application that is REFERRED | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says nothing is awaited for an application that is RECOMMENDED | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | what a user is told when the next step is not theirs › says nothing is awaited for an application that is DECLINED | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBooking › says what is to be booked, who prepared it, and that it is not yet checked | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBooking › says who checked it, and counts its attempts | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBooking › writes terms as an amount, a tenor and a monthly rate | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeFailure › says core banking did not answer, and that retrying is safe because the same request is sent again | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeFailure › says the disbursement service did not answer | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeFailure › says core banking’s answer did not agree, that no funds were requested, and that a retry cannot succeed until it is corrected | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeFailure › says the same of the disbursement service, without saying that no funds were requested | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeFailure › never says that a service whose answer did not agree did not answer | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeFailure › is marked simulated only when the service that failed was a simulated one | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeFailure › puts the failure of a booked loan as an earlier attempt | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeLoan › shows Maria Santos’s loan: the reference, interest of ₱43,200.00 and 24 instalments of ₱8,050.00 | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeLoan › shows all 36 of Joel Reyes’s instalments, marks the last, and says why it differs | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeLoan › shows the figures the API returned and adds none up itself | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeLoan › is not marked simulated when the provider was not | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeLoan › shows a single instalment without calling it different | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeDisbursement › shows what was released, by whom, and marks it simulated | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says an act could not be taken because the application has changed | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › gives the reason the API states now: the caller’s own booking | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says when too many requests were made, and to try again, not that the application changed | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says when the lending service failed, and that a check or a retry can be made again safely | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says when it is not known whether the act was taken | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says nothing for "done": an address cannot claim that an act worked, or name a reason | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says nothing for "booked": an address cannot claim that an act worked, or name a reason | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says nothing for "1": an address cannot claim that an act worked, or name a reason | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says nothing for "": an address cannot claim that an act worked, or name a reason | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says nothing for undefined: an address cannot claim that an act worked, or name a reason | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › says nothing for "own-booking": an address cannot claim that an act worked, or name a reason | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | bookingNotice › tells a refusal from a failure by the status the API answered with | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBookingItem › shows an approved application’s terms, and that it is not yet submitted for booking | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBookingItem › says who submitted a booking that awaits its check | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBookingItem › says what failed, and that it can be retried | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBookingItem › says who submitted and who checked a booked loan, not that it failed once | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | describeBookingItem › shows a dash where there are no approved terms | `apps/backoffice/src/lib/bookings.test.ts` |
+| PASS | outcomeLabel › shows APPROVE as Approved automatically | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | outcomeLabel › shows REFER as Referred for review | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | outcomeLabel › shows DECLINE as Declined | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | outcomeLabel › shows an outcome it does not know as it is, not as nothing | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › shows 120 basis points as 1.20% a month | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › shows 140 basis points as 1.40% a month | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › shows 160 basis points as 1.60% a month | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › shows 5 basis points as 0.05% a month | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › shows 1000 basis points as 10.00% a month | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › shows 0 basis points as 0.00% a month | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › refuses 1.5: a rate is a whole number of basis points | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › refuses -1: a rate is a whole number of basis points | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | monthlyRateText › refuses NaN: a rate is a whole number of basis points | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | describeDecision › describes Maria Santos's approval: 742, grade A, policy v1, simulated, and the make-up of the score | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | describeDecision › describes Joel Reyes's referral: 612, grade C, both reasons, and ₱100,000.00 over 36 months | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | describeDecision › describes Ramon Cruz's decline: the reason, and that no score was calculated | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | describeDecision › shows a point taken away with its minus sign | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | describeDecision › says which service did not answer for a decision made without one | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | missingServices and answeringProviders › names nothing when both services answered, and both providers by name | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | missingServices and answeringProviders › explains a bureau that did not answer with OUTAGE | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | missingServices and answeringProviders › explains a bureau that did not answer with TIMEOUT | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | missingServices and answeringProviders › explains a bureau that did not answer with ERROR | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | missingServices and answeringProviders › explains a bureau that did not answer with SOMETHING_NEW | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | missingServices and answeringProviders › names both services, the bureau first, when neither answered | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runDecisionOffer › offers nothing when the API says the decision may not be run | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runDecisionOffer › offers to run a decision that did not run, and says it did not | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runDecisionOffer › offers to run again a decision made without a service | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runDecisionOffer › never offers on its own judgement: a count alone is not enough | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runNotice › has no way to say a run worked: an address must not be able to claim it | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runNotice › says the decision cannot be run again, and that the page shows the one it has | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runNotice › does not claim to know what happened after failed | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runNotice › does not claim to know what happened after unreachable | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runNotice › says nothing for undefined | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runNotice › says nothing for "" | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | runNotice › says nothing for "anything-else" | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | replayNotice › says the replay matches the stored decision | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | replayNotice › says so plainly when a replay does not match, with both results | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | replayNotice › says the record was not found | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | replayNotice › says the service did not answer, and does not claim a result | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | scoreText › gives the score and grade, or says there is none | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | formatCentavos › formats whole pesos with two decimals and thousands separators | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatCentavos › keeps every centavo | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatCentavos › formats negative amounts with a leading minus sign | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatCentavos › refuses an amount that is not a whole number of centavos | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDateTime › shows Philippine time for a UTC timestamp | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDateTime › refuses a value that is not a timestamp | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › writes a calendar date as a day, a month and a year | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › reads the date as its three numbers: no time zone can make it the day before | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › refuses "2027-02-30", which is not a calendar date | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › refuses "2027-13-01", which is not a calendar date | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › refuses "1 January 2027", which is not a calendar date | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › refuses "2027-1-1", which is not a calendar date | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › refuses "", which is not a calendar date | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | formatDate › refuses "2027-01-01T00:00:00Z", which is not a calendar date | `apps/backoffice/src/lib/format.test.ts` |
+| PASS | loadForPage › hands the page what the API returned | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | loadForPage › tells the page its role may not see this, and gives it no data | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | loadForPage › tells the page there is no such thing for a 404 | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | loadForPage › tells the page there is no such thing for a 400 | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | loadForPage › passes a rate limit on, and does not call it a role problem | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | loadForPage › passes a server failure on, and does not call it a role problem | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | loadForPage › passes an unreachable API on, and does not call it a role problem | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | loadForPage › passes the redirect to sign-in on, and does not call it a role problem | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | what the pages read › asks the API as the signed-in user | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | what the pages read › asks for an application by its id | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › builds the path for an id the API could have issued | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers ".." as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers "." as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers "../auth/me" as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers "..%2Fauth%2Fme" as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers "not-an-id" as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers "" as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers "a7a3e776-f516-411b-afbb-c3db348cadc2/submit" as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers "a7a3e776-f516-411b-afbb-c3db348cadc2?x=1" as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › answers " a7a3e776-f516-411b-afbb-c3db348cadc2" as not found, and builds no path from it | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | applicationApiPath › means an address that is not an id never reaches the API | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | listDecisions › asks for the records of the application | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | listDecisions › builds no path from an address that is not an id | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › asks the API to replay the record, and hands the page its answer | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › answers "55555555-5555-4555-8555-555555555555" as not found without asking the API: it is not one of this application's records | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › answers "not-an-id" as not found without asking the API: it is not one of this application's records | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › answers ".." as not found without asking the API: it is not one of this application's records | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › answers "11111111-1111-4111-8111-111111111111/../../auth/me" as not found without asking the API: it is not one of this application's records | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › answers "" as not found without asking the API: it is not one of this application's records | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › says not found when the API no longer has the record | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › says the replay could not be made when the API does not answer | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › passes a refusal for the role on | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › passes a server failure on | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | replayForPage › passes the redirect to sign-in on | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | the simulation settings › are read from the API as the signed-in user | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | the simulation settings › reach the notice as they are | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | the simulation settings › leave the page without a notice, and standing, after a refusal | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | the simulation settings › leave the page without a notice, and standing, after a server failure | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | the simulation settings › leave the page without a notice, and standing, after an unreachable API | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | the simulation settings › do not swallow the redirect to sign-in | `apps/backoffice/src/lib/lending.test.ts` |
+| PASS | navigationFor › offers a loan officer the applications, then Simulation | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › offers an approver the approvals, then Simulation, and not the applications | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › offers LOAN_OPS the bookings, then Simulation, and neither the applications nor the approvals | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › offers LOAN_OPS_SUPERVISOR the bookings, then Simulation, and neither the applications nor the approvals | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › does not offer LOAN_OFFICER the bookings | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › does not offer APPROVER the bookings | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › gives every role some work of its own | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › does not offer a loan officer the approvals | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › does not offer APPROVER the applications | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › does not offer LOAN_OPS the applications | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › does not offer LOAN_OPS_SUPERVISOR the applications | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | navigationFor › offers every role the simulation page | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | workFor › is a role's own work, without the demonstration controls | `apps/backoffice/src/lib/navigation.test.ts` |
+| PASS | parsePesos › reads "150,000" as 15000000 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "150000" as 15000000 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "150000.5" as 15000050 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "150,000.50" as 15000050 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "₱78,000.00" as 7800000 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "₱ 78,000" as 7800000 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "  20000  " as 2000000 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "0" as 0 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "0.05" as 5 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "19,999.99" as 1999999 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "500,000.01" as 50000001 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "1,234,567.89" as 123456789 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › reads "007" as 700 centavos | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "150k": letters | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "1,50": a comma that does not group thousands | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "1,5000": a group of four | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "0.999": three decimals | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "150000.": a point with nothing after it | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses ".50": no pesos before the point | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "-5": a negative amount | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "1 000": a space inside the number | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "1e5": an exponent | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "": nothing | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "₱": only the peso sign | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses "PHP 100": a currency code | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › is exact where floating point is not | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | parsePesos › refuses an amount with more digits than can be held exactly | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › shows 0 centavos as "0.00" | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › shows 5 centavos as "0.05" | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › shows 600000 centavos as "6,000.00" | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › shows 7800000 centavos as "78,000.00" | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › shows 3010000 centavos as "30,100.00" | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › shows 15000050 centavos as "150,000.50" | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › gives text that reads back as the same amount | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | pesosForInput › refuses a fraction of a centavo and a negative amount | `apps/backoffice/src/lib/pesos.test.ts` |
+| PASS | toProblem › keeps a problem document as the API sent it | `apps/backoffice/src/lib/problems.test.ts` |
+| PASS | toProblem › describes a response that is not a problem document by its status | `apps/backoffice/src/lib/problems.test.ts` |
+| PASS | signInMessage › says the same thing for a wrong password and an unknown username | `apps/backoffice/src/lib/problems.test.ts` |
+| PASS | signInMessage › explains a rate limit and an incomplete form | `apps/backoffice/src/lib/problems.test.ts` |
+| PASS | signInMessage › never shows an unexpected problem's own text to the user | `apps/backoffice/src/lib/problems.test.ts` |
+| PASS | recommendFormSchema › reads a counter-offer as typed: pesos into centavos, months into a number | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › needs an amount and a tenor for an approval, and says so at each field | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › needs neither for a decline, whatever is left in the fields | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › catches the amount "120k" | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › catches the amount "1,20" | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › catches the amount "-5" | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › catches a tenor that is not a whole number of months | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › does not itself ask for a reason: whether one is needed is the API's to say | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › holds a rationale that is given to 10 to 500 characters, not counting spaces around it | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormSchema › refuses an outcome that is neither approval nor decline | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormFor › starts from the system's recommended terms: 100,000.00 over 36 months for Joel Reyes | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | recommendFormFor › starts from the terms applied for when the system recommended none | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | toRecommendation › sends an approval with its terms, its reason and its rationale | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | toRecommendation › sends no terms with a decline, whatever was still typed in the fields | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | toRecommendation › leaves out a reason and a rationale that were not given, and never says whether it is an override | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | the approver's forms › need a reason and a note of at least 10 characters to decline | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | the approver's forms › need a note of 10 to 500 characters to return | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | the approver's forms › check nothing before an approval or an escalation, which carry nothing | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | textFields › reads what a browser posted as text, and a field that did not arrive as empty | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | a refusal from the API, back on the form › says a reason and a rationale are needed because this differs from the system's recommendation | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | a refusal from the API, back on the form › puts the API's message about the amount at the form's amount field | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | a refusal from the API, back on the form › has words for /problems/terms-not-allowed | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | a refusal from the API, back on the form › has words for /problems/validation-failed | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | a refusal from the API, back on the form › has words for /problems/rate-limited | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | a refusal from the API, back on the form › has words for /problems/something-new | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | a refusal from the API, back on the form › keeps on the form only a refusal of what was typed | `apps/backoffice/src/lib/review-form.test.ts` |
+| PASS | terms in words › writes an amount and a tenor | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | terms in words › writes what a recommendation asks for | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | terms in words › writes approved terms with the price | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeRecommendation › describes a counter-offer that is an override, with its reason and rationale | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeRecommendation › marks nothing on a recommendation as applied for | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeRecommendation › calls a recommendation to decline an override and not a counter-offer | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeRecommendation › says who escalated it and who approved it, each with the time | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeRecommendation › says a recommendation was returned, with the approver's note | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeRecommendation › says a recommendation was declined, with the approver's reason and note | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewLinks › offers a loan officer Recommend, leading to the recommendation page | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewLinks › offers nothing when the API allows nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewLinks › offers an approver within authority Approve, Decline and Return, each on its own page | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewLinks › offers an approver above authority Escalate and Return, and not Approve or Decline | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewLinks › only ever offers what the API listed | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | what an approver is told about their authority › states the amount against the limit | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | what an approver is told about their authority › says the amount is above the limit, and what can still be done | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | what an approver is told about their authority › tells the maker of a recommendation that someone else has to act on it | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | what an approver is told about their authority › says nothing when nothing is blocked | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | the approver's acts › are approve, decline, return and escalate, and nothing else from an address | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | the approver's acts › each say what will happen before it does | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › says the action could not be taken because the application has changed, when nothing else stands in the way | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › gives the reason the API states now, not one the address names | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › explains failed | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › explains unreachable | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › has no way to say an act worked, or to name a reason: undefined says nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › has no way to say an act worked, or to name a reason: "" says nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › has no way to say an act worked, or to name a reason: "done" says nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › has no way to say an act worked, or to name a reason: "approved" says nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › has no way to say an act worked, or to name a reason: "above-authority" says nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › has no way to say an act worked, or to name a reason: "own-recommendation" says nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewNotice › has no way to say an act worked, or to name a reason: "changed" says nothing | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewProblemOf › reads a 409 as refused | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewProblemOf › reads a 403 as refused | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewProblemOf › reads a 400 as refused | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewProblemOf › reads a 500 as failed | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | reviewProblemOf › reads a 503 as failed | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeApproval › says what was recommended, by whom, and that it is within the approver's authority | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeApproval › says when a case is above the approver's authority, and when it has been escalated | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | describeApproval › says when a case is the approver's own recommendation, before anything about authority | `apps/backoffice/src/lib/review.test.ts` |
+| PASS | the session cookie › is unreadable by page scripts, same-site, and expires with the session | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › is HTTPS-only when SESSION_COOKIE_SECURE is not set | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › is HTTPS-only when SESSION_COOKIE_SECURE is true | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › is HTTPS-only when SESSION_COOKIE_SECURE is empty | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › is HTTPS-only when SESSION_COOKIE_SECURE is 0 | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › is HTTPS-only when SESSION_COOKIE_SECURE is FALSE in capitals | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › drops HTTPS-only for exactly SESSION_COOKIE_SECURE=false, the plain-HTTP local run | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › is read back by name | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | the session cookie › is removed by name | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | callApiAsUser › sends the session token with the call and returns the API's answer | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | callApiAsUser › goes to sign-in without calling the API when there is no session | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | callApiAsUser › goes to sign-in when the API no longer accepts the session | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | callApiAsUser › passes any other refusal on to the page, and stays signed in | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | callApiAsUser › passes on a failure to reach the API | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | getCurrentUser › asks the API who the session belongs to | `apps/backoffice/src/lib/session.test.ts` |
+| PASS | armedSentences › says nothing when every service answers normally | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | armedSentences › says the credit bureau will be unavailable for its next call | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | armedSentences › says a timeout differently from an outage, and names each armed service | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | armedSentences › names core banking and the disbursement service, and says a timeout there does the work first | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | armedSentences › still warns about a behaviour or a service it does not know | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › names every simulated service and says what it does | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › says, for the two services that change something, that a timeout does the work and loses the answer | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › knows the purpose of the two services of a booking | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › shows OK as Answers normally | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › shows OUTAGE as Unavailable for its next call | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › shows TIMEOUT as Does not answer its next call in time | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › shows what it does not know as it is | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | the words for services and behaviours › offers a button for every behaviour the API knows | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › accepts the service CREDIT_BUREAU | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › accepts the service SCREENING | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "E_SIGNATURE" as a service | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "credit_bureau" as a service | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "" as a service | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "../auth/me" as a service | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "SCREENING/x" as a service | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › accepts the behaviour OK | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › accepts the behaviour OUTAGE | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › accepts the behaviour TIMEOUT | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "EXPLODE" as a behaviour | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "ok" as a behaviour | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | what may be sent to the API › refuses "" as a behaviour | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | setNotice › has no way to say a change worked: the settings shown are the confirmation | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | setNotice › says a refused change was not made | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | setNotice › does not claim to know what happened when the service did not answer | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | setNotice › says nothing for undefined | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | setNotice › says nothing for "anything-else" | `apps/backoffice/src/lib/simulation.test.ts` |
+| PASS | roleLabel › names every role in plain words | `apps/backoffice/src/lib/staff.test.ts` |
+| PASS | demoHints › offers the five seeded accounts and the password where a hint is configured | `apps/backoffice/src/lib/staff.test.ts` |
+| PASS | demoHints › shows nothing where no hint is configured | `apps/backoffice/src/lib/staff.test.ts` |
+| PASS | demoHints › lists a maker and a checker for bookings, and two approvers | `apps/backoffice/src/lib/staff.test.ts` |
+| PASS | signInAction › stores the session and opens the console when the API accepts the credentials | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signInAction › says the credentials are not correct, keeps the username, and stores nothing | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signInAction › never returns the password to the page | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signInAction › reports the service as unavailable when the API cannot be reached | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signOutAction › ends the session at the API, removes the cookie and returns to sign-in | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signOutAction › treats a session the API no longer knows as already signed out | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signOutAction › keeps the cookie and reports failure when the API did not confirm the sign-out | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signOutAction › keeps the cookie when the API cannot be reached | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | signOutAction › just returns to sign-in when there is no session at all | `apps/backoffice/src/app/sign-in/actions.test.ts` |
+| PASS | createDraftAction › creates the draft for the chosen applicant in centavos, then opens it | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | createDraftAction › sends an empty field as not entered, so a draft may be partial | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | createDraftAction › catches an amount that is not a peso amount, and saves nothing | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | createDraftAction › shows the API's limit at the amount field, and keeps what was typed | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | createDraftAction › says the service did not answer when the API cannot be reached | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | createDraftAction › lets the redirect to sign-in through when the session has ended | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › saves every field of the draft and returns to it | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › clears a field the officer emptied | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › saves and goes to the confirmation page, without submitting, on Submit application | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › does not go to the confirmation page when the save is refused | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › says so when the application is no longer a draft | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › refuses an id of ".." from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › refuses an id of "../auth/me" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | saveDraftAction › refuses an id of "not-an-id" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › submits the stored application and returns to it | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › says the application is incomplete and lists what is missing | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › opens the application, with its decision, when it turns out to be submitted already | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › shows the application as it now is when the service fails with 500 part of the way | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › shows the application as it now is when the service fails with 502 part of the way | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › shows the application as it now is when the service fails with 503 part of the way | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › does not claim the draft is untouched when the refusal is about the role | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › says it does not know what happened when the API cannot be reached | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › refuses an id of ".." from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › refuses an id of "not-an-id" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | submitApplicationAction › lets the redirect to sign-in through when the session has ended | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › asks the API to run the decision, then shows the application | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › shows the application, saying the run was refused, when the API says it cannot be run | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › does not say the decision was run when the service fails | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › says it does not know what happened when the API cannot be reached | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › leaves a 404 to the application's own page, with no claim about a run | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › leaves a 403 to the application's own page, with no claim about a run | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › refuses an id of ".." from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › refuses an id of "../auth/me" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › refuses an id of "not-an-id" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | runDecisionAction › lets the redirect to sign-in through when the session has ended | `apps/backoffice/src/app/(console)/applications/actions.test.ts` |
+| PASS | bookingAction › sends submit to the API's own route, carrying nothing, then shows the application | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › sends check to the API's own route, carrying nothing, then shows the application | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › sends retry to the API's own route, carrying nothing, then shows the application | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › shows the application without a notice when the booking failed: the API answered with the application, and the page says what it holds | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › says only that the act did not go through when the API refuses it with 409 /problems/wrong-state | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › says only that the act did not go through when the API refuses it with 403 /problems/maker-checker | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › says only that the act did not go through when the API refuses it with 403 /problems/not-permitted | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › says only that the act did not go through when the API refuses it with 400 /problems/validation-failed | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › says the API was asked too often when it answers 429, not that the application changed | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › says the lending service failed when it answers 500 | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › says it is not known what happened when the lending service did not answer | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › leaves a 404 to the application's own page, which says nothing was found | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send "approve" as an act: it comes back from the browser, and is not trusted | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send "" as an act: it comes back from the browser, and is not trusted | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send "check/../../auth/me" as an act: it comes back from the browser, and is not trusted | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send "CHECK" as an act: it comes back from the browser, and is not trusted | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send an id that is not one (".."), and has no application page to go back to | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send an id that is not one ("not-an-id"), and has no application page to go back to | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send an id that is not one (""), and has no application page to go back to | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not send an id that is not one ("a7a3e776-f516-411b-afbb-c3db348cadc2/../x"), and has no application page to go back to | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › does not swallow an error it does not understand | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | bookingAction › never puts a value in the address that says the act worked | `apps/backoffice/src/app/(console)/applications/booking-actions.test.ts` |
+| PASS | recommendAction › sends the recommendation in centavos, then shows the application | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › sends a decline with no terms | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › catches what is not well formed, keeps what was typed, and sends nothing | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › explains an override without a reason at the form, with what was typed | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › puts the API's refusal of the terms at the amount field | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › shows the application, saying it has changed, when it can no longer be recommended on | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › does not claim to know what happened when the API cannot be reached | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › refuses an id of ".." from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › refuses an id of "../auth/me" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › refuses an id of "not-an-id" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | recommendAction › lets the redirect to sign-in through when the session has ended | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › approves with a request that carries nothing, then shows the application | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › sends nothing typed with an approval, even if fields arrive | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › escalates with a request that carries nothing | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › does not send a decline with no reason and no note, and says what is missing | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › sends a decline with its reason and note, then shows the application | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › sends a return with its note, and needs one | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › shows the application, saying only that the act did not go through, after a 409 /problems/wrong-state | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › shows the application, saying only that the act did not go through, after a 403 /problems/above-authority | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › shows the application, saying only that the act did not go through, after a 403 /problems/maker-checker | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › shows the application, saying only that the act did not go through, after a 403 /problems/not-permitted | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › shows the application, saying only that the act did not go through, after a 500 about:blank | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › leaves a 404 to the application's own page | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › explains the API's refusal of a decline's fields at the form | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › refuses an act of "recommend" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › refuses an act of "book" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › refuses an act of "../approve" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › refuses an act of "APPROVE" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › refuses an act of "" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › refuses an id of ".." from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › refuses an id of "not-an-id" from the browser without calling the API | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | approverAction › does not claim to know what happened when the API cannot be reached | `apps/backoffice/src/app/(console)/applications/review-actions.test.ts` |
+| PASS | setNextCallAction › arms a credit bureau outage through the API, then shows the settings | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › sets SCREENING to TIMEOUT | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › sets SCREENING to OK | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › sets CREDIT_BUREAU to OK | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › refuses service "E_SIGNATURE" with behaviour "OUTAGE" from the browser without calling the API | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › refuses service "../auth/me" with behaviour "OUTAGE" from the browser without calling the API | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › refuses service "CREDIT_BUREAU/../../auth/sign-out" with behaviour "OK" from the browser without calling the API | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › refuses service "" with behaviour "OUTAGE" from the browser without calling the API | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › refuses service "CREDIT_BUREAU" with behaviour "EXPLODE" from the browser without calling the API | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › refuses service "CREDIT_BUREAU" with behaviour "" from the browser without calling the API | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › says the setting was not changed when the API refuses | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › says it does not know what happened when the API cannot be reached | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+| PASS | setNextCallAction › lets the redirect to sign-in through when the session has ended | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
+
+### API over HTTP
+
+| Result | Test | File |
+|---|---|---|
+| PASS | Booking (HTTP, real PostgreSQL) › submitting a booking › submits an automatic approval for booking: the approved terms, the maker, a key, and nothing else yet | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › submitting a booking › submits an approver’s approval at the terms the approver approved | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › submitting a booking › submits a booking once: a second submission is refused, and the key stays | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › submitting a booking › makes one booking when four submissions arrive at the same moment | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › submitting a booking › refuses a submission that carries anything, and a malformed id | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › checking a booking books the loan › books Maria Santos’s loan: the account, 24 instalments, one disbursement | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › checking a booking books the loan › checks only a pending booking: not an approval never submitted, and not a booked loan | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › checking a booking books the loan › does not ask the disbursement service when the core does not answer | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › checking a booking books the loan › requests the funds for the account the core returned, with the booking’s key and principal | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › checking a booking books the loan › books just after midnight in the Philippines on the Philippine date | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores what the core returned › stores a loan equal to the core’s own record: totals, dates and every instalment | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores what the core returned › labels the loan account and the disbursement, in the response and in the stored records | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › the records of a booked loan agree › Joel Reyes’s booked loan agrees with itself: approved terms, account, schedule, disbursement | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › the records of a booked loan agree › Maria Santos’s booked loan agrees with her decision record: its recommended terms and its price | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › the records of a booked loan agree › stores nothing of a loan before it is booked: not for an approval, a pending booking or a failed one | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › does not store a schedule that does not add up, and requests no funds | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › does not store an answer for other terms, and requests no funds | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails again on a retry while the core keeps giving an answer that does not agree | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the core’s answer names a mode that does not exist | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the core’s answer is nothing at all | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the core’s answer is not an account | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the core’s answer has a schedule that holds something that is not an instalment | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the core’s answer has an opening date in the year 0000 | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the core’s answer has an account reference that cannot be stored | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the disbursement service’s answer names a mode that does not exist | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the disbursement service’s answer is nothing at all | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the disbursement service’s answer has a reference that cannot be stored | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the disbursement service’s answer names a provider whose name cannot be stored | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › fails the booking, and does not fail the request, when the disbursement service’s answer has words where its time belongs | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › books a loan whose release time is written with +00:00 and finer than a millisecond, and keeps it to the millisecond | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › does not store a disbursement answer for another amount | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › lending stores only an answer that agrees with the booking › does not store a disbursement answer for another account | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › nobody checks their own booking › refuses the maker of a booking the check, before any service is asked | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › nobody checks their own booking › lets a booking made by one user be checked by another | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › nobody checks their own booking › is backed by the database: a booking cannot name its maker as its checker | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a booking that cannot be completed fails safely › fails when the core is unavailable: the check stands, and nothing was opened or released | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a booking that cannot be completed fails safely › fails when the disbursement service is unavailable: the core holds the account, lending holds no loan | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a booking that cannot be completed fails safely › fails safely when a service raises an error it should never raise: answered with the application | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a booking that cannot be completed fails safely › keeps the check when a service fails: who checked, and when | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a booking that cannot be completed fails safely › labels a failure, in the response and in the stored booking | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › books the loan on a retry after an outage, and keeps the failure as the latest one | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › survives a core that timed out after opening the account: the retry returns that account, and releases once | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › survives a disbursement that timed out after releasing the funds: the retry stores that release, and nothing is released twice | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › can be retried again after a retry that fails again | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › can fail at the other service on a retry, and book on the next: one account throughout | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › lets the maker retry, and the check stands | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › retries only a failed booking: not one awaiting its check, and not a booked loan | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › keeps the dates of an account already opened when it is retried on a later day | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a failed booking is retried with the same key › opens the account on the day of the retry when none was opened before | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a loan is never booked twice › books once when four checks arrive at the same moment: one account, one release, one loan | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a loan is never booked twice › books once when four retries arrive at the same moment | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a loan is never booked twice › is backed by the database: a second booking, loan account or disbursement, and a second use of a key, are each refused | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a result is stored only while the application still awaits it › refuses a check that succeeds after another has failed, and a retry then completes the booking | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › a result is stored only while the application still awaits it › books the loan for a retry that succeeds after another has failed | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses a change to the loan account’s principal, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses a change to an instalment’s amount, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses a change to the disbursement’s amount, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses the removal of the disbursement, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses the removal of an instalment, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses the removal of the loan account, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses the removal of every disbursement at once, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses the removal of every instalment at once, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booked loan’s records as they are: refuses the removal of every loan account at once, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booking’s key, terms and maker: refuses a change to its idempotency key, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booking’s key, terms and maker: refuses a change to its amount, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booking’s key, terms and maker: refuses a change to its maker, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booking’s key, terms and maker: refuses a change to its checker, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booking’s key, terms and maker: refuses a lower count of attempts, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booking’s key, terms and maker: refuses the clearing of its failure, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › keeps a booking’s key, terms and maker: refuses its removal, made directly on the stored data | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › refuses the removal of every booking at once, by the bookings table’s own guard | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › what the database keeps › stores every booking record with the tenant identifier | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Booking (HTTP, real PostgreSQL) › can exchange a failed booking’s maker and checker for a test, keeping them two users | `apps/api/test/booking.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › records an approval as applied for: not a counter-offer, not an override | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › records a counter-offer that overrides the system, with its reason and rationale | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › records a recommendation to decline, with no amount and no tenor | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › is refused for a draft, an automatic approval, a decline and an application already recommended | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › is refused for a referral made without a service, until the decision is run again | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › answers 404 for an application that does not exist, and 400 for an id that is not one | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › refuses a request that is not well formed before it looks at the application at all | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › refuses a rationale that carries a NUL character, which the database could not store | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommending on a referred application › makes one recommendation when four arrive together | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses terms outside the product’s limits, naming the field and the limit, and accepts the limits themselves | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses one centavo more than was applied for, and accepts the amount applied for | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › checks the terms before the reason: a request with both wrong is told about the terms | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses no outcome as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses an outcome it does not know as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses an approval with no amount as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses an approval with no tenor as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses an amount that is a fraction of a centavo as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses an amount of zero as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses a decline that carries an amount as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › recommended terms stay within limits › refuses a field it does not define, such as "override" as not well formed | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › refuses an override with no reason code and no rationale, naming both | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › refuses an override with only one of the two, naming only what is missing | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › needs no reason to agree with the system: a counter-offer that is not an override | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › treats a different tenor as an override too | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › always needs a reason for a decline, even where the system’s terms are the ones applied for | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › decides for itself whether it is an override: the request cannot say it is not | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › refuses a reason code that is not on the list, and a rationale of nine characters | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › a recommendation that differs from the system’s needs a reason › does not count spaces around a rationale towards its ten characters | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the review reasons › gives paolo the six codes with their sentences, in order | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the review reasons › gives rina the six codes with their sentences, in order | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers decide within their authority › lets Ben Castro approve ₱250,000.00, exactly his limit | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers decide within their authority › refuses Ben Castro ₱250,000.01, one centavo above it, and changes nothing | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers decide within their authority › refuses a decline above the approver’s authority too | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers decide within their authority › measures a recommendation to decline by the amount applied for | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approving › approves a counter-offer at its terms, at the grade and rate of the decision | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approving › gives an automatic approval the terms and the price its decision recommended | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approving › gives an application that is referred, recommended or declined no approved terms | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approving › refuses to approve a recommendation to decline: there are no terms to approve | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approving › refuses an approval that carries terms of its own | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approving › approves once when four approvals arrive together | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › lets an approver decline a recommended approval, with a reason and a note | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › lets an approver confirm a recommendation to decline | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › returns the case to the loan officer, who can recommend again: recommendation number 2 | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › lets an approver return a case above his authority, recommended or escalated | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › refuses a decline with no reason | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › refuses a decline with a reason code that is not on the list | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › refuses a decline with a reason and no note | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › refuses a decline that carries an amount | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › refuses a return with a note of nine characters | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › declining and returning › refuses a return with nothing | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › escalating › lets an approver escalate a case above his authority, and records that he did | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › escalating › lets an approver with enough authority decide the escalated case, and still not the one who escalated it | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › escalating › refuses to escalate a case that is within the caller’s authority | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › escalating › refuses to escalate a case that is already escalated | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › escalating › refuses an escalation that carries anything | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › an approver’s act needs an application awaiting approval › answers 404 for an application that does not exist and 400 for an id that is not one, for all four acts | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › an approver’s act needs an application awaiting approval › answers an application never recommended as not found, for all four acts | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › an approver’s act needs an application awaiting approval › refuses all four acts on an application approved, declined or returned | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › an approver’s act needs an application awaiting approval › checks the status before the authority: an approved case is "wrong state", not "above authority" | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › refuses the maker of a recommendation who tries to approve it, whatever their role | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › lets another approver approve it | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › refuses the maker a decline, a return and an escalation too, before it looks at the authority | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › records on the recommendation who escalated it and who decided it | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › keeps what was recommended as it was: refuses a change to its amount, made directly on the stored data | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › keeps what was recommended as it was: refuses a change to its outcome, made directly on the stored data | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › keeps what was recommended as it was: refuses a change to who made it, made directly on the stored data | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › keeps what was recommended as it was: refuses its removal, made directly on the stored data | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › keeps what was recommended as it was: refuses the removal of every recommendation at once, made directly on the stored data | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › records an escalation, and how a recommendation ended, once each | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › refuses an escalation written on a recommendation that has already ended | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › nobody decides their own recommendation › is backed by the database: a recommendation cannot name its maker as the one who decided or escalated it | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review is by role › refuses a loan officer every approver’s act and the approvals list | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review is by role › refuses an approver who tries to recommend | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review is by role › refuses marco (loan operations) everything about a review | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review is by role › refuses ella (loan operations) everything about a review | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review is by role › asks a caller with no session to sign in, on every review route | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review is by role › answers marco (loan operations) "not found" for a recommended application, and lets them open it once it is approved | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review is by role › answers ella (loan operations) "not found" for a recommended application, and lets them open it once it is approved | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › lets an approver open a recommended application: applicant, values, decision, recommendation, history | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › shows an approver the latest decision with the application, and still not the decision routes | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › answers an application that has not been recommended as not found, exactly as one that does not exist | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › keeps a returned recommendation on the application, marked as returned | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › lists what awaits an approver, in the order it was recommended, with what each approver may do | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › orders two cases recommended at the same moment by their reference | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › says so in the list when a case is the caller’s own recommendation | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › approvers see what has come to them › takes a decided application off the list, and still lets the approver open it | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the application states what the caller may do › offers a loan officer RECOMMEND on a referral, and nothing once it is recommended | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the application states what the caller may do › offers a loan officer no review action on a referral made without a service, and says the decision can be run | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the application states what the caller may do › offers an approver within authority APPROVE, DECLINE and RETURN, with the amount against the limit | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the application states what the caller may do › offers an approver above authority ESCALATE and RETURN, and after the escalation RETURN only | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the application states what the caller may do › does not offer APPROVE on a recommendation to decline | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the application states what the caller may do › offers the maker of the recommendation nothing, and says why | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › the application states what the caller may do › offers only what the API then allows: every act offered succeeds or is refused for another reason than the role | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › records a recommendation as applied for | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › records an override with its reason and rationale | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › records a recommendation to decline | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › records an approval with the authority it was made under | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › records a decline by an approver with its reason and note | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › records a return with its note | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › records an escalation with both amounts, and the approval that follows from the escalated status | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Referral review (HTTP, real PostgreSQL) › review acts in the case history › saves an act and its entry together: without the entry, nothing is approved | `apps/api/test/review.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › an application is decided when it is submitted › approves Maria Santos automatically: 742, grade A | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › an application is decided when it is submitted › refers Joel Reyes: 612, grade C, a thin file, and recommends ₱100,000.00 | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › an application is decided when it is submitted › declines Ramon Cruz on a sanctions match, without a score | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › an application is decided when it is submitted › refers Nico Villareal for his debt: 615, grade C | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › an application is decided when it is submitted › refers Rafael Gomez for the amount alone: 707, grade B, and recommends the limit | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › an application is decided when it is submitted › shows how Maria Santos’s score is made up | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › an application is decided when it is submitted › gives every seeded decline and referral a reason code with its sentence | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the rules through the API › counts age on the Philippine date: just after midnight there, a 21st birthday has come | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the rules through the API › declines debt one centavo above half of income, and not debt at exactly half | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the rules through the API › approves at the automatic approval limit and refers one centavo above it | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › holds the inputs as they were, the policy version and every rule’s result | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › is not altered by a later change to the product | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › refuses a change to its outcome, made directly on the stored data | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › refuses its removal, made directly on the stored data | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › refuses the removal of every record at once, made directly on the stored data | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › refuses the removal of every record with its application, made directly on the stored data | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › cannot be an approval made without a service or without a score: the database refuses the row | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › the decision record › cannot share its number with another record of the same application | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a decided application read again › is the same on every read, and after signing in again: the status, the decision and the history that submitting returned | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › replaying a decision › matches for an approval, a referral and a decline, and adds nothing | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › replaying a decision › uses the stored inputs, not what is on file or in the product today | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › replaying a decision › uses the record’s own policy version, not the one now current | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › replaying a decision › matches for a record made without a service, too | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › replaying a decision › says so when a stored result is not what its stored inputs give | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › replaying a decision › refuses a record that does not exist, and an id that is not one | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › refers on a bureau outage: no score, one reason, and the record says what was missing | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › refers the same way when the bureau times out | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › refers the same way when the screening service times out | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › refers even a strong applicant on a screening outage | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › still declines on a knockout it can evaluate | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › names both services, the bureau first, when both are down | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › claims nothing else during an outage: a large amount is not mentioned | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › a service that does not answer › treats an error the bureau should never raise as no answer, and does not fail | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › decides again once the bureau is back, and keeps the first record | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › records who asked, between the two decisions the system made | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › adds another incomplete record while the bureau is still down, and may be run again | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › leaves an application submitted when the decision record cannot be stored, and decides it when run | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › leaves an application submitted when the history entry of the decision cannot be stored, and decides it when run | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › answers a submission with the decided application when another request runs the decision in between | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › is refused for an approved, a completely referred and a declined application, and for a draft | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › answers 404 for an application that does not exist, and 400 for an id that is not one | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › running a decision again › adds exactly one record when several requests to run it arrive together | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › decisions in the case history › records an approval as the system’s, marked simulated | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › decisions in the case history › records a referral with its reasons in words | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › decisions in the case history › records a decline with its reasons in words | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › decisions in the case history › carries the simulated label through the record and both stored answers | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › only loan officers see and run decisions › refuses rina reading the records, replaying one and running the decision again | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › only loan officers see and run decisions › refuses ben reading the records, replaying one and running the decision again | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › only loan officers see and run decisions › refuses marco reading the records, replaying one and running the decision again | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › only loan officers see and run decisions › refuses ella reading the records, replaying one and running the decision again | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Credit decisions (HTTP, real PostgreSQL) › only loan officers see and run decisions › asks a caller with no session to sign in, on each of the three routes | `apps/api/test/decisions.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › has every service answering normally to begin with | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › lets paolo read the settings, arm an outage and set it back | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › lets rina read the settings, arm an outage and set it back | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › lets ben read the settings, arm an outage and set it back | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › lets marco read the settings, arm an outage and set it back | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › lets ella read the settings, arm an outage and set it back | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › records who set a switch, and when | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › refuses a service it does not have, and a behaviour it does not know | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › asks a caller with no session to sign in, and arms nothing | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › uses an armed outage up on one call: the next application is decided with the bureau | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › treats a timeout as unavailable once the waiting time is over, and waits no longer | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › does not make the other service wait: only the one that timed out is missing | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › answers normally once a failure is disarmed | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › arms each service separately | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › fails exactly one of several calls that arrive together | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Simulated services: the failure switch (HTTP, real PostgreSQL) › refers exactly one of two applications submitted together while an outage is armed | `apps/api/test/simulation.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › a booking act needs an application that can be booked › answers an unknown id "not found" and a malformed id "not valid", for each act | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › a booking act needs an application that can be booked › refuses a check or a retry that carries anything | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › a booking act needs an application that can be booked › answers "not found" for an application not yet approved: referred, and then recommended | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › a booking act needs an application that can be booked › lets the status decide: approved allows the submission only, pending the check only, failed the retry only, booked none | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › a booking act needs an application that can be booked › refuses the role before the application is looked at: 403 for an id that does not exist, and for one that is not an id | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › a booking act needs an application that can be booked › checks the status before the maker: the maker of a failed booking who checks it is told "wrong state" | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking is by role › refuses an approver every booking act and the bookings list | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking is by role › refuses a loan officer every booking act and the bookings list | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking is by role › refuses a loan operations user the check, and a supervisor the submission | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking is by role › asks a caller with no session to sign in, on every booking route | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › loan operations see applications from approval onwards › lets marco open an approved application: applicant, decision, approved terms, history | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › loan operations see applications from approval onwards › lets ella open an approved application: applicant, decision, approved terms, history | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › loan operations see applications from approval onwards › shows loan operations the recommendation that was approved, and who approved it | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › loan operations see applications from approval onwards › answers loan operations "not found" for what is not approved: a draft, a referral, a recommended case, a decline | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › loan operations see applications from approval onwards › shows loan operations the latest decision with the application, and refuses them its records and its replay | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › a booked loan is shown to whoever may open the application › shows a loan officer every booked loan, and an approver the one that was recommended; neither is offered an action | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the bookings list › lists what is approved or further along, the latest change first, with the booking of each | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the bookings list › moves an application to the top when its check fails: a failed act is a change too | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the bookings list › moves an application to the top when a retry of it fails again | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the bookings list › orders two applications changed at the same moment by their reference, the higher first | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the bookings list › is empty when nothing is approved | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the bookings list › keeps a booked loan on the list | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the application states what the caller may do about booking › offers each loan operations user their act, step by step | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the application states what the caller may do about booking › tells the maker of a booking that the check is blocked as their own, only while it awaits its check | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the application states what the caller may do about booking › offers other roles nothing, whatever the status | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › the application states what the caller may do about booking › states what the system then allows: each offered act succeeds, as the user it was offered to | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a booking submitted, as the person’s | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a booking checked as the person’s, and the loan booked as the system’s, marked simulated | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a failed booking as the system’s, marked simulated, after the check | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a failure at the disbursement service in its own words | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a failure because an answer did not agree, without promising that a retry helps | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a failure because the disbursement service’s answer did not agree | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a retry as the person’s, and the loan it books as the system’s | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records a retry that fails: the request, then the failure, failed before and after | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › records nothing for a refused booking act | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › saves the loan and its entries together: when no history entry at all can be stored nothing is, and the next check books under the account already opened | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › saves the loan and its entries together: when the entry for the loan booked can be stored nothing is, and the next check books under the account already opened | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › saves a submission and its entry together: when the entry cannot be stored, no booking is made and the application stays approved | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › saves a failure and its entries together: when the entry for the failure cannot be stored, neither the check nor the failure is | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › takes a booking act by its route | `apps/api/test/booking-access.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › creates a draft holding exactly what the loan officer entered | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › accepts a partial draft: an applicant and a product, nothing else | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › gives a second application for the same applicant a different, later reference | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › refuses an applicant that does not exist | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › refuses a product that does not exist | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is a fraction of a centavo | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is text | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is a negative number | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of 24.5 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of -1 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of -1 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses obligations of -1 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of zero as soon as it is entered | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses to change a draft’s income to zero, and keeps the income it had | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses obligations of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of 1201 months as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a consent that is not true or false | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an applicant id that is not an id | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a field the request does not define, such as a status | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses ₱19,999.99, one centavo below the minimum, and states the limit | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses ₱500,000.01, one centavo above the maximum | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a tenor of 5 months | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a tenor of 37 months | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › treats an amount or a tenor of zero as outside the limits, not as malformed | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › treats the largest well-formed amount and tenor as a matter for the limits | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › reports both when the amount and the tenor are both wrong | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › accepts the limits themselves | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a change that breaks a limit, and changes nothing | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › applies the limits in force when the application is submitted | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › checks the limits in force on a real change, and not on a save that changes nothing | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › lets a loan officer complete a partial draft | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › changes only what is sent | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › clears a value sent as null | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › does not let the applicant be changed | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › refuses to change an application that has been submitted | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › submits a complete draft, recording who, when and the terms version | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › records no submitter, time or terms version on a draft, whatever is ticked | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › accepts obligations of zero as a complete answer | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › refuses an incomplete draft, listing exactly what is missing | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › lists every item of an empty draft | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › refuses a second submission and keeps the first one’s time | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › lets exactly one of several simultaneous submissions succeed, every time | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › lists applications newest first, with what the list shows | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › returns a draft unchanged after signing out and in again | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › answers 404 for an application that does not exist, whatever is asked of it | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › refuses an application id that is not an id | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses an approver who tries to create an application | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses loan operations changing or submitting a draft, and leaves it alone | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses marco (loan operations) the list, and answers a draft as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses ella (loan operations) the list, and answers a draft as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses rina (approver) the list, and answers an application not yet recommended as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses ben (approver) the list, and answers an application not yet recommended as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › asks a caller with no session to sign in | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › exist once the API has started | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › accept a well-formed draft and a well-formed submitted application | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a status that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse an amount of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a tenor of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse an income of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse negative obligations | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a draft that claims a submission time | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a submitted application with no submitter | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a submitted application with no terms version | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a submitted application with no amount | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a submitted application with obligations never entered | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a submitted application missing a consent | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a second application with the same reference | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › accept the status REFERRED, with everything a submission records and no approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › accept the status DECLINED, with everything a submission records and no approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › accept the status RECOMMENDED, with everything a submission records and no approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › accept the status ESCALATED, with everything a submission records and no approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › accept the status AUTO_APPROVED, with its approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › accept the status APPROVED, with its approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse an approved application with no approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse an automatically approved application with no approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse approved terms on an application that is only referred | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse approved terms on a declined application | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse approved terms with the rate missing | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse approved terms with the grade missing | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse an approved amount of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse an approved tenor of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a negative approved rate | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse an approved grade that has no rate | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › applications › refuse a decided application that was never submitted | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › accept a scored record, and a record made without a score | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a number of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse an outcome that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a grade that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a score with no grade | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a grade with no score | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse an approval made without a service | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse an approval with no score | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a second record with the same number for one application | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a record for an application that does not exist | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a change once written | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse a removal once written | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse being emptied once written | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › decision records › refuse being emptied together with its application once written | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › accept an approval, a decline, and how each ended | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse a number of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an outcome that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an approval with no amount | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an approval with no tenor | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse a decline that carries terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an amount of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an override with no reason code | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an override with no rationale | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse a decline that is not marked as an override | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an escalation with no time | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an ending that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse an ending with nobody who decided it | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse somebody who decided it, with no ending | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse a return with no note | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse a decline by an approver with no reason code | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse its maker as the one who decided it | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse its maker as the one who escalated it | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse a second recommendation with the same number for one application | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › refuse a recommendation for an application or a decision that does not exist | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › recommendations › carry the tenant identifier | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › accept a booking, a checked booking that failed, and a whole booked loan | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with an amount of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a tenor of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a rate below zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a checker with no time | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with an attempt with no check | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a check with no attempt | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a count of attempts below zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with its maker as its checker | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a failure with no time | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a failure at a service it does not ask | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a failure of a kind that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a failure in a mode that is not one | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking with a failure with no attempt | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a booking for an application or by a user that does not exist | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a loan account with a total that is not the principal plus the interest | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a loan account with a principal of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a loan account with interest below zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a loan account with a mode that is not one | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse an instalment with an amount that is not the sum of its parts | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse an instalment with a principal part below zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse an instalment with an interest part below zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse an instalment with a number of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a second instalment with the same number for one account | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a disbursement with an amount of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse a disbursement with a mode that is not one | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › carry the tenant identifier, on every one of the four tables and on the simulators’ two | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse an application that is BOOKING_PENDING_CHECK (awaiting its booking check) without approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse an application that is BOOKING_FAILED (with a failed booking) without approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › bookings, loan accounts, instalments and disbursements › refuse an application that is BOOKED (booked) without approved terms | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › simulator settings › hold one row for each simulated service, answering normally | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › simulator settings › refuse a service that is not one of the simulated ones | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › simulator settings › refuse a behaviour that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › simulator settings › refuse a second row for one service | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › simulator settings › refuse a user who does not exist | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › products and applicants › refuse a second product with the same code | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › products and applicants › refuse a product with a maximum amount below the minimum | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › products and applicants › refuse a product with a maximum tenor below the minimum | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › products and applicants › refuse a product with an automatic approval limit of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › products and applicants › refuse a second applicant with the same reference | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › products and applicants › refuse an applicant with an income of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › products and applicants › refuse an applicant with negative obligations | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Lending tables (real PostgreSQL) › store every record with the tenant identifier | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › opens an account and returns its schedule, labelled as simulated | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › opens a different account for a different key, each with a reference of LN- and six digits | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › keeps what it opened in a table of its own, with the tenant identifier | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses a tenor of zero, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses a principal of zero, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses a principal of 1000.5 centavos, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses a rate of -1, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses a rate of 1.5, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses a tenor of 601 months, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses the opening date 2027-02-30, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses the opening date 1 December 2026, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses the opening date 2200-01-01, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses terms whose interest cannot be calculated exactly, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses terms whose total to repay cannot be held exactly, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses a principal that cannot be held exactly, at a rate of zero, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › refuses no idempotency key, and opens no account | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › the simulated core is idempotent › returns the same account for the same key, and holds one | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › the simulated core is idempotent › opens one account when four requests with one key arrive together, and none fails | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › the simulated core is idempotent › returns the account as first opened when the same key comes with a later opening date | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › the simulated core is idempotent › returns the account as first opened when the same key comes with other terms | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › releases the funds once per key: the second answer, a day later, is the first release | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › gives each key its own reference, of DSB- and six digits | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › releases the funds once when four requests with one key arrive together, and none fails | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › refuses an amount of zero, and releases nothing | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › refuses an amount of 1000.5 centavos, and releases nothing | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › refuses an amount that cannot be held exactly, and releases nothing | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › refuses an amount for no account, and releases nothing | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated disbursement › refuses no idempotency key, and releases nothing | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › core banking: an outage opens nothing, and a timeout opens the account and gives no answer | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › disbursement: an outage releases nothing, and a timeout releases the funds and gives no answer | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › is used up by one call: the call after an outage is answered | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › at core banking is used up by a call for a key already used: that call fails although the account exists, and the next returns it | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › at one service leaves the other alone | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › records the creation: who, what, the status after, and when | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › records a change with each old and new value, and nothing else | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › records nothing for a save that changes nothing | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › records the submission, with the consents and the terms version | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › returns the entries in the order they happened, each numbered higher than the last | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › records nothing for a request that is refused | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › does not make the change when its history entry cannot be stored | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › history is permanent › refuses a change to an entry made directly on the stored data | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › history is permanent › refuses the removal of an entry made directly on the stored data | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › history is permanent › refuses to be emptied on its own | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › history is permanent › refuses to be emptied together with the applications | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › history is permanent › refuses to be emptied by emptying the applications it belongs to | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Case history (HTTP, real PostgreSQL) › history is permanent › offers no route that changes or removes an entry | `apps/api/test/case-history.e2e-spec.ts` |
+| PASS | Migrations can be undone and applied again (real PostgreSQL) › gives an application approved before the review existed its approved terms, from its decision | `apps/api/test/migrations.e2e-spec.ts` |
+| PASS | Migrations can be undone and applied again (real PostgreSQL) › undoes booking with booked loans in place: each application is approved again, and booking can be done again | `apps/api/test/migrations.e2e-spec.ts` |
+| PASS | Migrations can be undone and applied again (real PostgreSQL) › undoes the decision records and everything after, keeps the application, and applies it all again | `apps/api/test/migrations.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › reads a table that covers the whole API, and every role | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as paolo (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as rina (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as ben (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as marco (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as ella (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as nobody (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as paolo (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as rina (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ben (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as marco (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ella (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as nobody (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as paolo (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as rina (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ben (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as marco (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ella (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as nobody (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as paolo (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as rina (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ben (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as marco (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ella (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as nobody (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › seeded staff users › lets every seeded user sign in, with their name, role and limit | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › seeded staff users › still has the same five users, with the same ids, after starting a second time | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › seeded staff users › never puts password data in a response | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sign-in › signs a loan officer in with no authority limit | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sign-in › returns each approver's authority limit in centavos | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sign-in › refuses a wrong password and issues no session | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sign-in › answers an unknown username exactly as it answers a wrong password | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sign-in › refuses a request with no password, naming the field | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sign-in › refuses a request with a field it does not know, naming the field | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sessions › refuses a request without a session | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sessions › refuses a session token that was never issued | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sessions › returns the signed-in user | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sessions › ends the session on sign-out | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Staff access (HTTP, real PostgreSQL) › sessions › refuses a session that has expired | `apps/api/test/staff-access.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the Personal Loan product › is the only product, with its limits in centavos and months | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the Personal Loan product › cannot be read by loan operations | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › are the five seeded ones, in reference order | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › carry what is on file for each of them | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › cannot be listed by an approver | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › puts the seeded values back when it starts again | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › still has one product and five applicants, with the same ids, after starting a second time | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › refuses a route with no access rule, even for a signed-in approver | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › refuses a loan officer on a route for approvers only | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › lets an approver through on a route for approvers only | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › asks an anonymous caller to sign in before saying anything about the route | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › applies a rule declared on a controller to a route with none of its own | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › a mistaken @Public() cannot open a route › treats a route marked both public and restricted as restricted | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › a mistaken @Public() cannot open a route › treats a route marked public inside a role-restricted controller as restricted | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › a mistaken @Public() cannot open a route › ignores @Public() on a controller class: its restricted route stays restricted | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › a mistaken @Public() cannot open a route › ignores @Public() on a controller class: its undeclared route is refused | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Access is denied by default (HTTP, real PostgreSQL) › keeps the health check open without a session | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | API reference (HTTP, real PostgreSQL) › is served in the local environment, and describes the sign-in route | `apps/api/test/api-docs.e2e-spec.ts` |
+| PASS | API reference (HTTP, real PostgreSQL) › does not exist in the demo environment | `apps/api/test/api-docs.e2e-spec.ts` |
+| PASS | API reference (HTTP, real PostgreSQL) › does not exist in the test environment | `apps/api/test/api-docs.e2e-spec.ts` |
+| PASS | Session lifetime (HTTP, real PostgreSQL) › issues a session that expires exactly eight hours after sign-in | `apps/api/test/session-lifetime.e2e-spec.ts` |
+| PASS | Session lifetime (HTTP, real PostgreSQL) › accepts the session until the last millisecond before it expires | `apps/api/test/session-lifetime.e2e-spec.ts` |
+| PASS | Session lifetime (HTTP, real PostgreSQL) › refuses the session from the moment it expires | `apps/api/test/session-lifetime.e2e-spec.ts` |
+| PASS | Session lifetime (HTTP, real PostgreSQL) › removes expired sessions the next time anyone signs in | `apps/api/test/session-lifetime.e2e-spec.ts` |
+| PASS | API foundation (HTTP, real PostgreSQL) › GET /api/health reports ok when the database is reachable | `apps/api/test/health.e2e-spec.ts` |
+| PASS | API foundation (HTTP, real PostgreSQL) › answers an unknown route with an RFC 9457 problem document | `apps/api/test/health.e2e-spec.ts` |
+| PASS | README (API section) › lists exactly the routes the API serves | `apps/api/test/readme.e2e-spec.ts` |
+| PASS | README (API section) › names every refusal type the API can answer with | `apps/api/test/readme.e2e-spec.ts` |
+| PASS | README (API section) › names every reason code a decision can give | `apps/api/test/readme.e2e-spec.ts` |
+| PASS | Requests refused before a route is reached (HTTP) › answers a body that is not valid JSON with a 400 problem document | `apps/api/test/request-errors.e2e-spec.ts` |
+| PASS | Requests refused before a route is reached (HTTP) › answers a field containing the NUL character with a 400 naming the field, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
+| PASS | Requests refused before a route is reached (HTTP) › answers a body nested thousands of levels deep with a 400, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
+| PASS | Requests refused before a route is reached (HTTP) › answers a body over the size limit with a 413 problem document, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
+| PASS | Database schema management (real PostgreSQL) › never lets the ORM alter tables from entity classes: synchronize is off | `apps/api/test/database.e2e-spec.ts` |
+| PASS | Database schema management (real PostgreSQL) › runs the migration runner when the API starts | `apps/api/test/database.e2e-spec.ts` |
+| PASS | Rate limiting (HTTP, real PostgreSQL) › refuses the sixth health check in a minute when the limit is five | `apps/api/test/rate-limit.e2e-spec.ts` |
+| PASS | API start-up configuration › refuses to start with an environment name it does not know | `apps/api/test/configuration.e2e-spec.ts` |
+| PASS | API start-up configuration › refuses to start with an empty DATABASE_URL | `apps/api/test/configuration.e2e-spec.ts` |
+
+### System
+
+| Result | Test | File |
+|---|---|---|
+| PASS | [desktop] API: foundation › health reports ok, a reachable database and simulated external services | `qa/tests/api-foundation.api.spec.ts` |
+| PASS | [desktop] API: foundation › an unknown route is answered with an RFC 9457 problem document | `qa/tests/api-foundation.api.spec.ts` |
+| PASS | [desktop] API: foundation › an error response carries no stack trace or internal detail | `qa/tests/api-foundation.api.spec.ts` |
+| PASS | [desktop] API: foundation › the API reference page is served | `qa/tests/api-foundation.api.spec.ts` |
+| PASS | [desktop] API: foundation › the API reference describes the endpoints that exist | `qa/tests/api-foundation.api.spec.ts` |
+| PASS | [desktop] Staff console: capturing an application › starts from what is on file for the applicant, and states the product's limits | `qa/tests/capture.ui.spec.ts` |
+| PASS | [phone] Staff console: capturing an application › starts from what is on file for the applicant, and states the product's limits | `qa/tests/capture.ui.spec.ts` |
+| PASS | [desktop] Staff console: capturing an application › points out an amount that is not one at its field, and saves nothing | `qa/tests/capture.ui.spec.ts` |
+| PASS | [phone] Staff console: capturing an application › points out an amount that is not one at its field, and saves nothing | `qa/tests/capture.ui.spec.ts` |
+| PASS | [desktop] Staff console: capturing an application › saves a draft, and shows it unchanged after signing out and in again | `qa/tests/capture.ui.spec.ts` |
+| PASS | [phone] Staff console: capturing an application › saves a draft, and shows it unchanged after signing out and in again | `qa/tests/capture.ui.spec.ts` |
+| PASS | [desktop] Staff console: capturing an application › changes a draft, and records the change in the case history | `qa/tests/capture.ui.spec.ts` |
+| PASS | [phone] Staff console: capturing an application › changes a draft, and records the change in the case history | `qa/tests/capture.ui.spec.ts` |
+| PASS | [desktop] Staff console: capturing an application › refuses an amount above the product's limit, naming the limit, and keeps what was typed | `qa/tests/capture.ui.spec.ts` |
+| PASS | [phone] Staff console: capturing an application › refuses an amount above the product's limit, naming the limit, and keeps what was typed | `qa/tests/capture.ui.spec.ts` |
+| PASS | [desktop] Staff console: capturing an application › does not submit an incomplete draft: it lists what is missing, and the draft stays a draft | `qa/tests/capture.ui.spec.ts` |
+| PASS | [phone] Staff console: capturing an application › does not submit an incomplete draft: it lists what is missing, and the draft stays a draft | `qa/tests/capture.ui.spec.ts` |
+| PASS | [desktop] Failure and retry › shows the four simulated services, and says on every page when a failure is armed | `qa/tests/failure.ui.spec.ts` |
+| PASS | [phone] Failure and retry › shows the four simulated services, and says on every page when a failure is armed | `qa/tests/failure.ui.spec.ts` |
+| PASS | [desktop] Failure and retry › refers an application when the credit bureau is down, and decides it when the decision is run again | `qa/tests/failure.ui.spec.ts` |
+| PASS | [phone] Failure and retry › refers an application when the credit bureau is down, and decides it when the decision is run again | `qa/tests/failure.ui.spec.ts` |
+| PASS | [desktop] Failure and retry › fails a booking safely when core banking times out, and a retry books it under the same account | `qa/tests/failure.ui.spec.ts` |
+| PASS | [phone] Failure and retry › fails a booking safely when core banking times out, and a retry books it under the same account | `qa/tests/failure.ui.spec.ts` |
+| PASS | [desktop] Failure and retry › fails a booking when the disbursement service is down, and the booking's maker may retry it | `qa/tests/failure.ui.spec.ts` |
+| PASS | [phone] Failure and retry › fails a booking when the disbursement service is down, and the booking's maker may retry it | `qa/tests/failure.ui.spec.ts` |
+| PASS | [desktop] Journey: a loan approved automatically and booked (Maria Santos) › goes from application to a booked loan, with exact amounts | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [phone] Journey: a loan approved automatically and booked (Maria Santos) › goes from application to a booked loan, with exact amounts | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [desktop] Journey: a loan approved automatically and booked (Maria Santos) › replays a stored decision and is told it matches | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [phone] Journey: a loan approved automatically and booked (Maria Santos) › replays a stored decision and is told it matches | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [desktop] Journey: a loan approved automatically and booked (Maria Santos) › declines Ramon Cruz at once, with the reason, and offers nothing further | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [phone] Journey: a loan approved automatically and booked (Maria Santos) › declines Ramon Cruz at once, with the reason, and offers nothing further | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [desktop] Journey: a loan approved automatically and booked (Maria Santos) › refuses a second check of a loan already booked, and leaves one loan | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [phone] Journey: a loan approved automatically and booked (Maria Santos) › refuses a second check of a loan already booked, and leaves one loan | `qa/tests/journey-approved.ui.spec.ts` |
+| PASS | [desktop] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › goes from referral to a booked loan whose last instalment takes the remainder | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [phone] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › goes from referral to a booked loan whose last instalment takes the remainder | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [desktop] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › blocks an approver above their authority, who escalates, and a higher authority approves | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [phone] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › blocks an approver above their authority, who escalates, and a higher authority approves | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [desktop] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › lets an approver decline with a reason and a note, which the history keeps | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [phone] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › lets an approver decline with a reason and a note, which the history keeps | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [desktop] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › lets an approver return a case to the loan officer, who can recommend again | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [phone] Journey: a referred loan, reviewed, approved and booked (Joel Reyes) › lets an approver return a case to the loan officer, who can recommend again | `qa/tests/journey-referred.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › sends a visitor without a session to the sign-in page | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › sends a visitor without a session to the sign-in page | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › refuses a wrong password, and says so without saying which part was wrong | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › refuses a wrong password, and says so without saying which part was wrong | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › signs Paolo Tan in as Loan officer, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › signs Paolo Tan in as Loan officer, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › signs Rina Aquino in as Approver, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › signs Rina Aquino in as Approver, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › signs Ben Castro in as Approver, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › signs Ben Castro in as Approver, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › signs Marco Bautista in as Loan operations, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › signs Marco Bautista in as Loan operations, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › signs Ella Reyes in as Loan operations supervisor, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › signs Ella Reyes in as Loan operations supervisor, and offers what that role works on | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › lets a user sign in by choosing their name from the list of demo users | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › lets a user sign in by choosing their name from the list of demo users | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › ends the session on signing out: the console asks to sign in again | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › ends the session on signing out: the console asks to sign in again | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: signing in › tells a role that a page is not its own, and shows it no data | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [phone] Staff console: signing in › tells a role that a page is not its own, and shows it no data | `qa/tests/sign-in.ui.spec.ts` |
+| PASS | [desktop] Staff console: system status › opens on the staff console | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [phone] Staff console: system status › opens on the staff console | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [desktop] Staff console: system status › replaces the loading placeholder with the status | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [phone] Staff console: system status › replaces the loading placeholder with the status | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [desktop] Staff console: system status › shows that the API and its database are reachable | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [phone] Staff console: system status › shows that the API and its database are reachable | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [desktop] Staff console: system status › says plainly that external services are simulated | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [phone] Staff console: system status › says plainly that external services are simulated | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [desktop] Staff console: system status › names the environment it is running in | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [phone] Staff console: system status › names the environment it is running in | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [desktop] Staff console: system status › shows when the status was checked, as a date and time | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [phone] Staff console: system status › shows when the status was checked, as a date and time | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [desktop] Staff console: system status › fits the screen without scrolling sideways | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [phone] Staff console: system status › fits the screen without scrolling sideways | `qa/tests/system-status.ui.spec.ts` |
+
+## How to reproduce
+
+With Docker running, from the repository root:
+
+```bash
+pnpm install
+pnpm qa:install   # once per machine: downloads the browser Playwright drives
+pnpm qa
+```
+
+Browser traces and screenshots of any failure are kept in `qa/results/`.
+
+_Generated by `qa/scripts/run.mjs` from the result files the test runners wrote during this run. Do not edit by hand: run `pnpm qa` again._
