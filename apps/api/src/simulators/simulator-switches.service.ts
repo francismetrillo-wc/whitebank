@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { Clock } from '../common/clock';
 import {
   type CallBehaviour,
+  SIMULATED_SERVICES,
   type SimulatedService,
   SimulatorSettingEntity,
 } from './simulator-setting.entity';
@@ -28,14 +29,14 @@ export class SimulatorSwitches {
     private readonly clock: Clock,
   ) {}
 
+  /** Every service's setting, in the order a loan meets the services. */
   async list(): Promise<SimulatorSettingView[]> {
-    const settings = await this.dataSource.manager.find(
-      SimulatorSettingEntity,
-      {
-        order: { service: 'ASC' },
-      },
-    );
-    return settings.map(({ service, nextCall }) => ({ service, nextCall }));
+    const settings = await this.dataSource.manager.find(SimulatorSettingEntity);
+    const place = (service: SimulatedService) =>
+      SIMULATED_SERVICES.indexOf(service);
+    return settings
+      .sort((a, b) => place(a.service) - place(b.service))
+      .map(({ service, nextCall }) => ({ service, nextCall }));
   }
 
   async set(

@@ -1,8 +1,16 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { DEFAULT_TENANT_ID } from '../common/tenant';
 
-/** The simulated services whose next call can be made to fail. */
-export const SIMULATED_SERVICES = ['CREDIT_BUREAU', 'SCREENING'] as const;
+/**
+ * The simulated services whose next call can be made to fail, in the order
+ * a loan meets them: the two a decision asks, then the two a booking asks.
+ */
+export const SIMULATED_SERVICES = [
+  'CREDIT_BUREAU',
+  'SCREENING',
+  'CORE_BANKING',
+  'DISBURSEMENT',
+] as const;
 export type SimulatedService = (typeof SIMULATED_SERVICES)[number];
 
 /** How a simulated service answers a call. */

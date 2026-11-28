@@ -824,13 +824,25 @@ describe('Loan applications (HTTP, real PostgreSQL)', () => {
       expect(stored).toEqual(application);
     });
 
+    // Loan operations may open an application from its approval onwards.
+    // Before that it is not theirs to see, and the answer does not say
+    // whether it exists (ADR-002 R6).
     it.each<StaffName>(['marco', 'ella'])(
-      'refuses %s (loan operations) listing applications or opening one',
+      'refuses %s (loan operations) the list, and answers a draft as not found',
       async (name) => {
         const application = await draft(mariaComplete());
 
         expectNotPermitted(await list(name));
-        expectNotPermitted(await open(application.id, name));
+        const opened = await open(application.id, name);
+        const missing = await open(
+          '00000000-0000-4000-8000-000000000000',
+          name,
+        );
+        expectProblem(opened, 404, '/problems/not-found');
+        expect(opened.body).toEqual({
+          ...(missing.body as object),
+          instance: (opened.body as { instance: string }).instance,
+        });
       },
     );
 

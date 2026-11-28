@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ApplicantCard, Fact } from "@/components/applicant-card";
 import { ApplicationForm } from "@/components/application-form";
+import { BookingCard } from "@/components/booking-card";
 import { CaseHistory } from "@/components/case-history";
 import { ConsolePage } from "@/components/console-page";
 import { DecisionPanel } from "@/components/decision-panel";
@@ -23,6 +24,7 @@ import {
   moneyOrDash,
   tenorOrDash,
 } from "@/lib/applications";
+import { bookingNotice } from "@/lib/bookings";
 import {
   type Decision,
   describeDecision,
@@ -48,8 +50,8 @@ const one = (value: string | string[] | undefined): string | undefined =>
   Array.isArray(value) ? value[0] : value;
 
 /**
- * One application: who it is for, what is asked, its status, its decision
- * and its history. A draft is shown as a form. Anything past a draft is
+ * One application: who it is for, what is asked, its status, its decision,
+ * its review, its booking and its history. A draft is shown as a form. Anything past a draft is
  * shown read-only, with nothing to edit and no submit button.
  */
 async function ApplicationPage({
@@ -90,6 +92,10 @@ async function ApplicationPage({
   const replayed = replay && replayNotice(replay);
   const ran = runNotice(one(query.run));
   const reviewed = reviewNotice(one(query.review), application.review);
+  const bookingProblem = bookingNotice(
+    one(query.booking),
+    application.bookingActions,
+  );
   const offer = isOfficer ? runDecisionOffer(application) : null;
   const submitted = one(query.submitted);
 
@@ -142,6 +148,11 @@ async function ApplicationPage({
       {reviewed && (
         <Notice testId="review-notice" tone={reviewed.tone}>
           {reviewed.text}
+        </Notice>
+      )}
+      {bookingProblem && (
+        <Notice testId="booking-notice" tone={bookingProblem.tone}>
+          {bookingProblem.text}
         </Notice>
       )}
 
@@ -222,6 +233,8 @@ async function ApplicationPage({
         recommendationCount={application.recommendationCount}
         review={application.review}
       />
+
+      <BookingCard application={application} />
 
       {decisions.length > 1 && (
         <Card data-testid="decision-list">

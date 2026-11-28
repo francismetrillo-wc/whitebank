@@ -27,6 +27,15 @@ describe('moves between statuses', () => {
     ['ESCALATED', 'APPROVED'],
     ['ESCALATED', 'DECLINED'],
     ['ESCALATED', 'REFERRED'],
+    // An approval, by the policy or by a person, is submitted for booking.
+    ['AUTO_APPROVED', 'BOOKING_PENDING_CHECK'],
+    ['APPROVED', 'BOOKING_PENDING_CHECK'],
+    // The check books the loan, or the booking fails.
+    ['BOOKING_PENDING_CHECK', 'BOOKED'],
+    ['BOOKING_PENDING_CHECK', 'BOOKING_FAILED'],
+    // A failed booking is retried: it books, or fails again.
+    ['BOOKING_FAILED', 'BOOKED'],
+    ['BOOKING_FAILED', 'BOOKING_FAILED'],
   ];
 
   it.each(allowed)('allows %s to %s', (from, to) => {
@@ -53,11 +62,24 @@ describe('moves between statuses', () => {
     );
   });
 
-  it('lets nothing leave an approval or a decline, and nothing skip the decision', () => {
-    expect(ALLOWED_MOVES.AUTO_APPROVED).toEqual([]);
-    expect(ALLOWED_MOVES.APPROVED).toEqual([]);
+  it('lets an approval go only to booking, nothing leave a decline, and nothing skip the decision', () => {
+    expect(ALLOWED_MOVES.AUTO_APPROVED).toEqual(['BOOKING_PENDING_CHECK']);
+    expect(ALLOWED_MOVES.APPROVED).toEqual(['BOOKING_PENDING_CHECK']);
     expect(ALLOWED_MOVES.DECLINED).toEqual([]);
     expect(isAllowedMove('DRAFT', 'AUTO_APPROVED')).toBe(false);
+  });
+
+  it('lets nothing be booked without a check, a failed booking fail again, and nothing leave a booked loan', () => {
+    expect(isAllowedMove('AUTO_APPROVED', 'BOOKED')).toBe(false);
+    expect(isAllowedMove('APPROVED', 'BOOKED')).toBe(false);
+    expect(isAllowedMove('BOOKING_FAILED', 'BOOKING_FAILED')).toBe(true);
+    expect(isAllowedMove('BOOKING_FAILED', 'BOOKING_PENDING_CHECK')).toBe(
+      false,
+    );
+    expect(
+      isAllowedMove('BOOKING_PENDING_CHECK', 'BOOKING_PENDING_CHECK'),
+    ).toBe(false);
+    expect(ALLOWED_MOVES.BOOKED).toEqual([]);
   });
 
   it('lets nothing reach an approver without a recommendation, and no person approve without one', () => {

@@ -63,7 +63,7 @@ describe("setNextCallAction", () => {
   });
 
   it.each([
-    ["CORE_BANKING", "OUTAGE"],
+    ["E_SIGNATURE", "OUTAGE"],
     ["../auth/me", "OUTAGE"],
     ["CREDIT_BUREAU/../../auth/sign-out", "OK"],
     ["", "OUTAGE"],

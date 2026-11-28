@@ -285,7 +285,9 @@ describe('Case history (HTTP, real PostgreSQL)', () => {
       ['on its own', 'TRUNCATE case_history'],
       [
         'together with the applications',
-        'TRUNCATE case_history, recommendations, decision_records, applications',
+        // Every table that refers to an application is named; the history
+        // comes first, so its own guard is the one that answers.
+        'TRUNCATE case_history, recommendations, decision_records, disbursements, repayment_instalments, loan_accounts, bookings, applications',
       ],
       [
         'by emptying the applications it belongs to',

@@ -1170,6 +1170,498 @@ more), 450 in the console; lint and both builds pass.
 
 ---
 
+## 2026-11-28 · Booking: the proposal (change `add-booking`)
+
+**Task.** Specify the fifth and last slice before any code: a booking made
+by one person and checked by another, a loan account and an exact schedule
+from a simulated core banking service, one disbursement, no duplicates
+whatever is repeated or fails, a failure that can be retried, and the pages
+for loan operations.
+
+**Context given.** The approved build plan and its open questions about
+this slice, the brief's required capabilities, the three ADRs, the six main
+specs and the code of the first four slices.
+
+**What the AI produced.** A proposal with its assumptions numbered, a
+design note, a new decision record (ADR-004: a booking is idempotent end to
+end), one new spec and changes to four existing ones, and a task list
+naming every scenario. It ended with 134 scenarios and 14 assumptions; it
+began with 95 and 10.
+
+**Independent check: four rounds, and what each found.** Every verifier was
+a separate agent on Sonnet, read-only, told to judge and not to fix. From
+the second round on, every blocking finding was given to a further agent
+whose only job was to find out whether it was true.
+
+1. **REJECT** (one verifier, four blocking findings, all real). A scenario
+   expected "not found" where the caller's role is refused first; nothing
+   said a stored loan account names its simulated provider; nothing said
+   what the simulators do when two calls with one key arrive together; the
+   dates of a loan booked by a retry on a later day were undecided.
+2. **REJECT** (four verifiers, each on one aspect: money and dates,
+   idempotency and failure, consistency with what exists, completeness).
+   Three distinct findings, each confirmed:
+   - **The order of the two calls was never stated.** A scenario promised
+     that no funds are released for a core answer that does not agree, and
+     nothing in the plan made that true: read as written, the funds went
+     out first. The plan now asks the core first, checks its answer at
+     once, and asks for the funds only if it agrees. This was the finding
+     that mattered most, and all four verifiers raised it independently.
+   - A sentence said a refused act calls no service. A check that loses a
+     race is refused after it has called both.
+   - The triggers that keep a loan's records unchanged had no scenario, so
+     they would have shipped untested.
+3. **REJECT** (the same four aspects). Both larger findings of round two
+   were judged resolved. Four new or remaining ones, each confirmed:
+   - The sentence about a refused act was still too wide. Corrected in the
+     other documents, it had been left as it was in the requirement itself.
+     An honest record: the AI's first correction was incomplete.
+   - **The simulated core's own limit did not guarantee exact amounts.** It
+     bounded one product, so a principal near the largest exact integer was
+     accepted and its total to repay was not exact. A scenario also
+     expected an impossible date to be refused, which no stated rule did.
+     Both came from text added in answer to round two.
+   - One scenario's starting point could not be stored: it broke the
+     database's own rule that a maker does not check.
+   - Nothing said what a booking's latest failure is once a retry has
+     booked the loan. It is now kept, and the page shows it as an earlier
+     attempt.
+4. **APPROVE**, by three verifiers: one on whether each earlier finding was
+   really resolved, one on whether the corrections had broken anything (it
+   read the differences line by line), one reading the whole plan fresh.
+   None raised a blocking finding. Twenty notes, the useful ones applied
+   afterwards: a range of years for an opening date, a check that a due
+   date is a date, the amounts the simulated disbursement refuses, and
+   several places where a task did not say how its test is set up.
+
+Some findings that a second agent judged true but not blocking were
+corrected anyway. One was a scenario that accepted either of two outcomes
+of a race, so that the unusual outcome might never run. It is now two
+scenarios with a fixed sequence: a stand-in for the core keeps one call
+waiting while another fails.
+
+**What this cost and what it bought.** Four rounds, 28 agent runs. No
+finding was about arithmetic: every figure and date was recalculated by
+hand in three rounds and was right each time. What the rounds found were
+gaps between documents, and one real hazard: money released against an
+account lending would then refuse. That one was found before any code.
+
+**Decided by the AI in closing the gaps, for the engineer to accept or
+change.** The core is asked first and the funds only for an answer that
+agrees. A result is stored only if the application still has the status
+the act needs, so a check that succeeded can lose to one that failed, and a
+retry then completes it. A service whose answer does not agree is told
+apart from one that did not answer, and its wording does not promise that a
+retry will help. A booking keeps its key, its terms and its maker, by a
+database trigger. The simulated core accepts a rate of zero.
+
+**Whose decision.** The engineer's: that the build be finished without
+stopping to ask, and, in this session, a mode that asks for independent
+multi-agent checks. Awaiting the engineer: the fourteen assumptions in the
+proposal.
+
+**Limits of this evidence.** A plan that four verifiers approve is a plan
+without the defects they looked for. Lending cannot check the interest
+figure the core returns without holding the formula itself, which ADR-001
+rules out; the plan says so, and the guard is the simulated core's own
+tests.
+
+---
+
+## 2026-11-28 · Booking: the implementation (change `add-booking`)
+
+**Task.** Build the approved plan.
+
+**What the AI produced.** In `packages/contracts`: the ports for core
+banking and for disbursement, each call carrying an idempotency key. In the
+API: a migration (four lending tables, the simulators' two, three
+statuses); the simulated core, whose schedule calculation is a pure
+function using `decimal.js` for every division, and the simulated
+disbursement service, both idempotent on the key; a `booking` module whose
+rules are pure functions (who may act, why an act is refused, whether an
+answer agrees with the booking) and whose service follows the six steps of
+the design; four routes; and the helper that asks a provider, taken out of
+the decision service so that both use it. In the console: a Bookings list,
+one confirmation page for the three acts, a booking card on the application
+page with the loan account, every instalment and the disbursement, and two
+more services on the simulation page.
+
+**How it was verified.**
+
+- 477 unit tests and 528 HTTP-level tests in the API, 553 unit tests in the
+  console, lint, type-check and both builds, with every task running at
+  once.
+- **The money.** Each worked example of the specification is a test, to the
+  centavo; 126 combinations of amount, tenor and rate are checked to
+  reconcile; and the interest of each is compared with a second calculation
+  in whole-number arithmetic that shares no code with the first. A test
+  reads the source of the calculation and fails if it contains a division
+  operator or `Math.floor`.
+- **Guards removed one at a time**, to see their tests fail, then restored.
+  In the calculation: half-up rounding changed to half-even (4 tests
+  failed), the bound on the total removed (1), the remainder dropped from
+  the last instalment (5). In the simulators: the "on conflict do nothing"
+  clause removed (7). In the booking service: the status check in a
+  submission (2), the second check before storing (3), the maker's rule
+  (1), and the order of the calls, with the funds requested before the
+  core's answer is checked (3). In the list: its tie-break (1). In the
+  visibility rule: loan operations allowed to open any application (1).
+- **Requests that must overlap do.** A helper holds a lock (the
+  application's row, or a simulator's table) until the database reports
+  every request waiting for it. "A success that comes second to a failure"
+  is not left to chance: a stand-in for the core keeps one call waiting
+  while another fails, so the sequence is fixed.
+- **The database.** Each new constraint has a test that inserts a row
+  breaking only it. The migration is undone with two booked loans in place
+  (each application is approved again, the way it was approved) and applied
+  again.
+- **The console, by script**, as four users, against a copy of the stack
+  started from nothing, so that all five migrations ran on an empty
+  database: 111 of 111 checks. By scenario: each loan operations role is
+  offered Bookings (5), an empty list (2), the simulation page with four
+  services (8), Maria Santos from application to booked loan (2 + 4 + 13),
+  the Bookings list (2), what a booking is waiting for (2 + 2), a page that
+  is not offered (5), the two confirmation pages (7 + 5), who else sees the
+  loan (2), Joel Reyes from referral to booked loan (10), his 36
+  instalments read from the page (8), a core banking timeout and its retry
+  (19), a disbursement outage and a retry by the booking's maker (5), a
+  second check of a booked loan refused (6), the other roles (4).
+- The earlier walks were run again on the main stack, rebuilt on top of its
+  existing data: 45, 72 and 71 checks. One check of the third was changed,
+  because this change replaces what it checked: loan operations may now
+  open an approved application.
+
+**What was corrected along the way.**
+
+1. **A test that broke the tests after it.** Two tests move the clock to
+   the next day and sign in again, since a session lasts eight hours.
+   Signing in removes every expired session, including the ones the rest of
+   the file was using: 25 later tests failed with "not signed in". Those two
+   tests now put the clock back and sign everyone in again.
+2. **A waiting time that a test could not lengthen.** The configuration is
+   read once, when the application is defined, so changing the environment
+   afterwards did nothing. The test API now takes the waiting time as an
+   option.
+3. **A fixture that crossed a boundary.** A test of the booking rules built
+   its sample answer with the simulated core's own function. A lending
+   module, tests included, imports nothing from the simulators; the answer
+   is now written out by hand.
+4. **Six checks of the walk that were wrong, not the pages.** A helper that
+   reads the text inside an element stopped at the first inner closing tag;
+   a count of buttons included the sign-out button; and three checks
+   expected dates in December, though the containers run on the real
+   date. The checks now read the whole page, count the buttons of the form
+   in question, and work the expected dates out from today's.
+5. **Existing tests that assumed two services.** Seven tests listed the
+   simulated services, or used `CORE_BANKING` as a name that does not
+   exist. They now expect four, and use another unknown name.
+
+**Decided by the AI while building, for the engineer to accept or change.**
+An answer from a provider that does not say which provider produced it, or
+that has no reference, is refused the same way as one that does not agree:
+the plan's seven points did not list this, and every stored record has to
+name its provider. The simulation page lists the services in the order a
+loan meets them, not alphabetically.
+
+**Not verified.** Nothing has been seen in a real browser with scripts
+running: the pending state of the buttons, and the layout of a 36-row
+schedule on a narrow screen, are untested. The walk reads pages as a
+browser without scripts receives them. Task 4.5 stays open for the
+engineer's QA.
+
+---
+
+## 2026-11-28 · Independent reviews of booking, before merge
+
+Six agents on Sonnet that had written none of the code, in parallel,
+read-only, on the committed branch. Three checked the specification against
+the tests, scenario by scenario (the 134 scenarios divided between them);
+one read the service, the simulators and the migration for correctness and
+concurrency; one the money and the dates; one access, security and the
+console's code. Every finding marked blocking went to a further agent whose
+only job was to find out whether it was true.
+
+**Result.** Four approve. Two reject, with three blocking findings between
+them: two confirmed, one judged true but not blocking.
+
+1. **A provider's answer that is not an answer failed the request**
+   (confirmed, two findings of one kind). The code promised that a faulty
+   provider can never fail a request, and checked each field of an answer.
+   It did not check that the answer was an object at all, or that each
+   entry of a schedule was. A core that answered with nothing, or with a
+   schedule holding an empty entry, made the check itself throw: a 500, no
+   failure recorded, the booking left pending. And an answer that named a
+   mode that does not exist was correctly refused, but its mode was then
+   stored unread, the database refused it, and the result was the same 500
+   on every attempt. Neither can happen with the simulated services; both
+   could with a faulty real one. Fixed: the two checks now return a
+   sentence for anything at all and never throw, and a failure records a
+   mode that exists. Shown to matter: with the old behaviour put back, two
+   and then three of the new tests fail.
+2. **A test that could not fail for its own reason** (judged not blocking;
+   fixed all the same). "The loan and its entry are saved together" stopped
+   every history entry. The first entry of a check is the one for the
+   check, written before the loan, so the test never reached the loan: it
+   would have passed even if the loan were stored on its own. The fault is
+   now specific to the entry for the loan, and a second test does the same
+   for the entry of a failure.
+
+**Notes taken.** Each of the two rules about one disbursement is now broken
+alone, where one test accepted either. The list is tested to move on a
+failed retry, not only a failed check. A check refused late is tested to
+leave no history entry. The core's two limits are each tested one step
+over, not only far over. The calculation keeps a Decimal of its own, so
+that nothing else in the process can change its precision; a test changes
+the library's settings and sees the result unchanged. A date in the year
+0000, which the database refuses, is no longer accepted in an answer. Sums
+too large to add exactly are tested not to wrap round. A booking act
+refused for too many requests now says so, where it said the application
+had changed. The two tables have names for a screen reader. The walk tries
+the two combinations of "a page that is not offered" that the scenario
+names. And one line of the task list promised more than this log holds:
+it said the walk's output is here check by check, where the log gives the
+number of checks by scenario. The line now says what is true.
+
+**Left as it is.** After a refusal for the role, the page says the
+application "changed, or no longer allows it": vague, not false, and
+reachable only by typing an address. A failure where a service did not
+answer records this release's mode, "simulated", not one read from the
+service, which is right while every adapter is a simulator. The bookings
+list returns the first 200, as the applications list does.
+
+**After the fixes.** 521 unit tests and 538 HTTP-level tests in the API, 555
+in the console; the booking walk passes 114 of 114 checks on a stack
+started from nothing, and the three earlier walks 45, 72 and 71.
+
+**Limits of this evidence.** The reviewers read the HTTP-level tests and
+the log of their last run; they did not run them, because those tests share
+one database and six agents running them at once would have broken each
+other. The walk script and its output are not in the repository. Neither
+the reviewers nor the walk used a browser.
+
+---
+
+## 2026-11-28 · A second look at booking's fixes, and what its notes led to
+
+Two agents on Sonnet that had written none of the code read the commit that
+fixed what the six reviews found: one the API, one the console and the
+documents. A finding marked blocking would have gone to a further agent to
+be challenged.
+
+**Result.** Both approve: no blocking finding, eleven notes. Several notes
+said of an input that a real provider could not produce it. The AI tried
+them before setting them aside, and three were real.
+
+1. **A reference the database cannot hold failed the request.** The checks
+   took any text that was not empty as a reference, or as a provider's
+   name. PostgreSQL refuses the character NUL in text. With one in the
+   disbursement reference, or in the provider's name, the answer passed
+   the check and the loan could then not be stored: status 500, on every
+   attempt, with no failure recorded. With one in the core's account
+   reference, the failure was put down to the disbursement service, which
+   had only been asked about an account it could not keep. A reference or
+   a name now has to be text of 1 to 100 characters with no control
+   character in it; anything else is an answer that does not agree.
+2. **A release time that was not a time was stored as one.** The check
+   used `Date.parse`, which reads "foo 1" as a day in 2001, 30 February as
+   2 March, and text without a zone as local time. A release with the
+   words "foo 1" for its time was booked, with a time nobody had stated.
+   The time now has to be an instant written as ISO 8601 in UTC, to the
+   millisecond at most: what the port's contract says, and what lending
+   stores exactly as written.
+3. **A schedule with a place left empty made the check throw.** This one
+   cannot arrive as JSON. It is closed all the same, because the function
+   says it does not throw.
+
+Shown to matter: with each guard removed in turn, the tests named for it
+fail; the HTTP-level ones with status 500, with a loan booked that should
+not be, or with the wrong service named.
+
+**Also taken from the notes.**
+
+- The calculation's own Decimal now takes every setting it does not name
+  from the library's defaults, not from the shared one as it stood when the
+  file was loaded. A test loads the file against a copy of the library
+  whose largest exponent was lowered first, where 15000000 is Infinity,
+  and gets the same schedule; without the setting it fails.
+- The core's limit on the total to repay is tested at the limit and one
+  centavo over it: a principal of 9006298624878503 centavos for a month at
+  one basis point totals 9007199254740991 exactly and is accepted, and one
+  centavo more is refused. The earlier case, called "just over", was far
+  over; it is renamed. Removing one from the limit, or adding one, fails a
+  test each way.
+- The test helper that puts a fault into the history table removes its
+  function also when the trigger could not be created.
+- The specification said nothing of an answer that is not well formed, or
+  of an act refused for too many requests. It now has one more requirement
+  and four more scenarios, 138 in all, and the task list names each.
+
+**Left as it is.** A 400 from a booking act would be shown as "the
+application has changed"; the console sends nothing with an act, so it
+cannot cause one. An answer whose reference is already stored for another
+loan still fails the request: only the database can know, and ADR-004
+lists it. A value that throws when it is read would still make a check
+throw; no data does that.
+
+**After this.** 578 unit tests and 542 HTTP-level tests in the API, 555 in
+the console, lint, type-check and both builds, with every task running at
+once.
+
+The booking walk, as four users against a copy of the stack started from
+nothing, passes 116 of 116 checks. By scenario: each loan operations role
+is offered Bookings (5), an empty list (2), the simulation page with four
+services (8), Maria Santos from application to booked loan (2 + 4 + 13),
+the Bookings list (2), what a booking is waiting for (2 + 2), a page that
+is not offered (5, and 3 more with the booking awaiting its check), the two
+confirmation pages (7 + 5), who else sees the loan (2), Joel Reyes from
+referral to booked loan (10), his 36 instalments read from the page (8), a
+core banking timeout and its retry (19), a disbursement outage and a retry
+by the booking's maker (5), a second check of a booked loan refused (6),
+the page an act refused for too many requests leads to (2), the other roles
+(4). The main stack was then rebuilt on the same code.
+
+**Limits of this evidence.** The same as before: no browser. The walk
+checks the page that an act refused for too many requests leads to, not
+the refusal itself, since provoking one would have the rest of the walk
+refused too; that a 429 leads to that page is a unit test of the action.
+
+---
+
+## 2026-11-28 · The last review of booking, before merge
+
+Two more agents on Sonnet read the two commits that followed the second
+look: the fixes its notes led to, and the archive of the change. One read
+the code and its tests; the other the specification, the documents and the
+archive. Each blocking finding went to a further agent to be challenged.
+
+**Result.** One approves. One rejects, with two blocking findings. The
+challenger found both true and neither a reason to hold the merge. Both are
+fixed all the same.
+
+1. **A sentence in the design note said more than is so.** It said that the
+   database is never the first to refuse what lending would store from an
+   answer. A reference already stored for another loan is well formed,
+   passes the checks, and is refused by the database, as ADR-004 says. The
+   sentence now says what the checks do establish, and names that case.
+2. **Three paths in a test's header led nowhere** after the archive: they
+   named specification files "of the same change". They now name the files
+   in `openspec/specs`.
+
+**Notes taken**, of fourteen.
+
+- **The fix of the round before had made one case worse.** To see a place
+  left empty in a schedule, the check copied the schedule. A schedule that
+  says it has four thousand million places, all empty, was copied too, and
+  the reviewer showed that the process then stops, out of memory. Only code
+  in the same process could build such a value; before the copy it would
+  merely have thrown. The number of instalments is now checked first, so a
+  schedule of the wrong length is never read. With that check removed and a
+  small heap, its test ends as the reviewer's run did.
+- **References: a simpler and stricter rule.** "No control character" let
+  through half of a surrogate pair, which the database stores as another
+  character, and the characters that reverse the direction of text on a
+  screen. A reference or a provider's name is now 1 to 100 printable ASCII
+  characters. The limit of 100 is called what it is: lending's own rule,
+  not a limit of the database.
+- **The release time: UTC in either notation.** The round before accepted
+  only a time ending in Z, to the millisecond, and this log called that
+  "what the port's contract says". The contract said "ISO 8601, UTC"; the
+  same commit had added the rest. A provider writing +00:00, or
+  microseconds, would have had its release refused after the funds had
+  gone. Now a time ends in Z or +00:00 and may be finer than a
+  millisecond; lending keeps the millisecond and drops the rest. An
+  HTTP-level test books a loan with such a time and reads it back.
+- The ADR and the README said that such values "could not be stored",
+  which is true of one character only; they now state the rule. Two lines
+  of the task list claimed a little more than the removal of guards had
+  shown, and now say what was shown. Cases the reviewer found untried are
+  added (the year 0000 as a release time, the provider's name on a
+  release), and one more with them (a time with no zone). The README no
+  longer links a test report that is not committed, and says how to start
+  again from the seeded data.
+
+Each guard was removed again in turn, and the tests named for it fail: 10
+unit tests and 3 HTTP-level ones without the rule on characters, 4 without
+the limit of 100 and 2 with it one shorter, 8 and 1 with `Date.parse` back,
+6 and 1 with only the stricter notation of time, 3 with any offset
+accepted, 1 without the copy.
+
+**Left as it is.**
+
+- A hand-typed `?booking=busy` (or refused, failed, unreachable) makes the
+  application page say that an act did not go through when none was
+  attempted. An address can say only that, by design; it can never claim
+  that something was done. This was a note of the round before, and that
+  entry did not account for it.
+- A release time from before a place had a standard time (in Manila,
+  before 1899) would be stored some seconds off if the API ran in that
+  time zone: the database driver sends a time with an offset in whole
+  minutes. The containers run in UTC, and the simulated service stamps the
+  present.
+- If removing the test's trigger itself failed, its function would be left
+  behind. That takes a broken database connection.
+- The page for an act refused for too many requests is checked by the walk
+  and not by a unit test, as with the console's other pages.
+
+**What this replaces in the entry before.** That entry gives two rules as
+they stood at its time: a reference "with no control character", and a
+release time "to the millisecond at most", which lending "stores exactly
+as written". The rules above replace both: lending keeps a time to the
+millisecond and drops what is finer. Its count of 138 scenarios is now 139.
+
+**After this.** 595 unit tests and 543 HTTP-level tests in the API, 555 in
+the console, lint, type-check and both builds, with every task running at
+once. The change has 139 scenarios, and the specifications 397 in all.
+
+**Limits of this evidence.** What these entries say the agents returned
+("four approve, two reject", "eleven notes", "fourteen") rests on the
+agents' own outputs, which are not in the repository; neither are the runs
+in which guards were removed. A reviewer of the round before said as much.
+
+---
+
+## 2026-11-28 · Before the merge: one more look, and a fresh clone
+
+**One more look.** Two agents on Sonnet that had written none of it read
+the commit that answered the last review: one the code and its tests, one
+the specification and the documents. Both approve, with no blocking
+finding. One of them wrote 200,000 times at random in the accepted forms
+and found each read as the instant it states, to the millisecond, and
+never rounded up.
+
+**Taken from their notes.** None of it changes what the system does. The
+requirement names the two endings a release time may have, where it said
+"in UTC", and its scenario tries a fraction of ten digits. A comment on the
+order in which an answer's faults are reported, and two phrases of the
+design note, now say what is so. Two cases are added to the tests: a
+provider's name of exactly 100 characters on a release, and that fraction
+of ten digits.
+
+**Left as it is.** A reference may hold a space, at either end too:
+"printable ASCII" includes it, so two references that differ only by a
+space at the end would look alike on a screen. No simulated service writes
+one, and refusing it would be one more change of behaviour after the last
+review.
+
+**A fresh clone.** The branch as pushed (commit d72dae1) was cloned from
+GitHub into an empty folder, which then held nothing that git does not
+track, and was started with the one documented command, `docker compose up
+--build`, under another project name and database port. The four scripted
+walks of the console were run against it, signed in as the seeded users:
+booking 116 of 116 checks, application capture 45 of 45, the credit
+decision 72 of 72, the referral review 71 of 71. The copy was then removed.
+
+**After this.** 596 unit tests and 543 HTTP-level tests in the API, 555 in
+the console, lint, type-check and both builds, with every task running at
+once.
+
+**Not verified.** No browser has shown any of this. That is the engineer's
+QA, and task 4.5 of the change stays open for it. The fresh clone was of
+the commit before this entry; the changes named under "Taken from their
+notes" came after it, and are covered by the automated tests only.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

@@ -1,3 +1,9 @@
+import type {
+  BookingActionsView,
+  BookingView,
+  DisbursementView,
+  LoanAccountView,
+} from '../booking/booking.types';
 import type { HistoryEntryView } from '../case-history/case-history.types';
 import type { DecisionView } from '../decisioning/decision.views';
 import type {
@@ -24,6 +30,10 @@ export const APPLICATION_STATUSES = [
   'RECOMMENDED',
   'ESCALATED',
   'APPROVED',
+  // Booking an approved application.
+  'BOOKING_PENDING_CHECK',
+  'BOOKING_FAILED',
+  'BOOKED',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -36,6 +46,11 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
  * the three outcomes. A complete referral is recommended on by a loan
  * officer; an approver then approves it, declines it, returns it to the
  * officer (REFERRED again) or, above their authority, escalates it.
+ *
+ * An approved application, however it was approved, is submitted for
+ * booking. The check of that booking books the loan or fails; a failed
+ * booking is retried, and a retry that fails leaves it failed, which is
+ * why BOOKING_FAILED may move to itself. A booked loan moves nowhere.
  */
 export const ALLOWED_MOVES: Record<
   ApplicationStatus,
@@ -46,9 +61,12 @@ export const ALLOWED_MOVES: Record<
   REFERRED: ['AUTO_APPROVED', 'REFERRED', 'DECLINED', 'RECOMMENDED'],
   RECOMMENDED: ['APPROVED', 'DECLINED', 'REFERRED', 'ESCALATED'],
   ESCALATED: ['APPROVED', 'DECLINED', 'REFERRED'],
-  AUTO_APPROVED: [],
-  APPROVED: [],
+  AUTO_APPROVED: ['BOOKING_PENDING_CHECK'],
+  APPROVED: ['BOOKING_PENDING_CHECK'],
   DECLINED: [],
+  BOOKING_PENDING_CHECK: ['BOOKED', 'BOOKING_FAILED'],
+  BOOKING_FAILED: ['BOOKED', 'BOOKING_FAILED'],
+  BOOKED: [],
 };
 
 export function isAllowedMove(
@@ -172,6 +190,14 @@ export interface ApplicationView {
   recommendationCount: number;
   /** What the signed-in user may do about the review, now. */
   review: ReviewView;
+  /** The booking of an approved application. Null until it is submitted for booking. */
+  booking: BookingView | null;
+  /** The loan account and its schedule, as the core returned them. Null until booked. */
+  loanAccount: LoanAccountView | null;
+  /** The one release of the funds. Null until booked. */
+  disbursement: DisbursementView | null;
+  /** What the signed-in user may do about the booking, now. */
+  bookingActions: BookingActionsView;
   /** Oldest first. */
   history: HistoryEntryView[];
 }

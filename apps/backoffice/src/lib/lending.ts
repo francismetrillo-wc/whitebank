@@ -5,6 +5,7 @@ import type {
   ApplicationSummary,
   Product,
 } from "./applications";
+import type { BookingItem } from "./bookings";
 import type { Decision, Replay, ReplayOutcome } from "./decisions";
 import { ApiProblem } from "./problems";
 import type { ApprovalItem, ReviewReason } from "./review";
@@ -107,6 +108,12 @@ export const listApprovals = () =>
 /** The reasons a person may give for an override or a decline. */
 export const listReviewReasons = () =>
   callApiAsUser<ReviewReason[]>("/api/review/reason-codes");
+
+/**
+ * The applications approved or further along towards being booked. Loan
+ * operations only; the API decides.
+ */
+export const listBookings = () => callApiAsUser<BookingItem[]>("/api/bookings");
 
 /** How each simulated service will answer its next call. Any signed-in user. */
 export const listSimulatorSettings = () =>

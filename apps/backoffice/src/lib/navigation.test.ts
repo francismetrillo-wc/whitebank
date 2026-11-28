@@ -20,6 +20,33 @@ describe("navigationFor", () => {
     ]);
   });
 
+  /** Spec: booking, "Each loan operations role is offered Bookings". */
+  it.each(["LOAN_OPS", "LOAN_OPS_SUPERVISOR"] as const)(
+    "offers %s the bookings, then Simulation, and neither the applications nor the approvals",
+    (role) => {
+      expect(navigationFor(role)).toEqual([
+        { href: "/bookings", label: "Bookings" },
+        SIMULATION,
+      ]);
+      expect(workFor(role)).toEqual([{ href: "/bookings", label: "Bookings" }]);
+    },
+  );
+
+  it.each(["LOAN_OFFICER", "APPROVER"] as const)(
+    "does not offer %s the bookings",
+    (role) => {
+      expect(
+        navigationFor(role).some((link) => link.href === "/bookings"),
+      ).toBe(false);
+    },
+  );
+
+  it("gives every role some work of its own", () => {
+    for (const role of STAFF_ROLES) {
+      expect(workFor(role).length).toBeGreaterThan(0);
+    }
+  });
+
   it("does not offer a loan officer the approvals", () => {
     expect(
       navigationFor("LOAN_OFFICER").some((link) => link.href === "/approvals"),

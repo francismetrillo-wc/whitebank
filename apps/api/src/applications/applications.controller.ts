@@ -14,8 +14,8 @@ import type {
 import { ApplicationsService } from './applications.service';
 
 /**
- * Everything that is done to one application: capture, the decision, and
- * the review of a referral. Each route states who may call it. The role is
+ * Everything that is done to one application: capture, the decision, the
+ * review of a referral, and its booking. Each route states who may call it. The role is
  * only the first check: what a given user may do to a given application is
  * decided in the service, from the stored record (ADR-002 R2).
  */
@@ -44,10 +44,10 @@ export class ApplicationsController {
 
   /**
    * One application, with its case history. A loan officer may open any;
-   * an approver only one that has been recommended, and is answered "not
-   * found" for any other.
+   * an approver only one that has been recommended, and loan operations
+   * only one that is approved. Any other is answered "not found".
    */
-  @Roles('LOAN_OFFICER', 'APPROVER')
+  @Roles('LOAN_OFFICER', 'APPROVER', 'LOAN_OPS', 'LOAN_OPS_SUPERVISOR')
   @Get(':id')
   get(
     @IdParam() id: string,
@@ -163,5 +163,56 @@ export class ApplicationsController {
   ): Promise<ApplicationView> {
     assertEmptyBody(body);
     return this.applications.escalate(id, user);
+  }
+
+  /**
+   * Submits an approved application for booking, at its approved terms.
+   * The request carries nothing.
+   */
+  @Roles('LOAN_OPS')
+  @Post(':id/booking')
+  @HttpCode(200)
+  submitBooking(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.submitBooking(id, user);
+  }
+
+  /**
+   * Checks a pending booking, which books the loan: the account is opened
+   * at core banking and the funds are released. Answered with the
+   * application, booked or failed. Whoever submitted the booking cannot
+   * check it. The request carries nothing.
+   */
+  @Roles('LOAN_OPS_SUPERVISOR')
+  @Post(':id/booking/check')
+  @HttpCode(200)
+  checkBooking(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.checkBooking(id, user);
+  }
+
+  /**
+   * Tries a failed booking again, with the same idempotency key: an
+   * account already opened is returned, and funds already released are
+   * not released again. The request carries nothing.
+   */
+  @Roles('LOAN_OPS', 'LOAN_OPS_SUPERVISOR')
+  @Post(':id/booking/retry')
+  @HttpCode(200)
+  retryBooking(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.retryBooking(id, user);
   }
 }

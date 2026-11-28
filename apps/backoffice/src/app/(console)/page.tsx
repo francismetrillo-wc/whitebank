@@ -61,8 +61,7 @@ async function Welcome() {
         </div>
       ) : (
         <p data-testid="nothing-yet" className="text-sm text-muted-foreground">
-          There is nothing for your role to do yet. Your work arrives with the
-          next parts of the system.
+          There is no work for your role in this release.
         </p>
       )}
     </header>

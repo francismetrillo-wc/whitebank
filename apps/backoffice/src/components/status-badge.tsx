@@ -13,6 +13,9 @@ const VARIANTS: Record<
   RECOMMENDED: "secondary",
   ESCALATED: "secondary",
   APPROVED: "default",
+  BOOKING_PENDING_CHECK: "secondary",
+  BOOKING_FAILED: "destructive",
+  BOOKED: "default",
 };
 
 /** An application's status, in words. */
