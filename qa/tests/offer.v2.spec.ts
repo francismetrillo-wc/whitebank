@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  book,
   expectNoSidewaysScroll,
   part,
   signInAs,
@@ -154,6 +155,16 @@ test.describe("Edition 2.0: offer, signature and checklist", () => {
       page.getByRole("link", { name: "Submit for booking", exact: true }),
     ).toBeVisible();
     await expectNoSidewaysScroll(page);
+
+    // And from there it is booked as any loan is: submitted by loan
+    // operations, checked by the supervisor.
+    await book(page, application);
+    await expect(status(page)).toHaveText("Booked");
+    await expect(part(page, "loan-account")).toContainText("₱193,200.00");
+    await expect(part(page, "instalment-row")).toHaveCount(24);
+    await expect(part(page, "disbursement")).toContainText("₱150,000.00");
+    await openApp(page);
+    await expect(inApp(page, "application-status")).toHaveText("Released");
   });
 
   test("Joel Reyes: no offer while his application is referred; told without reloading when Rina Aquino approves; and his counter-offer names the last instalment", async ({

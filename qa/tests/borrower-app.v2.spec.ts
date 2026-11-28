@@ -7,12 +7,12 @@ import {
   status,
 } from "./support";
 import {
-  applicationsInConsole,
   applyInApp,
   appUrl,
   fillApply,
   inApp,
   loanServiceUrl,
+  newestInConsole,
   nothingSet,
   openApp,
   pesos,
@@ -190,7 +190,7 @@ test.describe("The borrower's app (simulated)", () => {
   test("an amount outside the limits is refused in lending's words, and nothing is created", async ({
     page,
   }) => {
-    const before = await applicationsInConsole(page, "Maria Santos");
+    const before = await newestInConsole(page, "Maria Santos");
 
     await openApp(page);
     await fillApply(page, "₱600,000", "24 months");
@@ -201,7 +201,8 @@ test.describe("The borrower's app (simulated)", () => {
     );
     await expect(inApp(page, "problem")).toContainText("₱500,000.00");
     await expect(inApp(page, "apply-form")).toBeVisible();
-    expect(await applicationsInConsole(page, "Maria Santos")).toBe(before);
+    // The newest applications are the ones that were there: none was made.
+    expect(await newestInConsole(page, "Maria Santos")).toEqual(before);
   });
 
   test("a consent not given is lending's to refuse: the page sends the application and shows the refusal", async ({
@@ -223,7 +224,7 @@ test.describe("The borrower's app (simulated)", () => {
   test("applying again after the loan service gave no answer makes one application, and a new visit makes another", async ({
     page,
   }) => {
-    const before = await applicationsInConsole(page, "Maria Santos");
+    const before = await newestInConsole(page, "Maria Santos");
 
     await openApp(page);
     await setFailure(page, "Loan service", "timeout");
@@ -240,12 +241,16 @@ test.describe("The borrower's app (simulated)", () => {
     await inApp(page, "apply-button").click();
     await expect(inApp(page, "received")).toBeVisible();
     const first = await inApp(page, "received-reference").innerText();
-    expect(await applicationsInConsole(page, "Maria Santos")).toBe(before + 1);
+    // One application was made, not two: the newest is this one, and the
+    // one before it is the one that was newest before.
+    expect(await newestInConsole(page, "Maria Santos")).toEqual(
+      [first, ...before].slice(0, 2),
+    );
 
     await openApp(page);
     const second = await applyInApp(page, "₱50,000", "12 months");
     expect(second).not.toBe(first);
-    expect(await applicationsInConsole(page, "Maria Santos")).toBe(before + 2);
+    expect(await newestInConsole(page, "Maria Santos")).toEqual([second, first]);
   });
 
   test("tells Joel Reyes when his application is received, and counts what is not yet seen", async ({
@@ -306,7 +311,7 @@ test.describe("The borrower's app (simulated)", () => {
   test("reports the customer profile service as unavailable (503), creates nothing, and succeeds on the next try", async ({
     page,
   }) => {
-    const before = await applicationsInConsole(page, "Maria Santos");
+    const before = await newestInConsole(page, "Maria Santos");
 
     await openApp(page);
     await setFailure(page, "Customer profile service", "outage");
@@ -325,7 +330,11 @@ test.describe("The borrower's app (simulated)", () => {
 
     await inApp(page, "apply-button").click();
     await expect(inApp(page, "received")).toBeVisible();
-    expect(await applicationsInConsole(page, "Maria Santos")).toBe(before + 1);
+    const made = await inApp(page, "received-reference").innerText();
+    // Nothing was made by the try that failed: one application in all.
+    expect(await newestInConsole(page, "Maria Santos")).toEqual(
+      [made, ...before].slice(0, 2),
+    );
   });
 
   test("reports the customer profile service as not answering (504)", async ({
@@ -347,7 +356,7 @@ test.describe("The borrower's app (simulated)", () => {
   test("reports the loan service itself as unavailable (503), and creates nothing", async ({
     page,
   }) => {
-    const before = await applicationsInConsole(page, "Maria Santos");
+    const before = await newestInConsole(page, "Maria Santos");
 
     await openApp(page);
     await setFailure(page, "Loan service", "outage");
@@ -361,7 +370,8 @@ test.describe("The borrower's app (simulated)", () => {
     await expect(inApp(page, "problem")).toContainText("Nothing was done.");
     await expect(inApp(page, "problem")).toContainText("You can try again.");
     await expect(inApp(page, "apply-form")).toBeVisible();
-    expect(await applicationsInConsole(page, "Maria Santos")).toBe(before);
+    // The newest applications are the ones that were there: none was made.
+    expect(await newestInConsole(page, "Maria Santos")).toEqual(before);
   });
 
   test("the simulation screen shows three services, sets a failure and sets it back, and the page does not use a failure up by refreshing", async ({
