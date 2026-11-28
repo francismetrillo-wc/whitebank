@@ -367,6 +367,12 @@ describe("bookingNotice", () => {
     );
   });
 
+  it("says when too many requests were made, and to try again, not that the application changed", () => {
+    expect(bookingNotice("busy", mayCheck)?.text).toBe(
+      "The action was not taken: too many requests were made in a short time. Wait a minute and try again.",
+    );
+  });
+
   it("says when the lending service failed, and that a check or a retry can be made again safely", () => {
     expect(bookingNotice("failed", mayCheck)?.text).toMatch(
       /failed while taking the action.*checked or retried again safely/,
@@ -389,6 +395,7 @@ describe("bookingNotice", () => {
   it("tells a refusal from a failure by the status the API answered with", () => {
     expect(bookingProblemOf({ status: 409 })).toBe("refused");
     expect(bookingProblemOf({ status: 403 })).toBe("refused");
+    expect(bookingProblemOf({ status: 429 })).toBe("busy");
     expect(bookingProblemOf({ status: 500 })).toBe("failed");
   });
 });

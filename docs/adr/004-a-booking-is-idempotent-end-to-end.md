@@ -118,6 +118,11 @@ of them had succeeded, relying on R3.
   correcting the provider, and the account it opened stays at the core.
 - A provider's refusal of a request it will not accept is not told apart
   from no answer. Lending never sends terms the simulated core refuses.
+- A provider's answer that is well formed and agrees with the booking can
+  still be one lending's own constraints refuse: an account reference
+  already stored for another loan, for one. That is a fault in storing
+  (R7): the request fails, nothing is stored, and the provider has to be
+  corrected.
 - An armed simulated failure is used up by the next call to that service,
   whichever request makes it. With two requests together, one of them takes
   it, so a demonstration of a failure sends one request.

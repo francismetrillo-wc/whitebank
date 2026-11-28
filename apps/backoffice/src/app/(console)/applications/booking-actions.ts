@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { isUnreachable } from "@/lib/application-form";
 import {
   BOOKING_ROUTES,
+  type BookingProblem,
   bookingProblemOf,
   isBookingAct,
 } from "@/lib/bookings";
@@ -44,7 +45,7 @@ export async function bookingAction(
   if (!isBookingAct(act)) redirect(page);
 
   // Set only when the act did not go through.
-  let problem: "refused" | "failed" | "unreachable" | "not-found" | null = null;
+  let problem: BookingProblem | "not-found" | null = null;
   try {
     await callApiAsUser(`${apiPath}/${BOOKING_ROUTES[act]}`, {
       method: "POST",

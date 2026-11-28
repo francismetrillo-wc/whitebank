@@ -83,6 +83,14 @@ describe("bookingAction", () => {
     },
   );
 
+  it("says the API was asked too often when it answers 429, not that the application changed", async () => {
+    callApiAsUser.mockRejectedValue(problem(429, "/problems/rate-limited"));
+
+    await expect(bookingAction(APP, "check")).rejects.toThrow(
+      `${PAGE}?booking=busy`,
+    );
+  });
+
   it("says the lending service failed when it answers 500", async () => {
     callApiAsUser.mockRejectedValue(problem(500, "about:blank"));
 

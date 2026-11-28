@@ -17,6 +17,7 @@ import {
   disbursementDisagreement,
   isLoanOperations,
   refusalFor,
+  statedProviderMode,
   visibleToLoanOperations,
 } from './booking-rules';
 
@@ -490,6 +491,149 @@ describe('booking rules', () => {
           ...change,
         }),
       ).toBe(why);
+    });
+  });
+
+  // ------------------------------------------- answers that are not answers
+
+  describe('an answer that is not well formed at all', () => {
+    it.each<[string, unknown]>([
+      ['nothing', undefined],
+      ['null', null],
+      ['a sentence', 'the account is open'],
+      ['a number', 15_000_000],
+      ['a list', []],
+    ])(
+      'refuses %s where an account was expected, and does not throw',
+      (_label, notAnAccount) => {
+        expect(coreAnswerDisagreement(BOOKING, notAnAccount as never)).toBe(
+          'the answer is not an account',
+        );
+      },
+    );
+
+    it.each<[string, unknown]>([
+      ['null', null],
+      ['nothing', undefined],
+      ['a sentence', 'an instalment'],
+      ['a number', 805_000],
+      ['a list', []],
+    ])(
+      'refuses a schedule that holds %s where an instalment was expected, and does not throw',
+      (_label, notAnInstalment) => {
+        const account = answer();
+        const schedule = account.schedule.map((instalment, index) =>
+          index === 3 ? notAnInstalment : instalment,
+        );
+
+        expect(
+          coreAnswerDisagreement(BOOKING, { ...account, schedule } as never),
+        ).toBe('the schedule holds something that is not an instalment');
+      },
+    );
+
+    it.each<[string, unknown]>([
+      ['nothing', undefined],
+      ['null', null],
+      ['a sentence', 'released'],
+      ['a list', []],
+    ])(
+      'refuses %s where a release was expected, and does not throw',
+      (_label, notARelease) => {
+        expect(
+          disbursementDisagreement(BOOKING, 'LN-000001', notARelease as never),
+        ).toBe('the answer is not a release');
+      },
+    );
+
+    it('returns a sentence for anything at all: an account made of the wrong kinds of thing', () => {
+      const wrongKinds = {
+        provider: 'simulated-core-banking',
+        accountReference: 42,
+        principalCentavos: null,
+        tenorMonths: '24',
+        monthlyRateBp: {},
+        interestCentavos: [],
+        totalRepayableCentavos: true,
+        openedOn: 20261201,
+        schedule: 'twenty-four instalments',
+      };
+
+      expect(typeof coreAnswerDisagreement(BOOKING, wrongKinds as never)).toBe(
+        'string',
+      );
+    });
+  });
+
+  describe('the mode an answer states for its provider', () => {
+    it.each(['simulated', 'sandbox', 'live'] as const)(
+      'is %s when the answer says so',
+      (mode) => {
+        expect(
+          statedProviderMode({ provider: { provider: 'somewhere', mode } }),
+        ).toBe(mode);
+      },
+    );
+
+    it.each<[string, unknown]>([
+      ['a mode that does not exist', { provider: { mode: 'pretend' } }],
+      ['a mode that is not text', { provider: { mode: 1 } }],
+      ['no mode', { provider: { provider: 'somewhere' } }],
+      ['no provider', {}],
+      ['a provider that is not an object', { provider: 'simulated' }],
+      ['null', null],
+      ['nothing', undefined],
+      ['a sentence', 'simulated'],
+    ])('is not taken from %s', (_label, answered) => {
+      expect(statedProviderMode(answered)).toBeNull();
+    });
+  });
+
+  describe('amounts too large to add exactly', () => {
+    const LARGEST = Number.MAX_SAFE_INTEGER;
+    const large: BookedTerms = {
+      amountCentavos: LARGEST,
+      tenorMonths: 2,
+      monthlyRateBp: 0,
+    };
+    const largeAnswer = (parts: [number, number]): LoanAccount => ({
+      ...answer(),
+      principalCentavos: LARGEST,
+      tenorMonths: 2,
+      monthlyRateBp: 0,
+      interestCentavos: 0,
+      totalRepayableCentavos: LARGEST,
+      schedule: parts.map((principalCentavos, index) => ({
+        number: index + 1,
+        dueDate: `2027-0${index + 1}-01`,
+        principalCentavos,
+        interestCentavos: 0,
+        amountCentavos: principalCentavos,
+      })),
+    });
+
+    it('agrees when the parts add up to the largest amount there is', () => {
+      expect(
+        coreAnswerDisagreement(large, largeAnswer([LARGEST - 1, 1])),
+      ).toBeNull();
+    });
+
+    it('does not agree when the parts add up to more than can be held exactly: the sum cannot wrap round to the principal', () => {
+      expect(coreAnswerDisagreement(large, largeAnswer([LARGEST, 1]))).toBe(
+        'the principal parts do not add up to the principal',
+      );
+      expect(
+        coreAnswerDisagreement(large, largeAnswer([LARGEST, LARGEST])),
+      ).toBe('the principal parts do not add up to the principal');
+    });
+
+    it('does not agree when the principal plus the interest is more than can be held exactly', () => {
+      expect(
+        coreAnswerDisagreement(large, {
+          ...largeAnswer([LARGEST - 1, 1]),
+          interestCentavos: 1,
+        }),
+      ).toBe('the total to repay is not the principal plus the interest');
     });
   });
 });

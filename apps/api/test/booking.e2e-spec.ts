@@ -2,6 +2,8 @@ import {
   CORE_BANKING_PORT,
   type CoreBankingPort,
   DISBURSEMENT_PORT,
+  type DisbursementReceipt,
+  type LoanAccount,
 } from '@whitebank/contracts';
 import { DataSource } from 'typeorm';
 import type {
@@ -644,6 +646,95 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
       expect([await coreAccounts(), await releases()]).toEqual([1, 0]);
     });
 
+    // An answer that is not well formed at all is an answer that does not
+    // agree: the booking fails and says so. It is never an error of the
+    // request (ADR-004 R7), and what is stored about it is storable.
+    it.each<[string, (account: LoanAccount) => unknown]>([
+      [
+        'names a mode that does not exist',
+        (account) => ({
+          ...account,
+          provider: { provider: 'somewhere', mode: 'pretend' },
+        }),
+      ],
+      ['is nothing at all', () => undefined],
+      ['is not an account', () => 'the account is open'],
+      [
+        'has a schedule that holds something that is not an instalment',
+        (account) => ({
+          ...account,
+          schedule: [null, ...account.schedule.slice(1)],
+        }),
+      ],
+      [
+        'has an opening date in the year 0000',
+        (account) => ({ ...account, openedOn: '0000-12-01' }),
+      ],
+    ])(
+      'fails the booking, and does not fail the request, when the core’s answer %s',
+      async (_label, change) => {
+        const core = new CoreThatChangesItsAnswer(
+          (account) => change(account) as LoanAccount,
+        );
+        const waiting = await pending();
+
+        await withPorts({ core }, async (broken) => {
+          const response = await check(waiting.id, 'ella', undefined, broken);
+
+          expect(response.status).toBe(200);
+          const application = response.body as ApplicationView;
+          expect(application.status).toBe('BOOKING_FAILED');
+          expect(application.booking).toMatchObject({
+            checkedBy: { fullName: 'Ella Reyes' },
+            attempts: 1,
+            lastFailure: {
+              service: 'CORE_BANKING',
+              kind: 'DISAGREED',
+              // The mode stored is one that exists, whatever the answer said.
+              mode: 'simulated',
+            },
+          });
+        });
+
+        await expectNoLoan(waiting.id);
+        expect(await releases()).toBe(0);
+      },
+    );
+
+    it.each<[string, (receipt: DisbursementReceipt) => unknown]>([
+      [
+        'names a mode that does not exist',
+        (receipt) => ({
+          ...receipt,
+          provider: { provider: 'somewhere', mode: 'pretend' },
+        }),
+      ],
+      ['is nothing at all', () => null],
+    ])(
+      'fails the booking, and does not fail the request, when the disbursement service’s answer %s',
+      async (_label, change) => {
+        const disbursement = new DisbursementThatChangesItsAnswer(
+          (receipt) => change(receipt) as DisbursementReceipt,
+        );
+        const waiting = await pending();
+
+        await withPorts({ disbursement }, async (broken) => {
+          const response = await check(waiting.id, 'ella', undefined, broken);
+
+          expect(response.status).toBe(200);
+          const application = response.body as ApplicationView;
+          expect(application.status).toBe('BOOKING_FAILED');
+          expect(application.booking!.lastFailure).toMatchObject({
+            service: 'DISBURSEMENT',
+            kind: 'DISAGREED',
+            mode: 'simulated',
+          });
+        });
+
+        await expectNoLoan(waiting.id);
+      },
+    );
+
     it.each<[string, { amountCentavos?: number; accountReference?: string }]>([
       ['another amount', { amountCentavos: 14_999_999 }],
       ['another account', { accountReference: 'LN-999999' }],
@@ -1150,18 +1241,31 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
       await expect(
         insertAccount(application.id, ids.other_booking, 'LN-900001'),
       ).rejects.toThrow('loan_accounts_one_per_application');
-      // A second disbursement for the application.
-      await expect(
-        insertDisbursement(application.id, ids.account, freshKey, 'DSB-900001'),
-      ).rejects.toThrow(/disbursements_one_per_(application|loan_account)/);
-
-      // A disbursement with the same key, for another application: the key's
-      // own rule is the only one it breaks.
+      // Another application's loan account, with no disbursement yet, so
+      // that each rule about a disbursement can be broken alone.
       const [{ id: otherAccount }] = (await insertAccount(
         other.id,
         ids.other_booking,
         'LN-900002',
       )) as { id: string }[];
+      // A second disbursement for the application, against that other
+      // account: only "one for an application" is broken.
+      await expect(
+        insertDisbursement(
+          application.id,
+          otherAccount,
+          freshKey,
+          'DSB-900001',
+        ),
+      ).rejects.toThrow('disbursements_one_per_application');
+      // A second disbursement against the booked loan's account, for the
+      // other application: only "one for a loan account" is broken.
+      await expect(
+        insertDisbursement(other.id, ids.account, freshKey, 'DSB-900001'),
+      ).rejects.toThrow('disbursements_one_per_loan_account');
+
+      // A disbursement with the same key, for another application: the key's
+      // own rule is the only one it breaks.
       await expect(
         insertDisbursement(other.id, otherAccount, key, 'DSB-900002'),
       ).rejects.toThrow('disbursements_key_is_unique');
@@ -1205,8 +1309,11 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
           );
 
           // Now the core opens the account for the first, and the funds go out.
+          const entries = await count('case_history', waiting.id);
           core.release();
           expectProblem(await first, 409, '/problems/wrong-state');
+          // A refused act leaves no entry, also when it is refused this late.
+          expect(await count('case_history', waiting.id)).toBe(entries);
 
           expect(await statusOf(waiting.id)).toBe('BOOKING_FAILED');
           const afterBoth = await opened(waiting.id, 'ella');

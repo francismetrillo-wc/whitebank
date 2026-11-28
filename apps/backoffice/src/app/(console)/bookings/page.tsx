@@ -40,6 +40,7 @@ async function BookingsPage() {
       ) : (
         <div className="overflow-x-auto rounded-lg border">
           <table
+            aria-label="Bookings"
             data-testid="bookings-list"
             className="w-full text-left text-sm"
           >

@@ -17,6 +17,7 @@ describe('isCalendarDate', () => {
     ['29 February 2100, which is not a leap year', '2100-02-29'],
     ['31 April', '2027-04-31'],
     ['month 13', '2027-13-01'],
+    ['the year 0000', '0000-01-01'],
     ['month 0', '2027-00-10'],
     ['day 0', '2027-01-00'],
     ['a date in words', '1 December 2026'],

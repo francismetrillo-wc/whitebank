@@ -44,6 +44,7 @@ import {
   type FailedService,
   type FailureKind,
   refusalFor,
+  statedProviderMode,
 } from './booking-rules';
 import {
   bookedSummary,
@@ -610,7 +611,12 @@ export class BookingService {
   }
 }
 
-/** The mode of the provider that gave an answer, as the answer states it. */
-function modeOf(answer: { provider?: { mode?: ProviderMode } }): ProviderMode {
-  return answer.provider?.mode ?? RELEASE_PROVIDER_MODE;
+/**
+ * The mode of the provider that gave an answer: the one the answer states,
+ * when it states one that exists; this release's own otherwise. An answer
+ * that is refused may be refused for exactly that, so its word is not taken
+ * unread: what is stored about a failure has to be storable.
+ */
+function modeOf(answer: unknown): ProviderMode {
+  return statedProviderMode(answer) ?? RELEASE_PROVIDER_MODE;
 }

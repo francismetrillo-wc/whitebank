@@ -531,6 +531,26 @@ describe('Booking: access, the list and the history (HTTP, real PostgreSQL)', ()
       });
     });
 
+    it('moves an application to the top when a retry of it fails again', async () => {
+      const older = await failed('CORE_BANKING', joelApproved());
+      later(5);
+      const newer = await failed();
+      expect((await listed('marco')).map((item) => item.id)).toEqual([
+        newer.id,
+        older.id,
+      ]);
+
+      later(10);
+      await setNextCall(app, tokens.marco, 'CORE_BANKING', 'OUTAGE');
+      const retried = (await retry(older.id, 'marco').expect(200))
+        .body as ApplicationView;
+      expect(retried.status).toBe('BOOKING_FAILED');
+
+      const list = await listed('marco');
+      expect(list.map((item) => item.id)).toEqual([older.id, newer.id]);
+      expect(list[0].booking!.attempts).toBe(2);
+    });
+
     it('orders two applications changed at the same moment by their reference, the higher first', async () => {
       // The clock does not move between them. The one with the lower
       // reference is created first, so the order the rows were written in is
@@ -860,12 +880,15 @@ describe('Booking: access, the list and the history (HTTP, real PostgreSQL)', ()
       expect(await statusOf(waiting.id)).toBe('BOOKING_PENDING_CHECK');
     });
 
-    it('saves the loan and its entry together: when the entry cannot be stored nothing is, and the next check books under the account already opened', async () => {
-      const waiting = await pending();
-      const entries = await count('case_history', waiting.id);
-      let response: Awaited<ReturnType<typeof check>>;
-
-      // A fault in the database itself: no history entry can be stored.
+    /**
+     * Runs a step with a fault in the database itself: history entries
+     * cannot be stored. With `action`, only the entry for that action
+     * cannot, so that the entries before it in the same transaction can.
+     */
+    const withHistoryFault = async <T>(
+      action: 'LOAN_BOOKED' | 'BOOKING_FAILED' | null,
+      run: () => Promise<T>,
+    ): Promise<T> => {
       await database.query(`
         CREATE FUNCTION test_refuse_history_entry() RETURNS trigger
         LANGUAGE plpgsql AS $$
@@ -876,44 +899,88 @@ describe('Booking: access, the list and the history (HTTP, real PostgreSQL)', ()
       await database.query(`
         CREATE TRIGGER test_refuse_history_entry
         BEFORE INSERT ON case_history
-        FOR EACH ROW EXECUTE FUNCTION test_refuse_history_entry()`);
+        FOR EACH ROW ${action ? `WHEN (NEW.action = '${action}')` : ''}
+        EXECUTE FUNCTION test_refuse_history_entry()`);
       try {
-        response = await check(waiting.id, 'ella');
+        return await run();
       } finally {
         await database.query(
           'DROP TRIGGER test_refuse_history_entry ON case_history',
         );
         await database.query('DROP FUNCTION test_refuse_history_entry');
       }
-
-      // The request fails, and nothing of it is stored in lending.
-      expect(response.status).toBe(500);
-      expect(await statusOf(waiting.id)).toBe('BOOKING_PENDING_CHECK');
-      expect(await count('case_history', waiting.id)).toBe(entries);
-      await expectNoLoan(waiting.id);
-      const afterFault = await opened(waiting.id, 'ella');
-      expect(afterFault.booking).toMatchObject({
+    };
+    /** Nothing of a check is left in lending: no entry, no check, no result. */
+    const expectNothingStored = async (id: string, entries: number) => {
+      expect(await statusOf(id)).toBe('BOOKING_PENDING_CHECK');
+      expect(await count('case_history', id)).toBe(entries);
+      await expectNoLoan(id);
+      expect((await opened(id, 'ella')).booking).toMatchObject({
         checkedBy: null,
         checkedAt: null,
         attempts: 0,
         lastFailure: null,
       });
-      // The services did their work: an account exists and the funds went out.
-      expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
-      const atTheCore = (
-        await database.query<{ account_reference: string }[]>(
-          'SELECT account_reference FROM simulated_core_accounts',
-        )
-      )[0].account_reference;
+    };
 
-      // With the fault gone, the same check completes it, with the same key.
+    it.each<[string, 'LOAN_BOOKED' | null]>([
+      ['no history entry at all', null],
+      // The entry for the check is stored first, in the same transaction, and
+      // the loan after it: only when the last entry fails does this show that
+      // all of them, and the loan between them, are one piece.
+      ['the entry for the loan booked', 'LOAN_BOOKED'],
+    ])(
+      'saves the loan and its entries together: when %s can be stored nothing is, and the next check books under the account already opened',
+      async (_label, action) => {
+        const waiting = await pending();
+        const entries = await count('case_history', waiting.id);
+
+        const response = await withHistoryFault(action, () =>
+          check(waiting.id, 'ella'),
+        );
+
+        // The request fails, and nothing of it is stored in lending: not the
+        // check, not its entry, not the loan.
+        expect(response.status).toBe(500);
+        await expectNothingStored(waiting.id, entries);
+        // The services did their work: an account exists, the funds went out.
+        expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
+        const atTheCore = (
+          await database.query<{ account_reference: string }[]>(
+            'SELECT account_reference FROM simulated_core_accounts',
+          )
+        )[0].account_reference;
+
+        // With the fault gone, the same check completes it, with the same key.
+        const again = (await check(waiting.id, 'ella').expect(200))
+          .body as ApplicationView;
+
+        expect(again.status).toBe('BOOKED');
+        expect(again.loanAccount!.accountReference).toBe(atTheCore);
+        expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
+        expect(again.booking!.attempts).toBe(1);
+        expect(await count('case_history', waiting.id)).toBe(entries + 2);
+      },
+    );
+
+    it('saves a failure and its entries together: when the entry for the failure cannot be stored, neither the check nor the failure is', async () => {
+      const waiting = await pending();
+      const entries = await count('case_history', waiting.id);
+      await setNextCall(app, tokens.ella, 'CORE_BANKING', 'OUTAGE');
+
+      const response = await withHistoryFault('BOOKING_FAILED', () =>
+        check(waiting.id, 'ella'),
+      );
+
+      expect(response.status).toBe(500);
+      await expectNothingStored(waiting.id, entries);
+      expect([await coreAccounts(), await releases()]).toEqual([0, 0]);
+
+      // The armed failure was used up by that attempt, so the next check books.
       const again = (await check(waiting.id, 'ella').expect(200))
         .body as ApplicationView;
-
       expect(again.status).toBe('BOOKED');
-      expect(again.loanAccount!.accountReference).toBe(atTheCore);
-      expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
-      expect(again.booking!.attempts).toBe(1);
+      expect(again.booking).toMatchObject({ attempts: 1, lastFailure: null });
     });
   });
 

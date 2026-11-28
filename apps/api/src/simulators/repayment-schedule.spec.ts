@@ -1,3 +1,4 @@
+import { Decimal as Shared } from 'decimal.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -306,6 +307,17 @@ describe('repayment schedule (simulated core banking)', () => {
         terms(LARGEST, 1, 1),
       ],
       [
+        // 4503599627370496 x 2 x 1 is 9007199254740992: one more than the limit.
+        'terms whose product is one more than the largest exact number',
+        terms(4_503_599_627_370_496, 1, 2),
+      ],
+      [
+        // The product fits; the interest of 900719925474 on top of the
+        // principal does not.
+        'terms whose total is just over the largest exact number',
+        terms(LARGEST - 1, 1, 1),
+      ],
+      [
         'a principal that is not a number held exactly, at a rate of zero',
         terms(100_000_000_000_000_000_000, 12, 0),
       ],
@@ -367,5 +379,27 @@ describe('repayment schedule (simulated core banking)', () => {
     expect(source).not.toMatch(/Math\.(floor|round|ceil|trunc)/);
     expect(source).toContain('Decimal.ROUND_HALF_UP');
     expect(source).not.toMatch(/Decimal\.(set|config)\(/);
+    // Its Decimal is its own, with its settings fixed in this file.
+    expect(source).toMatch(/Decimal\.clone\(\{\s*precision: 20,/);
+    expect(source).not.toMatch(/new Decimal\(/);
+  });
+
+  it('is not changed by what the rest of the process does to decimal.js', () => {
+    // Another module lowering the library's own precision must not touch
+    // this calculation, which keeps a Decimal of its own.
+    const before = { precision: Shared.precision, rounding: Shared.rounding };
+    Shared.set({ precision: 5, rounding: Shared.ROUND_DOWN });
+    try {
+      expect(
+        repaymentSchedule(terms(1_416_003_655_831, 1, 6_361)).interestCentavos,
+      ).toBe(900_719_925_474);
+      expect(repaymentSchedule(terms(25, 5, 120)).interestCentavos).toBe(2);
+      expect(
+        repaymentSchedule(terms(12_000_000, 36, 160)).instalments[0]
+          .principalCentavos,
+      ).toBe(333_333);
+    } finally {
+      Shared.set(before);
+    }
   });
 });

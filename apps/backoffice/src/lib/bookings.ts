@@ -395,12 +395,19 @@ export function describeDisbursement(disbursement: Disbursement): {
 
 /**
  * That a booking act did not go through, as the page's address carries it.
- * The address says only that much. Why is read from the application itself,
- * as the API has just described it, so an address cannot make the page
- * state a reason that is not true. And there is no "it worked": after an
- * act the page shows the application, read again.
+ * The address says only that much, in one of four ways: the API refused
+ * it, the API was asked too often, the API failed, or the API did not
+ * answer. Why an act was refused is read from the application itself, as
+ * the API has just described it, so an address cannot make the page state
+ * a reason about the application that is not true. And there is no "it
+ * worked": after an act the page shows the application, read again.
  */
-export const BOOKING_PROBLEMS = ["refused", "failed", "unreachable"] as const;
+export const BOOKING_PROBLEMS = [
+  "refused",
+  "busy",
+  "failed",
+  "unreachable",
+] as const;
 export type BookingProblem = (typeof BOOKING_PROBLEMS)[number];
 
 export function bookingNotice(
@@ -418,6 +425,11 @@ export function bookingNotice(
           : "The action could not be taken because the application has changed, or no longer allows it. This page shows it as it is now.",
       };
     }
+    case "busy":
+      return {
+        tone: "bad",
+        text: "The action was not taken: too many requests were made in a short time. Wait a minute and try again.",
+      };
     case "failed":
       return {
         tone: "bad",
@@ -433,9 +445,10 @@ export function bookingNotice(
   }
 }
 
-/** Whether the API refused, or failed. */
+/** Whether the API refused, was asked too often, or failed. */
 export function bookingProblemOf(problem: { status: number }): BookingProblem {
-  return problem.status >= 500 ? "failed" : "refused";
+  if (problem.status >= 500) return "failed";
+  return problem.status === 429 ? "busy" : "refused";
 }
 
 // ---------------------------------------------------------------- the list

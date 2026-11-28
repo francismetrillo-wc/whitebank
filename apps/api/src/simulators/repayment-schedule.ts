@@ -61,6 +61,17 @@ export const MAX_TENOR_MONTHS = 600;
 export const EARLIEST_OPENING_DATE = '1900-01-01';
 export const LATEST_OPENING_DATE = '2199-12-31';
 
+/**
+ * A Decimal of this file's own, with its settings fixed here. The library
+ * keeps its settings on the constructor, and the exactness below rests on
+ * 20 significant digits; nothing else in the process can change these.
+ */
+const Money = Decimal.clone({
+  precision: 20,
+  rounding: Decimal.ROUND_HALF_UP,
+});
+type Money = InstanceType<typeof Money>;
+
 const BASIS_POINTS = 10_000;
 /** The largest whole number JavaScript holds exactly: 9007199254740991. */
 const LARGEST_EXACT = Number.MAX_SAFE_INTEGER;
@@ -74,7 +85,7 @@ export class TermsRefusedError extends RangeError {
 }
 
 /** A whole number of centavos as a number, or an error: never a rounded one. */
-function centavosOf(value: Decimal, what: string): number {
+function centavosOf(value: Money, what: string): number {
   const asNumber = value.toNumber();
   if (!value.isInteger() || !Number.isSafeInteger(asNumber)) {
     throw new TermsRefusedError(`${what} cannot be held exactly.`);
@@ -87,10 +98,10 @@ function centavosOf(value: Decimal, what: string): number {
  * product of three whole numbers is exact in a Decimal as long as it has
  * no more digits than the 20 decimal.js keeps; `assertTerms` limits it to
  * 16. The rounding mode is given here, in the call: the library's global
- * settings are never changed.
+ * settings are never changed, and never relied on.
  */
-function interestOf(terms: LoanTerms): Decimal {
-  return new Decimal(terms.principalCentavos)
+function interestOf(terms: LoanTerms): Money {
+  return new Money(terms.principalCentavos)
     .times(terms.monthlyRateBp)
     .times(terms.tenorMonths)
     .dividedBy(BASIS_POINTS)
@@ -148,7 +159,7 @@ export function assertTerms(terms: LoanTerms): void {
     );
   }
   if (
-    new Decimal(principalCentavos)
+    new Money(principalCentavos)
       .plus(interestOf(terms))
       .greaterThan(LARGEST_EXACT)
   ) {
@@ -169,11 +180,11 @@ export function repaymentSchedule(terms: LoanTerms): RepaymentSchedule {
   // Each part, rounded down. dividedToIntegerBy drops the fraction, which
   // for an amount that is not negative is rounding down.
   const principalPart = centavosOf(
-    new Decimal(principalCentavos).dividedToIntegerBy(tenorMonths),
+    new Money(principalCentavos).dividedToIntegerBy(tenorMonths),
     'A principal part',
   );
   const interestPart = centavosOf(
-    new Decimal(interestCentavos).dividedToIntegerBy(tenorMonths),
+    new Money(interestCentavos).dividedToIntegerBy(tenorMonths),
     'An interest part',
   );
   // What the instalments before the last take, and so what is left for it.

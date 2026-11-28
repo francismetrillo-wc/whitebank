@@ -317,7 +317,8 @@ say that a retry sends the same request.
 acts, a form posting to a server action; a booking card on the application
 page. The acts have no fields, so the form needs no client-side checking.
 As before, an address never says that something was done: it can only say
-that an act did not go through, and why is read from the application. The
+that an act did not go through (refused, asked too often, failed, or no
+answer), and why an act was refused is read from the application. The
 confirmation page is drawn only for an act the API offers this user now;
 opened for any other, it sends the user to the application page and does
 nothing. The page says what a booking is waiting for from the status and

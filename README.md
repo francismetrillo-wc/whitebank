@@ -221,9 +221,10 @@ An approved application becomes a loan in two steps, by two people.
    repayment schedule, the simulated disbursement service releases the
    principal, and the application becomes **Booked** with the account, every
    instalment and the disbursement stored together.
-3. **Nobody checks their own booking.** Whoever submitted a booking cannot
-   check it. The API compares user ids, not roles, and a database
-   constraint refuses a booking whose maker is also its checker.
+
+**Nobody checks their own booking.** Whoever submitted a booking cannot
+check it. The API compares user ids, not roles, and a database constraint
+refuses a booking whose maker is also its checker.
 
 Loan operations see an application from its approval onwards, whole: the
 decision and the recommendation that led to it are part of what they book.
@@ -294,8 +295,9 @@ To see a failure and its retry: sign in as `paolo.tan` and submit Maria
 Santos's application (approved automatically); as `marco.bautista`, open
 **Bookings** and submit it for booking; open **Simulation** and set core
 banking to time out on its next call; as `ella.reyes`, check the booking.
-It fails, although the simulated core has opened the account. Choose
-**Retry**: the loan is booked under that same account, with one
+After the waiting time (three seconds) it fails, although the simulated
+core has opened the account. Choose **Retry**, as her or as
+`marco.bautista`: the loan is booked under that same account, with one
 disbursement.
 
 **What this does not cover.**

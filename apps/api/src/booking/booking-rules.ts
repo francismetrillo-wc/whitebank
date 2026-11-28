@@ -1,6 +1,7 @@
 import type {
   DisbursementReceipt,
   LoanAccount,
+  ProviderMode,
   RepaymentInstalment,
 } from '@whitebank/contracts';
 import type { ApplicationStatus } from '../applications/application.types';
@@ -125,6 +126,28 @@ export interface BookedTerms {
 const PROVIDER_MODES: readonly string[] = ['simulated', 'sandbox', 'live'];
 
 /**
+ * An answer comes from outside lending, so nothing about its shape is
+ * assumed: not that it is an object, and not that the entries of its
+ * schedule are. Whatever it is, the functions below return a sentence and
+ * never throw, so a faulty provider cannot fail the request that asked it.
+ */
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * The mode an answer states for its provider, when it states one that
+ * exists; null otherwise. What is stored about a failure is never taken
+ * from an answer unread.
+ */
+export function statedProviderMode(answer: unknown): ProviderMode | null {
+  if (!isRecord(answer) || !isRecord(answer.provider)) return null;
+  const { mode } = answer.provider;
+  return typeof mode === 'string' && PROVIDER_MODES.includes(mode)
+    ? (mode as ProviderMode)
+    : null;
+}
+
+/**
  * Whether an answer says where it came from. One that does not is not
  * stored: every record of a loan names its provider and its mode.
  */
@@ -163,8 +186,10 @@ const sum = (values: number[]): number =>
  * ADR-001: the interest figure itself, the monthly spacing of the dates and
  * the way the parts are split are the core's, and its own tests guard them.
  *
- * An answer that is not well formed at all (no account reference, no
- * provider and mode) is refused the same way, before the seven points.
+ * An answer that is not well formed at all (not an account, a schedule
+ * with something in it that is not an instalment, no account reference,
+ * no provider and mode) is refused the same way, before the seven points.
+ * The function never throws, whatever it is given.
  *
  * The sentence returned says which point failed and never an amount, so it
  * can be logged.
@@ -173,11 +198,15 @@ export function coreAnswerDisagreement(
   booking: BookedTerms,
   account: LoanAccount,
 ): string | null {
-  const instalments: readonly RepaymentInstalment[] = Array.isArray(
-    account.schedule,
-  )
+  if (!isRecord(account)) return 'the answer is not an account';
+  const schedule: readonly unknown[] = Array.isArray(account.schedule)
     ? account.schedule
     : [];
+  if (!schedule.every(isRecord)) {
+    return 'the schedule holds something that is not an instalment';
+  }
+  // Each is an object by now; what its fields hold is checked below.
+  const instalments = schedule as unknown as readonly RepaymentInstalment[];
 
   // 7. Before anything is compared or added.
   const amounts: unknown[] = [
@@ -279,6 +308,7 @@ export function disbursementDisagreement(
   accountReference: string,
   receipt: DisbursementReceipt,
 ): string | null {
+  if (!isRecord(receipt)) return 'the answer is not a release';
   if (!isAmount(receipt.amountCentavos)) {
     return 'the amount released is not a whole number of centavos';
   }

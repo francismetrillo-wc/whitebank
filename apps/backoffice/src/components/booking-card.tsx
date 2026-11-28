@@ -151,6 +151,7 @@ export function BookingCard({
             </div>
             <div className="overflow-x-auto rounded-lg border">
               <table
+                aria-label="Repayment schedule"
                 data-testid="repayment-schedule"
                 className="w-full text-left text-sm tabular-nums"
               >

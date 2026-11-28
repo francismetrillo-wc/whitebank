@@ -1371,6 +1371,76 @@ engineer's QA.
 
 ---
 
+## 2026-11-28 · Independent reviews of booking, before merge
+
+Six agents on Sonnet that had written none of the code, in parallel,
+read-only, on the committed branch. Three checked the specification against
+the tests, scenario by scenario (the 134 scenarios divided between them);
+one read the service, the simulators and the migration for correctness and
+concurrency; one the money and the dates; one access, security and the
+console's code. Every finding marked blocking went to a further agent whose
+only job was to find out whether it was true.
+
+**Result.** Four approve. Two reject, with three blocking findings between
+them: two confirmed, one judged true but not blocking.
+
+1. **A provider's answer that is not an answer failed the request**
+   (confirmed, two findings of one kind). The code promised that a faulty
+   provider can never fail a request, and checked each field of an answer.
+   It did not check that the answer was an object at all, or that each
+   entry of a schedule was. A core that answered with nothing, or with a
+   schedule holding an empty entry, made the check itself throw: a 500, no
+   failure recorded, the booking left pending. And an answer that named a
+   mode that does not exist was correctly refused, but its mode was then
+   stored unread, the database refused it, and the result was the same 500
+   on every attempt. Neither can happen with the simulated services; both
+   could with a faulty real one. Fixed: the two checks now return a
+   sentence for anything at all and never throw, and a failure records a
+   mode that exists. Shown to matter: with the old behaviour put back, two
+   and then three of the new tests fail.
+2. **A test that could not fail for its own reason** (judged not blocking;
+   fixed all the same). "The loan and its entry are saved together" stopped
+   every history entry. The first entry of a check is the one for the
+   check, written before the loan, so the test never reached the loan: it
+   would have passed even if the loan were stored on its own. The fault is
+   now specific to the entry for the loan, and a second test does the same
+   for the entry of a failure.
+
+**Notes taken.** Each of the two rules about one disbursement is now broken
+alone, where one test accepted either. The list is tested to move on a
+failed retry, not only a failed check. A check refused late is tested to
+leave no history entry. The core's two limits are each tested one step
+over, not only far over. The calculation keeps a Decimal of its own, so
+that nothing else in the process can change its precision; a test changes
+the library's settings and sees the result unchanged. A date in the year
+0000, which the database refuses, is no longer accepted in an answer. Sums
+too large to add exactly are tested not to wrap round. A booking act
+refused for too many requests now says so, where it said the application
+had changed. The two tables have names for a screen reader. The walk tries
+the two combinations of "a page that is not offered" that the scenario
+names. And one line of the task list promised more than this log holds:
+it said the walk's output is here check by check, where the log gives the
+number of checks by scenario. The line now says what is true.
+
+**Left as it is.** After a refusal for the role, the page says the
+application "changed, or no longer allows it": vague, not false, and
+reachable only by typing an address. A failure where a service did not
+answer records this release's mode, "simulated", not one read from the
+service, which is right while every adapter is a simulator. The bookings
+list returns the first 200, as the applications list does.
+
+**After the fixes.** 521 unit tests and 538 HTTP-level tests in the API, 555
+in the console; the booking walk passes 114 of 114 checks on a stack
+started from nothing, and the three earlier walks 45, 72 and 71.
+
+**Limits of this evidence.** The reviewers read the HTTP-level tests and
+the log of their last run; they did not run them, because those tests share
+one database and six agents running them at once would have broken each
+other. The walk script and its output are not in the repository. Neither
+the reviewers nor the walk used a browser.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
