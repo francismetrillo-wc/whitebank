@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCentavos, formatDateTime } from "./format";
+import { formatCentavos, formatDate, formatDateTime } from "./format";
 
 describe("formatCentavos", () => {
   it("formats whole pesos with two decimals and thousands separators", () => {
@@ -34,4 +34,34 @@ describe("formatDateTime", () => {
   it("refuses a value that is not a timestamp", () => {
     expect(() => formatDateTime("yesterday")).toThrow(RangeError);
   });
+});
+
+describe("formatDate", () => {
+  it("writes a calendar date as a day, a month and a year", () => {
+    expect(formatDate("2027-01-01")).toBe("Jan 1, 2027");
+    expect(formatDate("2028-02-29")).toBe("Feb 29, 2028");
+    expect(formatDate("2028-12-31")).toBe("Dec 31, 2028");
+  });
+
+  it("reads the date as its three numbers: no time zone can make it the day before", () => {
+    const zone = process.env.TZ;
+    try {
+      for (const timeZone of ["America/Los_Angeles", "Asia/Manila", "UTC"]) {
+        process.env.TZ = timeZone;
+        expect([timeZone, formatDate("2027-01-01")]).toEqual([
+          timeZone,
+          "Jan 1, 2027",
+        ]);
+      }
+    } finally {
+      process.env.TZ = zone;
+    }
+  });
+
+  it.each(["2027-02-30", "2027-13-01", "1 January 2027", "2027-1-1", "", "2027-01-01T00:00:00Z"])(
+    "refuses %j, which is not a calendar date",
+    (value) => {
+      expect(() => formatDate(value)).toThrow(RangeError);
+    },
+  );
 });

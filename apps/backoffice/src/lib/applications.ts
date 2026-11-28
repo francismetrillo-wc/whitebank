@@ -1,3 +1,9 @@
+import type {
+  Booking,
+  BookingActions,
+  Disbursement,
+  LoanAccount,
+} from "./bookings";
 import type { Decision } from "./decisions";
 import type { ApprovedTerms, Recommendation, Review } from "./review";
 import { formatCentavos, formatDateTime } from "./format";
@@ -19,6 +25,9 @@ export const APPLICATION_STATUSES = [
   "RECOMMENDED",
   "ESCALATED",
   "APPROVED",
+  "BOOKING_PENDING_CHECK",
+  "BOOKING_FAILED",
+  "BOOKED",
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -102,6 +111,14 @@ export interface Application {
   recommendationCount: number;
   /** What the signed-in user may do about the review, as the API states it. */
   review: Review;
+  /** The booking of an approved application. */
+  booking: Booking | null;
+  /** The loan account and its schedule, as the core returned them. */
+  loanAccount: LoanAccount | null;
+  /** The one release of the funds. */
+  disbursement: Disbursement | null;
+  /** What the signed-in user may do about the booking, as the API states it. */
+  bookingActions: BookingActions;
   history: HistoryEntry[];
 }
 
@@ -116,6 +133,9 @@ const STATUS_LABELS: Record<ApplicationStatus, string> = {
   RECOMMENDED: "Recommended, awaiting approval",
   ESCALATED: "Escalated to a higher authority",
   APPROVED: "Approved",
+  BOOKING_PENDING_CHECK: "Awaiting booking check",
+  BOOKING_FAILED: "Booking failed",
+  BOOKED: "Booked",
 };
 
 /** A status the console does not know yet is shown as it is, not hidden. */

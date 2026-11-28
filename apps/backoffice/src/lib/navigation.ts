@@ -13,14 +13,14 @@ export interface NavigationLink {
 const WORK: Record<StaffRole, NavigationLink[]> = {
   LOAN_OFFICER: [{ href: "/applications", label: "Applications" }],
   APPROVER: [{ href: "/approvals", label: "Approvals" }],
-  LOAN_OPS: [],
-  LOAN_OPS_SUPERVISOR: [],
+  LOAN_OPS: [{ href: "/bookings", label: "Bookings" }],
+  LOAN_OPS_SUPERVISOR: [{ href: "/bookings", label: "Bookings" }],
 };
 
 /** The demonstration controls, which every signed-in user may use. */
 const SIMULATION: NavigationLink = { href: "/simulation", label: "Simulation" };
 
-/** The pages a role does its work on. Empty when its work is not built yet. */
+/** The pages a role does its work on. */
 export function workFor(role: StaffRole): NavigationLink[] {
   return WORK[role];
 }

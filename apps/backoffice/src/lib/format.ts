@@ -27,6 +27,35 @@ const DATE_TIME = new Intl.DateTimeFormat("en-PH", {
   timeZone: "Asia/Manila",
 });
 
+const CALENDAR_DATE = new Intl.DateTimeFormat("en-PH", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+
+/**
+ * Formats a calendar date written YYYY-MM-DD, such as an instalment's due
+ * date. A calendar date has no time and no zone: it is read as its three
+ * numbers, so that no time zone can turn it into the day before.
+ */
+export function formatDate(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate);
+  const date = match
+    ? new Date(
+        Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
+      )
+    : null;
+  if (
+    !match ||
+    !date ||
+    // 30 February would otherwise roll over into March.
+    date.getUTCMonth() !== Number(match[2]) - 1 ||
+    date.getUTCDate() !== Number(match[3])
+  ) {
+    throw new RangeError(`Not a calendar date: ${isoDate}`);
+  }
+  return CALENDAR_DATE.format(date);
+}
+
 /** Formats an ISO timestamp in Philippine time, whatever the server's own time zone is. */
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);

@@ -18,12 +18,15 @@ describe("statusLabel", () => {
     ["RECOMMENDED", "Recommended, awaiting approval"],
     ["ESCALATED", "Escalated to a higher authority"],
     ["APPROVED", "Approved"],
+    ["BOOKING_PENDING_CHECK", "Awaiting booking check"],
+    ["BOOKING_FAILED", "Booking failed"],
+    ["BOOKED", "Booked"],
   ])("shows %s as %s", (status, label) => {
     expect(statusLabel(status)).toBe(label);
   });
 
   it("shows a status it does not know yet as it is, not as nothing", () => {
-    expect(statusLabel("BOOKED")).toBe("BOOKED");
+    expect(statusLabel("ARCHIVED")).toBe("ARCHIVED");
   });
 });
 
@@ -55,7 +58,7 @@ describe("applicationActions", () => {
   );
 
   it("offers nothing for a status it does not know", () => {
-    expect(applicationActions("BOOKED")).toEqual({
+    expect(applicationActions("ARCHIVED")).toEqual({
       canEdit: false,
       canSubmit: false,
     });

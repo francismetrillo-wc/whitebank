@@ -1268,6 +1268,109 @@ tests.
 
 ---
 
+## 2026-11-28 · Booking: the implementation (change `add-booking`)
+
+**Task.** Build the approved plan.
+
+**What the AI produced.** In `packages/contracts`: the ports for core
+banking and for disbursement, each call carrying an idempotency key. In the
+API: a migration (four lending tables, the simulators' two, three
+statuses); the simulated core, whose schedule calculation is a pure
+function using `decimal.js` for every division, and the simulated
+disbursement service, both idempotent on the key; a `booking` module whose
+rules are pure functions (who may act, why an act is refused, whether an
+answer agrees with the booking) and whose service follows the six steps of
+the design; four routes; and the helper that asks a provider, taken out of
+the decision service so that both use it. In the console: a Bookings list,
+one confirmation page for the three acts, a booking card on the application
+page with the loan account, every instalment and the disbursement, and two
+more services on the simulation page.
+
+**How it was verified.**
+
+- 477 unit tests and 528 HTTP-level tests in the API, 553 unit tests in the
+  console, lint, type-check and both builds, with every task running at
+  once.
+- **The money.** Each worked example of the specification is a test, to the
+  centavo; 126 combinations of amount, tenor and rate are checked to
+  reconcile; and the interest of each is compared with a second calculation
+  in whole-number arithmetic that shares no code with the first. A test
+  reads the source of the calculation and fails if it contains a division
+  operator or `Math.floor`.
+- **Guards removed one at a time**, to see their tests fail, then restored.
+  In the calculation: half-up rounding changed to half-even (4 tests
+  failed), the bound on the total removed (1), the remainder dropped from
+  the last instalment (5). In the simulators: the "on conflict do nothing"
+  clause removed (7). In the booking service: the status check in a
+  submission (2), the second check before storing (3), the maker's rule
+  (1), and the order of the calls, with the funds requested before the
+  core's answer is checked (3). In the list: its tie-break (1). In the
+  visibility rule: loan operations allowed to open any application (1).
+- **Requests that must overlap do.** A helper holds a lock (the
+  application's row, or a simulator's table) until the database reports
+  every request waiting for it. "A success that comes second to a failure"
+  is not left to chance: a stand-in for the core keeps one call waiting
+  while another fails, so the sequence is fixed.
+- **The database.** Each new constraint has a test that inserts a row
+  breaking only it. The migration is undone with two booked loans in place
+  (each application is approved again, the way it was approved) and applied
+  again.
+- **The console, by script**, as four users, against a copy of the stack
+  started from nothing, so that all five migrations ran on an empty
+  database: 111 of 111 checks. By scenario: each loan operations role is
+  offered Bookings (5), an empty list (2), the simulation page with four
+  services (8), Maria Santos from application to booked loan (2 + 4 + 13),
+  the Bookings list (2), what a booking is waiting for (2 + 2), a page that
+  is not offered (5), the two confirmation pages (7 + 5), who else sees the
+  loan (2), Joel Reyes from referral to booked loan (10), his 36
+  instalments read from the page (8), a core banking timeout and its retry
+  (19), a disbursement outage and a retry by the booking's maker (5), a
+  second check of a booked loan refused (6), the other roles (4).
+- The earlier walks were run again on the main stack, rebuilt on top of its
+  existing data: 45, 72 and 71 checks. One check of the third was changed,
+  because this change replaces what it checked: loan operations may now
+  open an approved application.
+
+**What was corrected along the way.**
+
+1. **A test that broke the tests after it.** Two tests move the clock to
+   the next day and sign in again, since a session lasts eight hours.
+   Signing in removes every expired session, including the ones the rest of
+   the file was using: 25 later tests failed with "not signed in". Those two
+   tests now put the clock back and sign everyone in again.
+2. **A waiting time that a test could not lengthen.** The configuration is
+   read once, when the application is defined, so changing the environment
+   afterwards did nothing. The test API now takes the waiting time as an
+   option.
+3. **A fixture that crossed a boundary.** A test of the booking rules built
+   its sample answer with the simulated core's own function. A lending
+   module, tests included, imports nothing from the simulators; the answer
+   is now written out by hand.
+4. **Six checks of the walk that were wrong, not the pages.** A helper that
+   reads the text inside an element stopped at the first inner closing tag;
+   a count of buttons included the sign-out button; and three checks
+   expected dates in December, though the containers run on the real
+   date. The checks now read the whole page, count the buttons of the form
+   in question, and work the expected dates out from today's.
+5. **Existing tests that assumed two services.** Seven tests listed the
+   simulated services, or used `CORE_BANKING` as a name that does not
+   exist. They now expect four, and use another unknown name.
+
+**Decided by the AI while building, for the engineer to accept or change.**
+An answer from a provider that does not say which provider produced it, or
+that has no reference, is refused the same way as one that does not agree:
+the plan's seven points did not list this, and every stored record has to
+name its provider. The simulation page lists the services in the order a
+loan meets them, not alphabetically.
+
+**Not verified.** Nothing has been seen in a real browser with scripts
+running: the pending state of the buttons, and the layout of a 36-row
+schedule on a narrow screen, are untested. The walk reads pages as a
+browser without scripts receives them. Task 4.5 stays open for the
+engineer's QA.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

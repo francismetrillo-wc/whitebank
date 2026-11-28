@@ -4,6 +4,7 @@ import {
   BEHAVIOUR_CHOICES,
   behaviourLabel,
   CALL_BEHAVIOURS,
+  failureNote,
   isCallBehaviour,
   isSimulatedService,
   serviceName,
@@ -48,10 +49,33 @@ describe("armedSentences", () => {
     ]);
   });
 
+  /** Scenario: The simulation page shows the four services. */
+  it("names core banking and the disbursement service, and says a timeout there does the work first", () => {
+    expect(
+      armedSentences([
+        { service: "CREDIT_BUREAU", nextCall: "OK" },
+        { service: "SCREENING", nextCall: "OK" },
+        { service: "CORE_BANKING", nextCall: "TIMEOUT" },
+        { service: "DISBURSEMENT", nextCall: "OUTAGE" },
+      ]),
+    ).toEqual([
+      "The core banking service will do its work on its next call and then not answer.",
+      "The disbursement service will be unavailable for its next call.",
+    ]);
+    expect(
+      armedSentences([{ service: "DISBURSEMENT", nextCall: "TIMEOUT" }]),
+    ).toEqual([
+      "The disbursement service will do its work on its next call and then not answer.",
+    ]);
+    expect(
+      armedSentences([{ service: "CORE_BANKING", nextCall: "OUTAGE" }]),
+    ).toEqual(["The core banking service will be unavailable for its next call."]);
+  });
+
   it("still warns about a behaviour or a service it does not know", () => {
     expect(
-      armedSentences([{ service: "CORE_BANKING", nextCall: "SLOW" }]),
-    ).toEqual(["The core_banking will be unavailable for its next call."]);
+      armedSentences([{ service: "E_SIGNATURE", nextCall: "SLOW" }]),
+    ).toEqual(["The e_signature will be unavailable for its next call."]);
   });
 });
 
@@ -60,10 +84,35 @@ describe("the words for services and behaviours", () => {
     expect(SIMULATED_SERVICES.map(serviceName)).toEqual([
       "Credit bureau",
       "Screening service",
+      "Core banking service",
+      "Disbursement service",
     ]);
     for (const service of SIMULATED_SERVICES) {
       expect(servicePurpose(service).length).toBeGreaterThan(20);
     }
+  });
+
+  /** Scenario: The simulation page shows the four services. */
+  it("says, for the two services that change something, that a timeout does the work and loses the answer", () => {
+    for (const service of ["CORE_BANKING", "DISBURSEMENT"]) {
+      expect(failureNote(service)).toBe(
+        "An outage does nothing. A timeout does the work and then loses the answer: the booking fails although the work was done, and a retry with the same key finds it.",
+      );
+    }
+    for (const service of ["CREDIT_BUREAU", "SCREENING"]) {
+      expect(failureNote(service)).toBe(
+        "An outage and a timeout both mean no answer: the decision is made without this service, and refers the application.",
+      );
+    }
+  });
+
+  it("knows the purpose of the two services of a booking", () => {
+    expect(servicePurpose("CORE_BANKING")).toBe(
+      "Opens the loan account of a booking and calculates its repayment schedule.",
+    );
+    expect(servicePurpose("DISBURSEMENT")).toBe(
+      "Releases a booked loan's funds to the borrower.",
+    );
   });
 
   it.each([
@@ -75,8 +124,8 @@ describe("the words for services and behaviours", () => {
   });
 
   it("shows what it does not know as it is", () => {
-    expect(serviceName("CORE_BANKING")).toBe("CORE_BANKING");
-    expect(servicePurpose("CORE_BANKING")).toBe("");
+    expect(serviceName("E_SIGNATURE")).toBe("E_SIGNATURE");
+    expect(servicePurpose("E_SIGNATURE")).toBe("");
     expect(behaviourLabel("SLOW")).toBe("SLOW");
   });
 
@@ -92,7 +141,7 @@ describe("what may be sent to the API", () => {
     expect(isSimulatedService(value)).toBe(true);
   });
 
-  it.each(["CORE_BANKING", "credit_bureau", "", "../auth/me", "SCREENING/x"])(
+  it.each(["E_SIGNATURE", "credit_bureau", "", "../auth/me", "SCREENING/x"])(
     "refuses %j as a service",
     (value) => {
       expect(isSimulatedService(value)).toBe(false);

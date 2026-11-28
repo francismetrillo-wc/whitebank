@@ -14,6 +14,7 @@ import { listSimulatorSettings, loadForPage } from "@/lib/lending";
 import {
   BEHAVIOUR_CHOICES,
   behaviourLabel,
+  failureNote,
   serviceName,
   servicePurpose,
   setNotice,
@@ -71,6 +72,12 @@ async function SimulationPage({ searchParams }: PageProps<"/simulation">) {
               <span data-testid="next-call" className="font-medium">
                 {behaviourLabel(setting.nextCall)}
               </span>
+            </p>
+            <p
+              data-testid="failure-note"
+              className="text-xs text-muted-foreground"
+            >
+              {failureNote(setting.service)}
             </p>
             <div className="flex flex-wrap gap-3">
               {BEHAVIOUR_CHOICES.filter(
