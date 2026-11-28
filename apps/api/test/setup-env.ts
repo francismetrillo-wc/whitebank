@@ -18,5 +18,5 @@ process.env.RATE_LIMIT_PER_MINUTE = '100000';
 // answered a little late was treated as unavailable, and tests that had
 // nothing to do with timeouts failed now and then.) A test of a simulated
 // timeout, which never answers at all, shortens the wait for its one
-// request with `withShortWait` (test/support/api.ts).
+// request with `withShortWait` (test/support/api.ts), to two seconds.
 process.env.PROVIDER_TIMEOUT_MS = '10000';

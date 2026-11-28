@@ -47,10 +47,10 @@ export interface StartOptions {
 }
 
 /**
- * How long each API started here waits for an external service. A test can
- * shorten it while the API runs: see `withShortWait`.
+ * How long each API started here waits for an external service: its usual
+ * wait, and how many uses of `withShortWait` are shortening it just now.
  */
-const waits = new WeakMap<TestApi, { ms: number }>();
+const waits = new WeakMap<TestApi, { usualMs: number; shortened: number }>();
 
 /**
  * Starts the real application against the test database, configured as
@@ -67,10 +67,14 @@ export async function startApi(options: StartOptions = {}): Promise<TestApi> {
   // the API reads it with `get`, and reads the waiting time each time it
   // asks a service.
   const env = validateEnv({ ...process.env });
-  const wait = { ms: env.PROVIDER_TIMEOUT_MS };
+  const wait = { usualMs: env.PROVIDER_TIMEOUT_MS, shortened: 0 };
   builder.overrideProvider(ConfigService).useValue({
     get: (key: keyof EnvironmentVariables) =>
-      key === 'PROVIDER_TIMEOUT_MS' ? wait.ms : env[key],
+      key !== 'PROVIDER_TIMEOUT_MS'
+        ? env[key]
+        : wait.shortened > 0
+          ? SHORT_WAIT_MS
+          : wait.usualMs,
   });
   for (const override of options.overrides ?? []) {
     const replaced = builder.overrideProvider(override.provide);
@@ -87,20 +91,23 @@ export async function startApi(options: StartOptions = {}): Promise<TestApi> {
 
 /**
  * How long a request that is meant to time out is waited for, in
- * milliseconds: a second. Long enough for a service that does answer in the
- * same request to do so on a busy machine; short enough for the test to be
- * quick.
+ * milliseconds: two seconds. In some of those requests another service has
+ * to answer within the same time (the screening service while the bureau
+ * times out, the core before the disbursement does), so it is ten times
+ * the fifth of a second that once proved too short on a busy machine. It
+ * is still short enough for such a test to be quick.
  */
-export const SHORT_WAIT_MS = 1_000;
+export const SHORT_WAIT_MS = 2_000;
 
 /**
  * Runs `run` while the API waits only a short time for an external service,
- * and puts the usual waiting time back afterwards. For the one request of a
- * test that is meant to time out: a simulated timeout never answers, so
- * that request ends when the waiting time does.
+ * and puts the usual waiting time back afterwards, whatever happens and
+ * also when two uses overlap. For the one request of a test that is meant
+ * to time out: a simulated timeout never answers, so that request ends
+ * when the waiting time does.
  *
  * Everything else runs with the usual waiting time (test/setup-env.ts),
- * which is long, so that an answer that comes is never taken for none.
+ * which is long, so that an answer that comes is not taken for none.
  */
 export async function withShortWait<T>(
   app: TestApi,
@@ -108,12 +115,11 @@ export async function withShortWait<T>(
 ): Promise<T> {
   const wait = waits.get(app);
   if (!wait) throw new Error('This API was not started with startApi.');
-  const usual = wait.ms;
-  wait.ms = SHORT_WAIT_MS;
+  wait.shortened += 1;
   try {
     return await run();
   } finally {
-    wait.ms = usual;
+    wait.shortened -= 1;
   }
 }
 

@@ -229,7 +229,7 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
     });
   });
 
-  it('treats a timeout as unavailable, after the waiting time and not much later', async () => {
+  it('treats a timeout as unavailable once the waiting time is over, and waits no longer', async () => {
     const usualWaitMs = Number(process.env.PROVIDER_TIMEOUT_MS);
     const application = await draft('Maria Santos', 15_000_000, 24);
     await setNextCall(app, tokens.paolo, 'CREDIT_BUREAU', 'TIMEOUT');
@@ -248,7 +248,8 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
     // ...and then stopped waiting. The simulator itself never answers, so
     // without the waiting time this request would not end at all. It ended
     // well before the waiting time these tests usually run with, so the
-    // wait that ended it was the one set for this request.
+    // wait that ended it was the one set for this request. (The bound is
+    // loose on purpose: a tighter one would fail on a slow machine.)
     expect(SHORT_WAIT_MS * 5).toBeLessThanOrEqual(usualWaitMs);
     expect(took).toBeLessThan(usualWaitMs);
     // The switch is used up by a timeout as well.

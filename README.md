@@ -478,7 +478,8 @@ Where the tests for each thing are:
 | Role boundaries: every route, as every role and with no session | `apps/api/test/access-matrix.e2e-spec.ts`, `apps/api/test/access-rules.e2e-spec.ts`, and with each feature's tests |
 | Authority limits and maker-checker | `apps/api/test/review.e2e-spec.ts`, `apps/api/src/review/review-rules.spec.ts`, `apps/api/test/booking.e2e-spec.ts` |
 | Exact interest, rounding and repayment schedules | `apps/api/src/simulators/repayment-schedule.spec.ts` |
-| No duplicate booking or disbursement; failure and safe retry | `apps/api/test/booking.e2e-spec.ts`, `apps/api/test/booking-simulators.e2e-spec.ts`, `apps/api/test/simulation.e2e-spec.ts` |
+| No duplicate booking or disbursement; a failed booking and its safe retry | `apps/api/test/booking.e2e-spec.ts`, `apps/api/test/booking-simulators.e2e-spec.ts` |
+| Each simulated service made to fail, by an outage and by a timeout | `apps/api/test/simulation.e2e-spec.ts`, `apps/api/test/decisions.e2e-spec.ts`, `apps/api/test/booking-simulators.e2e-spec.ts` |
 | The case history of every state change | `apps/api/test/case-history.e2e-spec.ts`, and with each feature's tests |
 | What the database itself refuses; migrations undone and applied again | `apps/api/test/lending-schema.e2e-spec.ts`, `apps/api/test/migrations.e2e-spec.ts` |
 | The staff console: its wording, forms and server actions | `apps/backoffice/src/**/*.test.ts` and `*.test.tsx` |
@@ -509,7 +510,7 @@ qa/             QA automation: browser and whole-system tests, and the report ge
 openspec/       Behaviour specs and change proposals
 docs/adr/       Binding decisions, with numbered rules
 docs/qa/        The automation test report, once `pnpm qa` has written one
-docs/           AI evidence log, design notes
+docs/           AI evidence log
 ```
 
 The lending modules depend only on the interfaces in `packages/contracts`.

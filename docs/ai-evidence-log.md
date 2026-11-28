@@ -1675,16 +1675,23 @@ simulated service a fifth of a second to answer, so that a test of a
 timeout would be quick. A comment gave the reasoning: "a simulated timeout
 never answers at all, so no test depends on how short this is". That was
 wrong. Every other test depends on it being long enough. CI runs the lint,
-the unit tests and both builds beside these tests; once, the credit
-bureau's answer came late, the application was referred as "bureau did not
-answer", and the recommendation the test then made was refused, as it
-should be. With the wait set to one millisecond, the same three tests fail
-in the same way. The system did what it is specified to do. The tests'
-set-up was at fault.
+the unit tests and both builds beside these tests. The likeliest account
+is that an answer once came late: the application was then referred as
+made without a service, and the recommendation the test went on to make
+was refused, as it should be. The run's log shows the three refusals and
+not which service was late, so this is inferred, from what reproduces it:
+with the wait set to one millisecond, the same three tests fail in the
+same way. Nothing else that was considered fits: a failure left armed by
+another file would hit one test, a dependence on order would fail every
+run, and a race needs requests at the same time, which these tests do not
+send. The system did what it is specified to do. The tests' set-up was at
+fault.
 
 **The correction.** The tests now wait ten seconds for a service, so an
-answer that comes is never taken for none. The seven requests that are
-meant to time out shorten the wait to one second, for themselves only.
+answer that comes is not taken for none. The seven requests that are meant
+to time out shorten the wait to two seconds, for themselves only; in four
+or five of them another service has to answer within those two seconds,
+ten times what once proved too short.
 
 **Two more of the same kind, found by timing every test.**
 
@@ -1695,21 +1702,24 @@ meant to time out shorten the wait to one second, for themselves only.
    each later one for its place behind an earlier one. The count never
    reached four, so the helper always waited out its limit of five seconds.
    That was long enough for all four to be waiting, so the tests did test
-   what they claim. But this log said the helper waits "until the database
-   reports every request waiting for it", and it did not. It now follows
-   the queue. The five tests take a tenth of a second each, and still fail
-   when what they guard is removed: two without the second look under the
-   lock, one without the look in a submission.
+   what they claim. But this log said twice that the helper waits until
+   the database reports every request waiting for it (in the entries on
+   the implementation of the referral review and of booking), and it did
+   not. It now follows the queue. The five tests take a tenth of a
+   second each, and still fail when what they guard is removed: two
+   without booking's second look under the lock, one without the look in a
+   submission, and two without the referral review's row lock.
 2. A test of the simulators allowed 400 milliseconds for the work of a call
    that then never answers. It now waits for the work to show in the
    database, however long that takes.
 
 **An audit against the brief.** Five agents on Sonnet that had written none
-of the code each took a group of the brief's obligations, 59 in all, and
-looked in the merged build for what was missing: the behaviour in the API,
-and a test that would fail without it. A gap marked as needing a fix would
-have gone to a further agent to be challenged. None was: 48 obligations
-are met, 11 in part, none unmet. What the 11 led to:
+of the code each took a group of the brief's obligations and looked in the
+merged build for what was missing: the behaviour in the API, and a test
+that would fail without it. A gap marked as needing a fix would have gone
+to a further agent to be challenged. None was. Of their 59 findings (a few
+obligations were looked at by two auditors), 48 are "met", 11 "met in
+part" and none "not met". What the 11 led to:
 
 - **Role boundaries, cell by cell.** The tests proved each refusal that
   matters, but no test went through every route as every role. One does
@@ -1756,12 +1766,22 @@ are met, 11 in part, none unmet. What the 11 led to:
 **After this.** 618 unit tests and 709 HTTP-level tests in the API, 555 in
 the console, lint, type-check and both builds, with every task running at
 once. The HTTP-level tests took 79 seconds in the last run before these
-changes and take 51 after them, with 166 more tests; only the seven tests
-of a timeout take longer than a third of a second.
+changes and take about a minute after them, with 166 more tests; only the
+seven tests of a timeout take longer than a third of a second.
 
 **Limits of this evidence.** The auditors read the HTTP-level tests and did
 not run them. Their findings rest on their own outputs, which are not in
-the repository. The header was changed without being seen.
+the repository; neither are the runs in which guards were removed, nor
+the log of the failed CI run. The header was changed without being seen.
+
+**One more look, before this was merged.** Two agents on Sonnet read the
+change: one the tests and their support, one the documents, CI and the
+header. Both approve, with no blocking finding. From their notes: the
+short wait went from one second to two; its helper now copes with two uses
+at once; the removal of the review's row lock, which had not been tried
+since the helper changed, was tried and recorded; and four sentences of
+this entry that said more than the evidence shows were reworded, the one
+about which service was late among them.
 
 ---
 
