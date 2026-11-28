@@ -392,10 +392,19 @@ test.describe("The borrower's app (simulated): a keyboard and a screen reader", 
     page,
   }) => {
     await openApp(page);
+    /** Waits until the page has asked for the dashboard twice more. */
+    const twoRefreshes = async () => {
+      for (let asked = 0; asked < 2; asked += 1) {
+        await page.waitForResponse(
+          (response) =>
+            response.url().endsWith("/dashboard") && response.status() === 200,
+        );
+      }
+    };
 
     // On the dashboard: the way to apply keeps the focus through refreshes.
     await inApp(page, "apply-link").focus();
-    await page.waitForTimeout(7_000);
+    await twoRefreshes();
     await expect(inApp(page, "apply-link")).toBeFocused();
 
     // On the simulation screen: a button keeps it too.
@@ -404,7 +413,7 @@ test.describe("The borrower's app (simulated): a keyboard and a screen reader", 
       .filter({ hasText: "E-signature service" })
       .getByRole("button", { name: "Fail the next call: outage" });
     await outage.focus();
-    await page.waitForTimeout(7_000);
+    await twoRefreshes();
     await expect(outage).toBeFocused();
 
     // The bell says how many notifications are not yet seen.

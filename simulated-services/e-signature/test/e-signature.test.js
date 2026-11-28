@@ -1,5 +1,5 @@
 // @ts-check
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { started } from "@whitebank/sim-kit/testing";
@@ -244,5 +244,43 @@ describe("the state of the e-signature service", () => {
     expect((await second.post("/envelopes", envelopeFor())).body.envelopeReference).toBe(
       envelopeReference,
     );
+  });
+
+  it("reads a state file written when envelopes were kept under their references", async () => {
+    const dataDir = mkdtempSync(join(tmpdir(), "e-signature-"));
+    cleanups.push(() => rmSync(dataDir, { recursive: true, force: true }));
+    writeFileSync(
+      join(dataDir, "e-signature.json"),
+      JSON.stringify({
+        envelopes: {
+          "ENV-000001": {
+            envelopeReference: "ENV-000001",
+            applicationReference: "APP-000001",
+            signerReference: "CUS-0001",
+            signerName: "Maria Santos",
+            signed: false,
+            signedByReference: null,
+            signedAt: null,
+            signatureReference: null,
+          },
+        },
+        byKey: { "offer-1": "ENV-000001" },
+        nextEnvelope: 2,
+        nextSignature: 1,
+      }),
+    );
+
+    const api = await running({ dataDir });
+    expect((await api.get("/envelopes/ENV-000001")).body.signerReference).toBe(
+      "CUS-0001",
+    );
+    // Its key is still its key: preparing again makes no second envelope.
+    const again = await api.post("/envelopes", envelopeFor());
+    expect(again.status).toBe(200);
+    expect(again.body.envelopeReference).toBe("ENV-000001");
+    expect(
+      (await api.post("/envelopes", envelopeFor({ idempotencyKey: "offer-9" })))
+        .body.envelopeReference,
+    ).toBe("ENV-000002");
   });
 });

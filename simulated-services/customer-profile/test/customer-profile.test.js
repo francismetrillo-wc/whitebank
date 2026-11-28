@@ -327,6 +327,42 @@ describe("the state of the customer profile service", () => {
     expect(account.transactions).toEqual([]);
   });
 
+  it("reads a state file written when credits were kept under their keys", async () => {
+    const dataDir = directory();
+    const state = /** @type {any} */ (firstState());
+    state.customers[0].account.balanceCentavos = 19_235_075;
+    state.credits = {
+      k1: {
+        accountReference: "SAV-10004821",
+        transaction: {
+          reference: "TXN-000001",
+          description: "Loan proceeds",
+          amountCentavos: 15_000_000,
+          balanceAfterCentavos: 19_235_075,
+          at: "2026-12-01T02:00:00.000Z",
+        },
+      },
+    };
+    state.nextTransaction = 2;
+    writeFileSync(join(dataDir, "customer-profile.json"), JSON.stringify(state));
+
+    const api = await running({ dataDir });
+    // The key that made the credit is still known, and credits nothing more.
+    const again = await api.post("/accounts/SAV-10004821/credits", credit());
+    expect(again.status).toBe(200);
+    expect(again.body.transaction.reference).toBe("TXN-000001");
+    expect(await balanceOf(api, "CUS-0001")).toBe(19_235_075);
+    // And a new key credits.
+    expect(
+      (
+        await api.post(
+          "/accounts/SAV-10004821/credits",
+          credit({ idempotencyKey: "k-new", amountCentavos: 100 }),
+        )
+      ).status,
+    ).toBe(201);
+  });
+
   it("can be started on data a test wrote: a customer with no account", async () => {
     const dataDir = directory();
     const state = firstState();

@@ -45,6 +45,23 @@ export function createESignature({ dataDir, holdMs } = {}) {
     initial: () => ({ envelopes: [], nextEnvelope: 1, nextSignature: 1 }),
   });
   const { state } = store;
+  // A state file written before envelopes became a list held them in an
+  // object under their references, with their keys in another. It is read
+  // as what it meant.
+  if (!Array.isArray(state.envelopes)) {
+    const old = /** @type {any} */ (state);
+    const keyOf = Object.fromEntries(
+      Object.entries(old.byKey ?? {}).map(([key, reference]) => [
+        reference,
+        key,
+      ]),
+    );
+    state.envelopes = Object.values(old.envelopes ?? {}).map((envelope) => ({
+      ...envelope,
+      idempotencyKey: keyOf[envelope.envelopeReference] ?? "",
+    }));
+    delete old.byKey;
+  }
 
   // Envelopes are a list, searched by value. A reference or a key is a
   // caller's text, and text such as "constructor" must be one like any

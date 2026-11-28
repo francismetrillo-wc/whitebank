@@ -30,6 +30,13 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
     initial: firstState,
   });
   const { state } = store;
+  // A state file written before credits became a list held them in an
+  // object under their keys. It is read as what it meant.
+  if (!Array.isArray(state.credits)) {
+    state.credits = Object.entries(
+      /** @type {Record<string, any>} */ (state.credits ?? {}),
+    ).map(([key, credit]) => ({ key, ...credit }));
+  }
 
   /** @param {import("./customers.js").Customer} customer */
   const profile = (customer) => ({

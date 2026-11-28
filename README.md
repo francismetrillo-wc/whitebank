@@ -21,9 +21,9 @@ same code. **Edition 1.0** is everything above: a loan from a staff
 member's form to a booked loan. **Edition 2.0** adds the borrower's side of
 the same journey, through the systems around lending, each simulated as a
 process of its own: a borrower's app (a web page that stands for it), the
-app's loan microservice, a customer profile service, a fraud check and an
-e-signature service. Edition 1.0 is unchanged by it and stays at its own
-address. See [Edition 2.0](#edition-20-the-borrowers-journey) and
+app's loan microservice and a customer profile service, with a fraud check
+and an e-signature service that the next parts of the change put to use.
+Edition 1.0 is unchanged by it and stays at its own address. See [Edition 2.0](#edition-20-the-borrowers-journey) and
 [ADR-005](docs/adr/005-two-editions-and-outside-simulated-services.md).
 
 **Everything external is simulated.** The credit bureau, KYC and AML
@@ -450,8 +450,9 @@ edition 2.0 answer 404 there.
 It is one personal loan, from application to booking. Left out on purpose:
 
 - **The borrower's side, for real.** Edition 1.0 has none: the loan
-  officer captures the application. Edition 2.0 simulates it, as described
-  above; it is not a borrower-facing product, and there is no mobile app.
+  officer captures the application. Edition 2.0 simulates what is described
+  above, so far the application, the dashboard and the notifications; it
+  is not a borrower-facing product, and there is no mobile app.
 - **Documents.** No uploads, no bank-statement analysis, no generated loan
   documents.
 - **After booking.** No repayments, collections, restructuring or closure,

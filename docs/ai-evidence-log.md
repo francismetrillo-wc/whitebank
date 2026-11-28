@@ -2036,8 +2036,18 @@ has no draft to submit. A reviewer noted that a later change to the staff
 path will not reach it by itself. That is true, and is why both paths are
 tested against the same refusals.
 
+**A second look.** Each reviewer read the fixes. Both approve, with every
+blocking finding closed and notes, of which these were taken up: the two
+services that changed how they keep their state now read a file written
+the old way, so a volume from the first build still works (a test writes
+one and starts the service on it); the focus test waits for two refreshes
+to have happened, instead of for seven seconds, so that it cannot pass on
+a page that had stopped refreshing; two README sentences that spoke of the
+finished change say what is here now. The test report is written again by
+`pnpm qa` on the final commit.
+
 **After the fixes.** API unit 654, API over HTTP 980, console 566, outside
-packages 176 (kit 20, customer profile 31, fraud check 11, e-signature 22,
+packages 178 (kit 20, customer profile 32, fraud check 11, e-signature 23,
 loan microservice 25, the page 67, with its screens), and 16 browser tests
 of edition 2.0 at two sizes.
 
