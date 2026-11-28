@@ -349,7 +349,8 @@ which either is its maker.
 What a recommendation recommends, its reason and its maker SHALL NOT change
 once it is made, and a recommendation SHALL NOT be removed. Who escalated
 it, and how it ended, SHALL each be recorded once and not changed
-afterwards. The database SHALL refuse anything else, so that what an
+afterwards, and an escalation SHALL NOT be recorded on a recommendation
+that has ended. The database SHALL refuse anything else, so that what an
 approver approves is what the officer recommended.
 
 #### Scenario: What was recommended cannot be changed, removed or emptied
@@ -361,6 +362,11 @@ approver approves is what the officer recommended.
 - **GIVEN** Rafael Gomez's application, escalated by Ben Castro and approved by Rina Aquino
 - **WHEN** the time of the escalation, and then the ending, are changed directly on the stored data
 - **THEN** the database refuses each
+
+#### Scenario: A recommendation that has ended cannot be escalated
+- **GIVEN** Joel Reyes's application, recommended by Paolo Tan and approved by Rina Aquino without an escalation
+- **WHEN** an escalation by Ben Castro is written directly on the stored data
+- **THEN** the database refuses it, and the recommendation still has no escalation
 
 ### Requirement: Review is by role
 Recommending SHALL be allowed to loan officers only. Approving, declining,

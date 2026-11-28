@@ -1231,6 +1231,27 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
       ).rejects.toThrow(/how one ended is recorded once/);
     });
 
+    it('refuses an escalation written on a recommendation that has already ended', async () => {
+      const application = await joelAt120();
+      await approve(application.id, 'rina').expect(200);
+
+      await expect(
+        database.query(
+          `UPDATE recommendations
+           SET escalated_by_user_id = (SELECT id FROM users WHERE username = 'ben.castro'), escalated_at = now()
+           WHERE application_id = $1`,
+          [application.id],
+        ),
+      ).rejects.toThrow(/one that has ended cannot be escalated/);
+
+      expect(
+        await database.query(
+          'SELECT escalated_by_user_id, escalated_at FROM recommendations WHERE application_id = $1',
+          [application.id],
+        ),
+      ).toEqual([{ escalated_by_user_id: null, escalated_at: null }]);
+    });
+
     it('is backed by the database: a recommendation cannot name its maker as the one who decided or escalated it', async () => {
       const application = await joelAt120();
 
@@ -1466,9 +1487,14 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
     });
 
     it('orders two cases recommended at the same moment by their reference', async () => {
-      // The clock does not move between them.
-      const first = await joelAt120();
-      const second = await rafaelAt300();
+      // The clock does not move between them. The one with the later
+      // reference is recommended first, so that the order in which the rows
+      // were last written is not the order of the references: without the
+      // tie-break the list would come back the other way round.
+      const first = await joel();
+      const second = await rafael();
+      await recommend(second.id, approvalAt(30_000_000, 36)).expect(200);
+      await recommend(first.id, approvalAt(12_000_000, 36, REASON)).expect(200);
 
       const list = (await approvals('rina').expect(200))
         .body as ApprovalItemView[];

@@ -182,6 +182,14 @@ export class CreateRecommendations1796083200000 implements MigrationInterface {
             USING ERRCODE = 'restrict_violation';
         END IF;
         IF OLD.resolution IS NOT NULL AND (
+          NEW.escalated_by_user_id, NEW.escalated_at
+        ) IS DISTINCT FROM (
+          OLD.escalated_by_user_id, OLD.escalated_at
+        ) THEN
+          RAISE EXCEPTION 'recommendations are permanent: one that has ended cannot be escalated'
+            USING ERRCODE = 'restrict_violation';
+        END IF;
+        IF OLD.resolution IS NOT NULL AND (
           NEW.resolution, NEW.resolved_by_user_id, NEW.resolved_at,
           NEW.resolution_reason_code, NEW.resolution_note
         ) IS DISTINCT FROM (

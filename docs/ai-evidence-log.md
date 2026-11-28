@@ -1126,6 +1126,50 @@ when it opens a page that is not its own. Neither reviewer used a browser.
 
 ---
 
+## 2026-11-28 · A second look at the referral review's fixes, before merge
+
+**Why.** The fixes above were written by the same session that wrote the
+code. A fix can break something, or answer a finding only in part, so the
+commit that made them was read again by two more agents that had written
+none of it: one on the API, one on the console. Each was told to look for
+what the fix broke or left out, not to confirm it. They ran on Sonnet, in
+one multi-agent run with the check of the booking plan (next entry). The
+engineer had switched on a mode that asks for such runs; the build itself
+stays in one session.
+
+**Result.** Both approve; neither found a blocker. Four notes:
+
+1. **A recommendation that had ended could still be escalated, directly in
+   the database.** The trigger wrote an escalation once and an ending once,
+   but did not stop an escalation being added to a recommendation already
+   approved, declined or returned. The service never does that; the
+   database now refuses it too. The specification gained the sentence and a
+   scenario, and a test writes that change directly and reads the row
+   afterwards. Done by amending the migration before it was merged, undone
+   and applied again on both local databases.
+2. **A test that could pass without what it tests.** The approvals list
+   orders two cases recommended at the same moment by their reference. The
+   test made the two cases in the order of their references, which is also
+   the order the database happens to return them in. It now recommends the
+   later reference first. With the tie-break removed it fails (the two
+   references come back swapped); with it restored it passes.
+3. **One sentence covers two refusals.** After a refused act the page says
+   the application "changed, or no longer allows it", also when the refusal
+   was about the role. Left as it is: the console offers these pages only
+   to the role that may act, so the other case needs a typed address.
+4. **Two notices from earlier slices are still switched on by the
+   address**: "The draft has been saved" and "The application has been
+   submitted". Left as they are, for a reason worth stating: each is shown
+   only when the application itself says so (it is a draft; it is no longer
+   a draft), and what it reports is read from the application. Neither can
+   state something untrue, which was the defect in the notices removed
+   earlier.
+
+**After this.** 337 unit tests and 367 HTTP-level tests in the API (one
+more), 450 in the console; lint and both builds pass.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
