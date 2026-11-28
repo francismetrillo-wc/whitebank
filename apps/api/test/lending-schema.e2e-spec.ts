@@ -14,9 +14,11 @@ import {
  * backstop: what the database itself refuses, whatever code asks.
  *
  * Specs: openspec/specs/loan-applications/spec.md ("Records carry the tenant
- * identifier"), and for the decision tables
+ * identifier"), for the decision tables
  * openspec/specs/credit-decision/spec.md
- * ("A record cannot be changed, removed or emptied").
+ * ("A record cannot be changed, removed or emptied"), and for the booking
+ * tables openspec/changes/add-booking/specs/booking/spec.md ("A loan is
+ * never booked twice", "Booking records carry the tenant identifier").
  */
 describe('Lending tables (real PostgreSQL)', () => {
   let app: TestApi;
@@ -52,7 +54,8 @@ describe('Lending tables (real PostgreSQL)', () => {
   it('exist once the API has started', async () => {
     const rows = await database.query<{ name: string | null }[]>(
       `SELECT to_regclass('public.' || name)::text AS name
-       FROM unnest(ARRAY['products', 'applicants', 'applications', 'case_history', 'decision_records', 'simulator_settings', 'recommendations']) AS name`,
+       FROM unnest(ARRAY['products', 'applicants', 'applications', 'case_history', 'decision_records', 'simulator_settings', 'recommendations',
+         'bookings', 'loan_accounts', 'repayment_instalments', 'disbursements', 'simulated_core_accounts', 'simulated_disbursements']) AS name`,
     );
 
     expect(rows.map((row) => row.name)).toEqual([
@@ -63,6 +66,12 @@ describe('Lending tables (real PostgreSQL)', () => {
       'decision_records',
       'simulator_settings',
       'recommendations',
+      'bookings',
+      'loan_accounts',
+      'repayment_instalments',
+      'disbursements',
+      'simulated_core_accounts',
+      'simulated_disbursements',
     ]);
   });
 
@@ -462,7 +471,9 @@ describe('Lending tables (real PostgreSQL)', () => {
       ['being emptied', 'TRUNCATE decision_records CASCADE'],
       [
         'being emptied together with its application',
-        'TRUNCATE decision_records, recommendations, case_history, applications',
+        // Every table that refers to an application is named; the table
+        // under test comes first, so its own guard is the one that answers.
+        'TRUNCATE decision_records, recommendations, case_history, disbursements, repayment_instalments, loan_accounts, bookings, applications',
       ],
     ])('refuse %s once written', async (_label, statement) => {
       const applicationId = await referredApplication();
@@ -742,6 +753,410 @@ describe('Lending tables (real PostgreSQL)', () => {
     });
   });
 
+  describe('bookings, loan accounts, instalments and disbursements', () => {
+    /** An application awaiting its booking check, with a second user, inserted directly. */
+    const pendingApplication = async () => {
+      await insertApplication({
+        ...submitted,
+        status: 'BOOKING_PENDING_CHECK',
+        submitted_by_user_id: ids.user,
+        approved_amount_centavos: 15_000_000,
+        approved_tenor_months: 24,
+        approved_monthly_rate_bp: 120,
+        approved_grade: 'A',
+      });
+      const one = async (sql: string) =>
+        (await database.query<{ id: string }[]>(sql))[0].id;
+      return {
+        application: await one(
+          `SELECT id FROM applications WHERE reference = 'APP-900001'`,
+        ),
+        maker: await one(
+          `SELECT id FROM users WHERE username = 'marco.bautista'`,
+        ),
+        checker: await one(
+          `SELECT id FROM users WHERE username = 'ella.reyes'`,
+        ),
+      };
+    };
+    type Setup = Awaited<ReturnType<typeof pendingApplication>>;
+
+    const insert = async (
+      table: string,
+      row: Record<string, unknown>,
+    ): Promise<string> => {
+      const columns = Object.keys(row);
+      const rows = await database.query<{ id: string }[]>(
+        `INSERT INTO ${table} (${columns.join(', ')})
+         VALUES (${columns.map((_, index) => `$${index + 1}`).join(', ')})
+         RETURNING id`,
+        Object.values(row),
+      );
+      return rows[0].id;
+    };
+    const KEY = '55555555-5555-4555-8555-555555555555';
+    const at = '2026-12-01T03:00:00Z';
+
+    const booking = (setup: Setup, overrides: Record<string, unknown> = {}) =>
+      insert('bookings', {
+        application_id: setup.application,
+        idempotency_key: KEY,
+        amount_centavos: 15_000_000,
+        tenor_months: 24,
+        monthly_rate_bp: 120,
+        made_by_user_id: setup.maker,
+        made_at: at,
+        ...overrides,
+      });
+    /** What a check that failed leaves on a booking. */
+    const checkedAndFailed = (setup: Setup) => ({
+      checked_by_user_id: setup.checker,
+      checked_at: at,
+      attempts: 1,
+      last_failure_service: 'CORE_BANKING',
+      last_failure_kind: 'NO_ANSWER',
+      last_failure_mode: 'simulated',
+      last_failed_at: at,
+    });
+    const account = (
+      setup: Setup,
+      bookingId: string,
+      overrides: Record<string, unknown> = {},
+    ) =>
+      insert('loan_accounts', {
+        application_id: setup.application,
+        booking_id: bookingId,
+        account_reference: 'LN-900001',
+        provider: 'simulated-core-banking',
+        mode: 'simulated',
+        principal_centavos: 15_000_000,
+        tenor_months: 24,
+        monthly_rate_bp: 120,
+        interest_centavos: 4_320_000,
+        total_repayable_centavos: 19_320_000,
+        opened_on: '2026-12-01',
+        booked_at: at,
+        ...overrides,
+      });
+    const instalment = (
+      accountId: string,
+      overrides: Record<string, unknown> = {},
+    ) =>
+      insert('repayment_instalments', {
+        loan_account_id: accountId,
+        number: 1,
+        due_date: '2027-01-01',
+        principal_centavos: 625_000,
+        interest_centavos: 180_000,
+        amount_centavos: 805_000,
+        ...overrides,
+      });
+    const disbursement = (
+      setup: Setup,
+      accountId: string,
+      overrides: Record<string, unknown> = {},
+    ) =>
+      insert('disbursements', {
+        application_id: setup.application,
+        loan_account_id: accountId,
+        idempotency_key: KEY,
+        disbursement_reference: 'DSB-900001',
+        provider: 'simulated-disbursement',
+        mode: 'simulated',
+        amount_centavos: 15_000_000,
+        released_at: at,
+        ...overrides,
+      });
+    const rows = async (table: string): Promise<number> =>
+      (
+        await database.query<{ count: number }[]>(
+          `SELECT count(*)::int AS count FROM ${table}`,
+        )
+      )[0].count;
+
+    it('accept a booking, a checked booking that failed, and a whole booked loan', async () => {
+      const setup = await pendingApplication();
+
+      const bookingId = await booking(setup, checkedAndFailed(setup));
+      const accountId = await account(setup, bookingId);
+      await instalment(accountId);
+      await instalment(accountId, { number: 2, due_date: '2027-02-01' });
+      await disbursement(setup, accountId);
+
+      expect([
+        await rows('bookings'),
+        await rows('loan_accounts'),
+        await rows('repayment_instalments'),
+        await rows('disbursements'),
+      ]).toEqual([1, 1, 2, 1]);
+    });
+
+    it.each<[string, (setup: Setup) => Record<string, unknown>, string]>([
+      [
+        'an amount of zero',
+        () => ({ amount_centavos: 0 }),
+        'bookings_terms_are_valid',
+      ],
+      [
+        'a tenor of zero',
+        () => ({ tenor_months: 0 }),
+        'bookings_terms_are_valid',
+      ],
+      [
+        'a rate below zero',
+        () => ({ monthly_rate_bp: -1 }),
+        'bookings_terms_are_valid',
+      ],
+      [
+        'a checker with no time',
+        // With the attempt the check made, so that only this rule is broken.
+        (setup) => ({ checked_by_user_id: setup.checker, attempts: 1 }),
+        'bookings_check_is_whole',
+      ],
+      [
+        'an attempt with no check',
+        () => ({ attempts: 1 }),
+        'bookings_attempts_follow_the_check',
+      ],
+      [
+        'a check with no attempt',
+        (setup) => ({ checked_by_user_id: setup.checker, checked_at: at }),
+        'bookings_attempts_follow_the_check',
+      ],
+      [
+        'a count of attempts below zero',
+        () => ({ attempts: -1 }),
+        'bookings_attempts_follow_the_check',
+      ],
+      [
+        'its maker as its checker',
+        (setup) => ({
+          checked_by_user_id: setup.maker,
+          checked_at: at,
+          attempts: 1,
+        }),
+        'bookings_maker_does_not_check',
+      ],
+      [
+        'a failure with no time',
+        (setup) => ({ ...checkedAndFailed(setup), last_failed_at: null }),
+        'bookings_failure_is_whole',
+      ],
+      [
+        'a failure at a service it does not ask',
+        (setup) => ({
+          ...checkedAndFailed(setup),
+          last_failure_service: 'CREDIT_BUREAU',
+        }),
+        'bookings_failure_is_known',
+      ],
+      [
+        'a failure of a kind that is not known',
+        (setup) => ({
+          ...checkedAndFailed(setup),
+          last_failure_kind: 'EXPLODED',
+        }),
+        'bookings_failure_is_known',
+      ],
+      [
+        'a failure in a mode that is not one',
+        (setup) => ({
+          ...checkedAndFailed(setup),
+          last_failure_mode: 'pretend',
+        }),
+        'bookings_failure_is_known',
+      ],
+      [
+        'a failure with no attempt',
+        () => ({
+          last_failure_service: 'CORE_BANKING',
+          last_failure_kind: 'NO_ANSWER',
+          last_failure_mode: 'simulated',
+          last_failed_at: at,
+        }),
+        'bookings_failure_follows_an_attempt',
+      ],
+    ])('refuse a booking with %s', async (_label, overrides, constraint) => {
+      const setup = await pendingApplication();
+
+      await expect(booking(setup, overrides(setup))).rejects.toThrow(
+        constraint,
+      );
+
+      expect(await rows('bookings')).toBe(0);
+    });
+
+    it('refuse a booking for an application or by a user that does not exist', async () => {
+      const setup = await pendingApplication();
+      const nothing = '00000000-0000-4000-8000-000000000000';
+
+      await expect(booking({ ...setup, application: nothing })).rejects.toThrow(
+        /foreign key constraint/,
+      );
+      await expect(booking({ ...setup, maker: nothing })).rejects.toThrow(
+        /foreign key constraint/,
+      );
+    });
+
+    it.each<[string, Record<string, unknown>, string]>([
+      [
+        'a total that is not the principal plus the interest',
+        { total_repayable_centavos: 19_320_001 },
+        'loan_accounts_total_adds_up',
+      ],
+      [
+        'a principal of zero',
+        { principal_centavos: 0, total_repayable_centavos: 4_320_000 },
+        'loan_accounts_terms_are_valid',
+      ],
+      [
+        'interest below zero',
+        { interest_centavos: -1, total_repayable_centavos: 14_999_999 },
+        'loan_accounts_terms_are_valid',
+      ],
+      [
+        'a mode that is not one',
+        { mode: 'pretend' },
+        'loan_accounts_mode_is_known',
+      ],
+    ])(
+      'refuse a loan account with %s',
+      async (_label, overrides, constraint) => {
+        const setup = await pendingApplication();
+        const bookingId = await booking(setup);
+
+        await expect(account(setup, bookingId, overrides)).rejects.toThrow(
+          constraint,
+        );
+
+        expect(await rows('loan_accounts')).toBe(0);
+      },
+    );
+
+    it.each<[string, Record<string, unknown>, string]>([
+      [
+        'an amount that is not the sum of its parts',
+        { amount_centavos: 805_001 },
+        'repayment_instalments_amount_adds_up',
+      ],
+      [
+        'a principal part below zero',
+        { principal_centavos: -1, amount_centavos: 179_999 },
+        'repayment_instalments_parts_are_not_negative',
+      ],
+      [
+        'an interest part below zero',
+        { interest_centavos: -1, amount_centavos: 624_999 },
+        'repayment_instalments_parts_are_not_negative',
+      ],
+      [
+        'a number of zero',
+        { number: 0 },
+        'repayment_instalments_number_is_positive',
+      ],
+    ])(
+      'refuse an instalment with %s',
+      async (_label, overrides, constraint) => {
+        const setup = await pendingApplication();
+        const accountId = await account(setup, await booking(setup));
+
+        await expect(instalment(accountId, overrides)).rejects.toThrow(
+          constraint,
+        );
+
+        expect(await rows('repayment_instalments')).toBe(0);
+      },
+    );
+
+    it('refuse a second instalment with the same number for one account', async () => {
+      const setup = await pendingApplication();
+      const accountId = await account(setup, await booking(setup));
+      await instalment(accountId);
+
+      await expect(instalment(accountId)).rejects.toThrow(
+        'repayment_instalments_one_per_number',
+      );
+    });
+
+    it.each<[string, Record<string, unknown>, string]>([
+      [
+        'an amount of zero',
+        { amount_centavos: 0 },
+        'disbursements_amount_is_positive',
+      ],
+      [
+        'a mode that is not one',
+        { mode: 'pretend' },
+        'disbursements_mode_is_known',
+      ],
+    ])(
+      'refuse a disbursement with %s',
+      async (_label, overrides, constraint) => {
+        const setup = await pendingApplication();
+        const accountId = await account(setup, await booking(setup));
+
+        await expect(disbursement(setup, accountId, overrides)).rejects.toThrow(
+          constraint,
+        );
+
+        expect(await rows('disbursements')).toBe(0);
+      },
+    );
+
+    it('carry the tenant identifier, on every one of the four tables and on the simulators’ two', async () => {
+      const setup = await pendingApplication();
+      const accountId = await account(setup, await booking(setup));
+      await instalment(accountId);
+      await disbursement(setup, accountId);
+      await database.query(
+        `INSERT INTO simulated_core_accounts (idempotency_key, application_reference, borrower_reference,
+           principal_centavos, tenor_months, monthly_rate_bp, interest_centavos, total_repayable_centavos, opened_on, schedule)
+         VALUES ('a-key', 'APP-900001', 'APL-0001', 100, 1, 0, 0, 100, '2026-12-01', '[]')`,
+      );
+      await database.query(
+        `INSERT INTO simulated_disbursements (idempotency_key, account_reference, amount_centavos, released_at)
+         VALUES ('a-key', 'LN-000001', 100, now())`,
+      );
+
+      expect(
+        await database.query(
+          `SELECT 'bookings' AS source, tenant_id FROM bookings
+           UNION ALL SELECT 'loan_accounts', tenant_id FROM loan_accounts
+           UNION ALL SELECT 'repayment_instalments', tenant_id FROM repayment_instalments
+           UNION ALL SELECT 'disbursements', tenant_id FROM disbursements
+           UNION ALL SELECT 'simulated_core_accounts', tenant_id FROM simulated_core_accounts
+           UNION ALL SELECT 'simulated_disbursements', tenant_id FROM simulated_disbursements`,
+        ),
+      ).toEqual(
+        [
+          'bookings',
+          'loan_accounts',
+          'repayment_instalments',
+          'disbursements',
+          'simulated_core_accounts',
+          'simulated_disbursements',
+        ].map((source) => ({ source, tenant_id: 'whitebank' })),
+      );
+    });
+
+    it.each<[string, string]>([
+      ['BOOKING_PENDING_CHECK', 'awaiting its booking check'],
+      ['BOOKING_FAILED', 'with a failed booking'],
+      ['BOOKED', 'booked'],
+    ])(
+      'refuse an application that is %s (%s) without approved terms',
+      async (status) => {
+        await expect(
+          insertApplication({
+            ...submitted,
+            status,
+            submitted_by_user_id: ids.user,
+          }),
+        ).rejects.toThrow('applications_approved_terms_follow_status');
+      },
+    );
+  });
+
   describe('simulator settings', () => {
     const settings = () =>
       database.query<{ service: string; next_call: string }[]>(
@@ -750,7 +1165,9 @@ describe('Lending tables (real PostgreSQL)', () => {
 
     it('hold one row for each simulated service, answering normally', async () => {
       expect(await settings()).toEqual([
+        { service: 'CORE_BANKING', next_call: 'OK' },
         { service: 'CREDIT_BUREAU', next_call: 'OK' },
+        { service: 'DISBURSEMENT', next_call: 'OK' },
         { service: 'SCREENING', next_call: 'OK' },
       ]);
     });
@@ -758,7 +1175,7 @@ describe('Lending tables (real PostgreSQL)', () => {
     it.each([
       [
         'a service that is not one of the simulated ones',
-        `INSERT INTO simulator_settings (service) VALUES ('CORE_BANKING')`,
+        `INSERT INTO simulator_settings (service) VALUES ('E_SIGNATURE')`,
         'simulator_settings_service_is_known',
       ],
       [
@@ -780,7 +1197,9 @@ describe('Lending tables (real PostgreSQL)', () => {
       await expect(database.query(statement)).rejects.toThrow(constraint);
 
       expect(await settings()).toEqual([
+        { service: 'CORE_BANKING', next_call: 'OK' },
         { service: 'CREDIT_BUREAU', next_call: 'OK' },
+        { service: 'DISBURSEMENT', next_call: 'OK' },
         { service: 'SCREENING', next_call: 'OK' },
       ]);
     });

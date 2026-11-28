@@ -96,3 +96,97 @@ export interface ScreeningPort {
 }
 
 export const SCREENING_PORT = 'ScreeningPort';
+
+// ------------------------------------------------------------ core banking
+
+/**
+ * A request to open a loan account. Money is whole centavos and the rate
+ * whole basis points a month (ADR-001 R1, R2).
+ */
+export interface OpenLoanAccountRequest {
+  /**
+   * One key for a booking's whole life, the same on every attempt
+   * (ADR-004 R1, R2). A provider that has already opened an account under
+   * this key returns that account and opens no other.
+   */
+  readonly idempotencyKey: string;
+  /** Lending's own reference for the application, for example APP-000123. */
+  readonly applicationReference: string;
+  readonly borrower: SubjectIdentity;
+  readonly principalCentavos: number;
+  readonly tenorMonths: number;
+  /** Add-on interest a month, in basis points. */
+  readonly monthlyRateBp: number;
+  /**
+   * The calendar date the account is opened on, as an ISO date. Used only
+   * by the call that opens the account: a repeated key returns the account
+   * with the dates it was first opened with (ADR-004 R9).
+   */
+  readonly openingDate: string;
+}
+
+/** One instalment of a repayment schedule, as the core calculated it. */
+export interface RepaymentInstalment {
+  /** 1 for the first instalment. */
+  readonly number: number;
+  /** ISO date. */
+  readonly dueDate: string;
+  readonly principalCentavos: number;
+  readonly interestCentavos: number;
+  /** The two parts together. */
+  readonly amountCentavos: number;
+}
+
+/**
+ * A loan account as the core holds it. The core calculates the interest
+ * and the schedule; lending stores what is returned here and calculates
+ * neither (ADR-001 R5).
+ */
+export interface LoanAccount {
+  readonly provider: ProviderInfo;
+  /** The core's own reference for the account, for example LN-000123. */
+  readonly accountReference: string;
+  readonly principalCentavos: number;
+  readonly tenorMonths: number;
+  readonly monthlyRateBp: number;
+  readonly interestCentavos: number;
+  /** The principal plus the interest. */
+  readonly totalRepayableCentavos: number;
+  /** ISO date. */
+  readonly openedOn: string;
+  readonly schedule: readonly RepaymentInstalment[];
+}
+
+export interface CoreBankingPort {
+  openLoanAccount(request: OpenLoanAccountRequest): Promise<LoanAccount>;
+}
+
+export const CORE_BANKING_PORT = 'CoreBankingPort';
+
+// ------------------------------------------------------------ disbursement
+
+/** A request to release a loan's funds to its borrower. */
+export interface ReleaseFundsRequest {
+  /** The booking's key (ADR-004 R2). A repeated key releases nothing more. */
+  readonly idempotencyKey: string;
+  /** The loan account the funds belong to, as the core named it. */
+  readonly accountReference: string;
+  readonly amountCentavos: number;
+}
+
+/** What a disbursement provider did, and when. */
+export interface DisbursementReceipt {
+  readonly provider: ProviderInfo;
+  /** The provider's own reference for the release, for example DSB-000123. */
+  readonly disbursementReference: string;
+  readonly accountReference: string;
+  readonly amountCentavos: number;
+  /** ISO 8601, UTC: when the provider released the funds. */
+  readonly releasedAt: string;
+}
+
+export interface DisbursementPort {
+  release(request: ReleaseFundsRequest): Promise<DisbursementReceipt>;
+}
+
+export const DISBURSEMENT_PORT = 'DisbursementPort';

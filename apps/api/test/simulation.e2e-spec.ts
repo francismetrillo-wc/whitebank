@@ -100,7 +100,8 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
 
   // ------------------------------------------------------------ the settings
 
-  it('has both services answering normally to begin with', async () => {
+  // Spec: "Both services answer normally to begin with" (four of them now).
+  it('has every service answering normally to begin with', async () => {
     // What a freshly migrated database holds: the column's own default.
     const defaults = await database.query<{ column_default: string }[]>(
       `SELECT column_default FROM information_schema.columns
@@ -108,16 +109,19 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
     );
     expect(defaults[0].column_default).toContain("'OK'");
 
+    // In the order a loan meets them.
     expect(await settings('marco')).toEqual([
       { service: 'CREDIT_BUREAU', nextCall: 'OK' },
       { service: 'SCREENING', nextCall: 'OK' },
+      { service: 'CORE_BANKING', nextCall: 'OK' },
+      { service: 'DISBURSEMENT', nextCall: 'OK' },
     ]);
   });
 
   it.each(Object.keys(STAFF) as StaffName[])(
     'lets %s read the settings, arm an outage and set it back',
     async (name) => {
-      expect(await settings(name)).toHaveLength(2);
+      expect(await settings(name)).toHaveLength(4);
 
       const armed = await put('CREDIT_BUREAU', { nextCall: 'OUTAGE' }, name);
       expect(armed.status).toBe(200);
@@ -156,7 +160,7 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
 
   it('refuses a service it does not have, and a behaviour it does not know', async () => {
     expectProblem(
-      await put('CORE_BANKING', { nextCall: 'OUTAGE' }),
+      await put('E_SIGNATURE', { nextCall: 'OUTAGE' }),
       404,
       '/problems/not-found',
     );
@@ -178,6 +182,8 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
     expect(await settings()).toEqual([
       { service: 'CREDIT_BUREAU', nextCall: 'OK' },
       { service: 'SCREENING', nextCall: 'OK' },
+      { service: 'CORE_BANKING', nextCall: 'OK' },
+      { service: 'DISBURSEMENT', nextCall: 'OK' },
     ]);
   });
 

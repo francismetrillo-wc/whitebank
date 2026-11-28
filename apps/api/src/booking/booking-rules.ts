@@ -1,0 +1,304 @@
+import type {
+  DisbursementReceipt,
+  LoanAccount,
+  RepaymentInstalment,
+} from '@whitebank/contracts';
+import type { ApplicationStatus } from '../applications/application.types';
+import type { StaffRole } from '../auth/staff';
+import { isCalendarDate } from '../common/calendar-date';
+
+/**
+ * The rules of a booking, as pure functions: values in, an answer out. No
+ * database, no clock and no service, so every boundary has a one-line test.
+ *
+ * The booking service reads the stored application and booking and calls
+ * these before it asks a service, and again inside its transaction
+ * immediately before it writes (ADR-002 R2). The same functions tell a
+ * caller what they may do, so what the console offers and what the API
+ * allows cannot drift apart.
+ */
+
+export type BookingAct = 'SUBMIT' | 'CHECK' | 'RETRY';
+export type BookingAction = BookingAct;
+export type BookingBlock = 'OWN_BOOKING';
+
+/** The services a booking asks, in the order it asks them. */
+export type FailedService = 'CORE_BANKING' | 'DISBURSEMENT';
+/** A service gave no answer, or an answer that did not agree with the booking. */
+export type FailureKind = 'NO_ANSWER' | 'DISAGREED';
+
+/** The statuses an application may be submitted for booking from. */
+const APPROVED: readonly ApplicationStatus[] = ['AUTO_APPROVED', 'APPROVED'];
+
+/** Approved, or further along towards being booked. */
+export const BOOKING_STATUSES: readonly ApplicationStatus[] = [
+  ...APPROVED,
+  'BOOKING_PENDING_CHECK',
+  'BOOKING_FAILED',
+  'BOOKED',
+];
+
+/** The status each act needs the application to have. */
+const NEEDED: Record<BookingAct, readonly ApplicationStatus[]> = {
+  SUBMIT: APPROVED,
+  CHECK: ['BOOKING_PENDING_CHECK'],
+  RETRY: ['BOOKING_FAILED'],
+};
+
+/** The acts each role may take at all. The route's guard enforces the same. */
+const ACTS_OF: Partial<Record<StaffRole, readonly BookingAct[]>> = {
+  LOAN_OPS: ['SUBMIT', 'RETRY'],
+  LOAN_OPS_SUPERVISOR: ['CHECK', 'RETRY'],
+};
+
+export const isLoanOperations = (role: StaffRole): boolean =>
+  role === 'LOAN_OPS' || role === 'LOAN_OPS_SUPERVISOR';
+
+/**
+ * Loan operations see an application from its approval onwards. Before
+ * that it is answered to them as not found (ADR-002 R6).
+ */
+export const visibleToLoanOperations = (status: ApplicationStatus): boolean =>
+  BOOKING_STATUSES.includes(status);
+
+export type BookingRefusal = 'NOT_FOUND' | 'WRONG_STATE' | 'OWN_BOOKING';
+
+/**
+ * Why an act is refused, or null when it may go ahead. In a fixed order, so
+ * that a caller learns the most basic thing that is wrong: there is no such
+ * application for booking (404), its status does not allow the act (409),
+ * and, for a check, the caller prepared the booking (403). The role comes
+ * before all of these and is the route's.
+ *
+ * The maker is compared by user id, never by role (ADR-002 R3).
+ */
+export function refusalFor(
+  act: BookingAct,
+  actorId: string,
+  application: { status: ApplicationStatus } | null,
+  booking: { madeByUserId: string } | null,
+): BookingRefusal | null {
+  if (!application || !visibleToLoanOperations(application.status)) {
+    return 'NOT_FOUND';
+  }
+  if (!NEEDED[act].includes(application.status)) return 'WRONG_STATE';
+  if (act === 'CHECK' && booking?.madeByUserId === actorId) {
+    return 'OWN_BOOKING';
+  }
+  return null;
+}
+
+/** What one user may do about one application's booking, now. */
+export interface BookingActions {
+  actions: BookingAction[];
+  blocked: BookingBlock | null;
+}
+
+/**
+ * The booking acts a user may take on an application, by the rules above.
+ * "Blocked as your own booking" is said only to a user whose role may
+ * check, and only while the booking awaits its check: that is the one case
+ * in which the check would otherwise be offered.
+ */
+export function bookingActionsFor(
+  viewer: { id: string; role: StaffRole },
+  status: ApplicationStatus,
+  booking: { madeByUserId: string } | null,
+): BookingActions {
+  const actions: BookingAction[] = [];
+  let blocked: BookingBlock | null = null;
+  for (const act of ACTS_OF[viewer.role] ?? []) {
+    const refusal = refusalFor(act, viewer.id, { status }, booking);
+    if (refusal === null) actions.push(act);
+    else if (refusal === 'OWN_BOOKING') blocked = 'OWN_BOOKING';
+  }
+  return { actions, blocked };
+}
+
+/** What a booking asks the core for. */
+export interface BookedTerms {
+  amountCentavos: number;
+  tenorMonths: number;
+  monthlyRateBp: number;
+}
+
+const PROVIDER_MODES: readonly string[] = ['simulated', 'sandbox', 'live'];
+
+/**
+ * Whether an answer says where it came from. One that does not is not
+ * stored: every record of a loan names its provider and its mode.
+ */
+const isLabelled = (label: unknown): boolean =>
+  typeof label === 'object' &&
+  label !== null &&
+  typeof (label as { provider?: unknown }).provider === 'string' &&
+  (label as { provider: string }).provider.length > 0 &&
+  PROVIDER_MODES.includes((label as { mode?: unknown }).mode as string);
+
+/** A whole number of centavos that JavaScript holds exactly, not negative. */
+const isAmount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+
+const sum = (values: number[]): number =>
+  values.reduce((total, value) => total + value, 0);
+
+/**
+ * What is wrong with the core's answer, or null when it agrees with the
+ * booking. Lending never calculates a schedule (ADR-001 R5); this compares
+ * and adds, and holds no formula. The seven points, in the order they are
+ * reported (a value that is not a number is reported first, since nothing
+ * else can be checked with it):
+ *
+ *   1. the same principal, tenor and rate as the booking;
+ *   2. a total to repay of the principal plus the interest;
+ *   3. as many instalments as months, numbered from 1 in order;
+ *   4. each due on a calendar date after the one before, the first after
+ *      the opening date;
+ *   5. each the sum of its two parts;
+ *   6. parts that add up to the principal and to the interest;
+ *   7. every amount a whole number of centavos, none negative.
+ *
+ * It establishes that the answer is consistent with itself and carries the
+ * booking's terms. It does not establish that the core applied the rules of
+ * ADR-001: the interest figure itself, the monthly spacing of the dates and
+ * the way the parts are split are the core's, and its own tests guard them.
+ *
+ * An answer that is not well formed at all (no account reference, no
+ * provider and mode) is refused the same way, before the seven points.
+ *
+ * The sentence returned says which point failed and never an amount, so it
+ * can be logged.
+ */
+export function coreAnswerDisagreement(
+  booking: BookedTerms,
+  account: LoanAccount,
+): string | null {
+  const instalments: readonly RepaymentInstalment[] = Array.isArray(
+    account.schedule,
+  )
+    ? account.schedule
+    : [];
+
+  // 7. Before anything is compared or added.
+  const amounts: unknown[] = [
+    account.principalCentavos,
+    account.interestCentavos,
+    account.totalRepayableCentavos,
+    ...instalments.flatMap((instalment) => [
+      instalment.principalCentavos,
+      instalment.interestCentavos,
+      instalment.amountCentavos,
+    ]),
+  ];
+  if (!amounts.every(isAmount)) {
+    return 'an amount is not a whole number of centavos, or is negative';
+  }
+  if (
+    typeof account.accountReference !== 'string' ||
+    !account.accountReference
+  ) {
+    return 'the account has no reference';
+  }
+  if (!isLabelled(account.provider)) {
+    return 'the answer does not say which provider produced it, or in which mode';
+  }
+
+  // 1.
+  if (account.principalCentavos !== booking.amountCentavos) {
+    return 'the principal is not the one booked';
+  }
+  if (account.tenorMonths !== booking.tenorMonths) {
+    return 'the tenor is not the one booked';
+  }
+  if (account.monthlyRateBp !== booking.monthlyRateBp) {
+    return 'the rate is not the one booked';
+  }
+  // 2.
+  if (
+    account.totalRepayableCentavos !==
+    account.principalCentavos + account.interestCentavos
+  ) {
+    return 'the total to repay is not the principal plus the interest';
+  }
+  // 3.
+  if (instalments.length !== booking.tenorMonths) {
+    return 'there are not as many instalments as months';
+  }
+  if (
+    instalments.some((instalment, index) => instalment.number !== index + 1)
+  ) {
+    return 'the instalments are not numbered from 1 in order';
+  }
+  // 4.
+  if (!isCalendarDate(account.openedOn)) {
+    return 'the opening date is not a calendar date';
+  }
+  let before: string = account.openedOn;
+  for (const instalment of instalments) {
+    if (!isCalendarDate(instalment.dueDate)) {
+      return 'a due date is not a calendar date';
+    }
+    if (instalment.dueDate <= before) {
+      return 'a due date is not after the one before it';
+    }
+    before = instalment.dueDate;
+  }
+  // 5.
+  if (
+    instalments.some(
+      (instalment) =>
+        instalment.amountCentavos !==
+        instalment.principalCentavos + instalment.interestCentavos,
+    )
+  ) {
+    return 'an instalment is not the sum of its two parts';
+  }
+  // 6.
+  if (
+    sum(instalments.map((instalment) => instalment.principalCentavos)) !==
+    account.principalCentavos
+  ) {
+    return 'the principal parts do not add up to the principal';
+  }
+  if (
+    sum(instalments.map((instalment) => instalment.interestCentavos)) !==
+    account.interestCentavos
+  ) {
+    return 'the interest parts do not add up to the interest';
+  }
+  return null;
+}
+
+/**
+ * What is wrong with the disbursement service's answer, or null when it
+ * agrees: the amount released is the booking's principal, and the account
+ * is the one the core returned.
+ */
+export function disbursementDisagreement(
+  booking: BookedTerms,
+  accountReference: string,
+  receipt: DisbursementReceipt,
+): string | null {
+  if (!isAmount(receipt.amountCentavos)) {
+    return 'the amount released is not a whole number of centavos';
+  }
+  if (receipt.amountCentavos !== booking.amountCentavos) {
+    return 'the amount released is not the principal booked';
+  }
+  if (receipt.accountReference !== accountReference) {
+    return 'the release names another account';
+  }
+  if (
+    typeof receipt.disbursementReference !== 'string' ||
+    !receipt.disbursementReference
+  ) {
+    return 'the release has no reference';
+  }
+  if (Number.isNaN(Date.parse(receipt.releasedAt))) {
+    return 'the release has no time';
+  }
+  if (!isLabelled(receipt.provider)) {
+    return 'the answer does not say which provider produced it, or in which mode';
+  }
+  return null;
+}

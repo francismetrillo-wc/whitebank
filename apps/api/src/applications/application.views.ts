@@ -1,4 +1,10 @@
 import type { UserEntity } from '../auth/user.entity';
+import type {
+  BookingActionsView,
+  BookingView,
+  DisbursementView,
+  LoanAccountView,
+} from '../booking/booking.types';
 import type { HistoryEntryView } from '../case-history/case-history.types';
 import type { DecisionView } from '../decisioning/decision.views';
 import type {
@@ -71,7 +77,7 @@ export const toApplicationSummary = (
 });
 
 /** The approved terms, or null while any of them is missing. */
-const toApprovedTerms = (
+export const toApprovedTerms = (
   application: ApplicationEntity,
 ): ApprovedTermsView | null =>
   application.approvedAmountCentavos === null ||
@@ -94,6 +100,10 @@ export interface ApplicationParts {
   recommendation: RecommendationView | null;
   recommendationCount: number;
   review: ReviewView;
+  booking: BookingView | null;
+  loanAccount: LoanAccountView | null;
+  disbursement: DisbursementView | null;
+  bookingActions: BookingActionsView;
 }
 
 export const toApplicationView = (
@@ -105,6 +115,10 @@ export const toApplicationView = (
     recommendation,
     recommendationCount,
     review,
+    booking,
+    loanAccount,
+    disbursement,
+    bookingActions,
   }: ApplicationParts,
 ): ApplicationView => ({
   id: application.id,
@@ -134,5 +148,9 @@ export const toApplicationView = (
   recommendation,
   recommendationCount,
   review,
+  booking,
+  loanAccount,
+  disbursement,
+  bookingActions,
   history,
 });

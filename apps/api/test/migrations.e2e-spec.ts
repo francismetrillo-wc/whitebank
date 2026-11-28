@@ -7,11 +7,13 @@ import type {
 import type { SimulatorSettingView } from '../src/simulators/simulator-switches.service';
 import {
   bearer,
+  bookingAct,
   clearLendingData,
   createApplication,
   readApplication,
   seededApplicants,
   signInEveryone,
+  type StaffName,
   startApi,
   submitApplication,
   type TestApi,
@@ -32,13 +34,15 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
   let app: TestApi;
   let database: DataSource;
   let token: string;
+  let tokens: Record<StaffName, string>;
 
   beforeAll(async () => {
     app = await startApi({
       clock: new TestClock(new Date('2026-12-01T02:00:00.000Z')),
     });
     database = app.get(DataSource);
-    token = (await signInEveryone(app)).paolo;
+    tokens = await signInEveryone(app);
+    token = tokens.paolo;
     await clearLendingData(app);
   });
 
@@ -133,6 +137,170 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     await clearLendingData(app);
   });
 
+  it('undoes booking with booked loans in place: each application is approved again, and booking can be done again', async () => {
+    const BOOKINGS = 'CreateBookings1796169600000';
+    const applicants = await seededApplicants(app, token);
+    const complete = (
+      name: string,
+      amountCentavos: number,
+      tenorMonths: number,
+    ) =>
+      createApplication(app, token, {
+        applicantId: applicants[name].id,
+        productCode: 'PL',
+        requestedAmountCentavos: amountCentavos,
+        requestedTenorMonths: tenorMonths,
+        declaredMonthlyIncomeCentavos: applicants[name].monthlyIncomeCentavos,
+        monthlyObligationsCentavos: applicants[name].monthlyObligationsCentavos,
+        consentCreditBureau: true,
+        consentDataProcessing: true,
+        consentTerms: true,
+      });
+    const post = async (
+      id: string,
+      what: string,
+      as: StaffName,
+      body?: object,
+    ): Promise<ApplicationView> => {
+      const sending = request(app.getHttpServer())
+        .post(`/api/applications/${id}/${what}`)
+        .set(bearer(tokens[as]));
+      const response = await (body === undefined
+        ? sending
+        : sending.send(body));
+      expect([what, response.status]).toEqual([what, 200]);
+      return response.body as ApplicationView;
+    };
+    const book = async (id: string): Promise<ApplicationView> => {
+      await bookingAct(app, tokens.marco, id, 'booking').expect(200);
+      return (
+        await bookingAct(app, tokens.ella, id, 'booking/check').expect(200)
+      ).body as ApplicationView;
+    };
+    const statusOf = async (id: string) =>
+      (
+        await database.query<{ status: string }[]>(
+          'SELECT status FROM applications WHERE id = $1',
+          [id],
+        )
+      )[0].status;
+
+    // Maria Santos: approved by the policy, then booked.
+    const maria = await submitApplication(
+      app,
+      token,
+      (await complete('Maria Santos', 15_000_000, 24)).id,
+    );
+    // Joel Reyes: referred, recommended, approved by an approver, then booked.
+    const joel = await submitApplication(
+      app,
+      token,
+      (await complete('Joel Reyes', 20_000_000, 36)).id,
+    );
+    await post(joel.id, 'recommendation', 'paolo', {
+      outcome: 'APPROVE',
+      amountCentavos: 12_000_000,
+      tenorMonths: 36,
+      reasonCode: 'RV-INCOME-VERIFIED',
+      rationale: 'Six months of payslips show a steady income.',
+    });
+    await post(joel.id, 'approve', 'rina');
+    expect((await book(maria.id)).status).toBe('BOOKED');
+    expect((await book(joel.id)).status).toBe('BOOKED');
+    const before = await applied();
+    expect(before).toContain(BOOKINGS);
+
+    // ---- down: back to a schema with the review and no booking
+    while ((await applied()).includes(BOOKINGS)) {
+      await database.undoLastMigration();
+    }
+
+    for (const table of [
+      'bookings',
+      'loan_accounts',
+      'repayment_instalments',
+      'disbursements',
+      'simulated_core_accounts',
+      'simulated_disbursements',
+      'simulated_core_account_numbers',
+      'simulated_disbursement_numbers',
+    ]) {
+      expect([table, await exists(table)]).toEqual([table, false]);
+    }
+    // Each is approved again, the way it was approved, with its terms.
+    expect(
+      await database.query(
+        `SELECT reference, status, approved_amount_centavos, approved_grade
+         FROM applications ORDER BY reference`,
+      ),
+    ).toEqual([
+      {
+        reference: maria.reference,
+        status: 'AUTO_APPROVED',
+        approved_amount_centavos: '15000000',
+        approved_grade: 'A',
+      },
+      {
+        reference: joel.reference,
+        status: 'APPROVED',
+        approved_amount_centavos: '12000000',
+        approved_grade: 'C',
+      },
+    ]);
+    // The history is kept: that is what happened.
+    expect(
+      (
+        await database.query<{ action: string }[]>(
+          'SELECT action FROM case_history WHERE application_id = $1 ORDER BY id',
+          [maria.id],
+        )
+      ).map((row) => row.action),
+    ).toEqual([
+      'APPLICATION_CREATED',
+      'APPLICATION_SUBMITTED',
+      'DECISION_MADE',
+      'BOOKING_SUBMITTED',
+      'BOOKING_CHECKED',
+      'LOAN_BOOKED',
+    ]);
+    // The earlier rules about statuses and services are back in force.
+    await expect(
+      database.query(
+        `UPDATE applications SET status = 'BOOKED' WHERE id = $1`,
+        [maria.id],
+      ),
+    ).rejects.toThrow('applications_status_is_known');
+    expect(
+      await database.query(
+        'SELECT service FROM simulator_settings ORDER BY service',
+      ),
+    ).toEqual([{ service: 'CREDIT_BUREAU' }, { service: 'SCREENING' }]);
+    await expect(
+      database.query(
+        `INSERT INTO simulator_settings (service) VALUES ('CORE_BANKING')`,
+      ),
+    ).rejects.toThrow('simulator_settings_service_is_known');
+
+    // ---- up
+    await database.runMigrations();
+
+    expect(await applied()).toEqual(before);
+    expect([await statusOf(maria.id), await statusOf(joel.id)]).toEqual([
+      'AUTO_APPROVED',
+      'APPROVED',
+    ]);
+    // Booking works again, from the start: a new booking, a new account.
+    const again = await book(maria.id);
+    expect(again.status).toBe('BOOKED');
+    expect(again.loanAccount).toMatchObject({
+      accountReference: 'LN-000001',
+      principalCentavos: 15_000_000,
+      interestCentavos: 4_320_000,
+    });
+    expect(again.loanAccount!.schedule).toHaveLength(24);
+    await clearLendingData(app);
+  });
+
   it('undoes the decision records and everything after, keeps the application, and applies it all again', async () => {
     const maria = (await seededApplicants(app, token))['Maria Santos'];
     const draft = await createApplication(app, token, {
@@ -199,6 +367,8 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     ).toEqual([
       { service: 'CREDIT_BUREAU', nextCall: 'OK' },
       { service: 'SCREENING', nextCall: 'OK' },
+      { service: 'CORE_BANKING', nextCall: 'OK' },
+      { service: 'DISBURSEMENT', nextCall: 'OK' },
     ]);
     expect(
       (await http.get('/api/products').set(bearer(token)).expect(200))

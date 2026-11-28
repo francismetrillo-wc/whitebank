@@ -3,7 +3,6 @@ import { ConfigService } from '@nestjs/config';
 import {
   CREDIT_BUREAU_PORT,
   type CreditBureauPort,
-  ProviderUnavailableError,
   SCREENING_PORT,
   type ScreeningPort,
   type SubjectIdentity,
@@ -23,6 +22,7 @@ import {
   CaseHistoryService,
   SYSTEM_ACTOR,
 } from '../case-history/case-history.service';
+import { askProvider } from '../common/ask-provider';
 import { Clock } from '../common/clock';
 import { PROBLEM_TYPES, ProblemException } from '../common/problem-details';
 import type { EnvironmentVariables } from '../config/env.validation';
@@ -288,47 +288,15 @@ export class DecisionService {
   }
 
   /**
-   * Asks a service, and waits only so long. Whatever goes wrong, the result
-   * is a value: the answer, or "unavailable" with why. An outage is what an
-   * adapter reports; a timeout is this method giving up; anything else an
-   * adapter throws is its own fault, logged, and treated the same way, so a
-   * faulty provider can refer an application but can never fail the request.
+   * Asks a service, and waits only so long: the answer, or "unavailable"
+   * with why. A faulty provider can refer an application but can never fail
+   * the request.
    */
-  private async ask<T>(
-    service: string,
-    call: () => Promise<T>,
-  ): Promise<Asked<T>> {
-    const waitMs = this.config.get('PROVIDER_TIMEOUT_MS', { infer: true });
-    let timer: NodeJS.Timeout | undefined;
-    const gaveUp = new Promise<Asked<T>>((resolve) => {
-      timer = setTimeout(
-        () => resolve({ status: 'UNAVAILABLE', reason: 'TIMEOUT' }),
-        waitMs,
-      );
+  private ask<T>(service: string, call: () => Promise<T>): Promise<Asked<T>> {
+    return askProvider(service, call, {
+      waitMs: this.config.get('PROVIDER_TIMEOUT_MS', { infer: true }),
+      logger: this.logger,
     });
-    const answer = Promise.resolve()
-      .then(call)
-      .then(
-        (value): Asked<T> => ({ status: 'ANSWERED', answer: value }),
-        (error: unknown): Asked<T> => {
-          if (error instanceof ProviderUnavailableError) {
-            return { status: 'UNAVAILABLE', reason: error.reason };
-          }
-          // Where it failed, not what it said: a provider's message could
-          // carry details of the person it was asked about, and those are
-          // never logged.
-          this.logger.error(
-            `The ${service} failed unexpectedly (${error instanceof Error ? error.name : typeof error}) and is treated as not answering`,
-            stackFrames(error),
-          );
-          return { status: 'UNAVAILABLE', reason: 'ERROR' };
-        },
-      );
-    try {
-      return await Promise.race([answer, gaveUp]);
-    } finally {
-      clearTimeout(timer);
-    }
   }
 }
 
@@ -354,15 +322,6 @@ function approvedTermsOf(
     approvedMonthlyRateBp: result.pricing.monthlyRateBp,
     approvedGrade: result.pricing.grade,
   };
-}
-
-/** The "at ..." lines of an error's stack, without its message. */
-function stackFrames(error: unknown): string | undefined {
-  if (!(error instanceof Error) || !error.stack) return undefined;
-  return error.stack
-    .split('\n')
-    .filter((line) => line.trimStart().startsWith('at '))
-    .join('\n');
 }
 
 /**

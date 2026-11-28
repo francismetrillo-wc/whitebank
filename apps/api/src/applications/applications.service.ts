@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { AuthenticatedUser } from '../auth/staff';
+import {
+  isLoanOperations,
+  visibleToLoanOperations,
+} from '../booking/booking-rules';
+import { BookingService } from '../booking/booking.service';
 import { CaseHistoryService } from '../case-history/case-history.service';
 import { diffFields } from '../case-history/field-changes';
 import { Clock } from '../common/clock';
@@ -68,6 +73,7 @@ export class ApplicationsService {
     private readonly history: CaseHistoryService,
     private readonly decisions: DecisionService,
     private readonly review: ReviewService,
+    private readonly booking: BookingService,
     private readonly clock: Clock,
   ) {}
 
@@ -253,6 +259,34 @@ export class ApplicationsService {
     return this.get(id, actor);
   }
 
+  // The booking of an approved application. Each act is the booking
+  // service's; what comes back is the application as the actor may now
+  // see it, whether the loan was booked or the booking failed.
+
+  async submitBooking(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.booking.submit(id, actor);
+    return this.get(id, actor);
+  }
+
+  async checkBooking(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.booking.check(id, actor);
+    return this.get(id, actor);
+  }
+
+  async retryBooking(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.booking.retry(id, actor);
+    return this.get(id, actor);
+  }
+
   /** Every decision made for an application, oldest first. */
   async listDecisions(id: string): Promise<DecisionView[]> {
     const manager = this.dataSource.manager;
@@ -346,9 +380,10 @@ export class ApplicationsService {
    * The application as one user may see it, with what that user may do.
    *
    * A loan officer sees every application. An approver sees one only once
-   * it has a recommendation; before that it is answered as not found, the
-   * same as an id that does not exist, so the answer does not say whether
-   * there is such an application (ADR-002 R6).
+   * it has a recommendation, and loan operations only once it is approved;
+   * before that it is answered as not found, the same as an id that does
+   * not exist, so the answer does not say whether there is such an
+   * application (ADR-002 R6).
    */
   private async load(
     manager: EntityManager,
@@ -370,6 +405,12 @@ export class ApplicationsService {
     if (viewer.role === 'APPROVER' && !recommendation) {
       throw applicationNotFound();
     }
+    if (
+      isLoanOperations(viewer.role) &&
+      !visibleToLoanOperations(application.status)
+    ) {
+      throw applicationNotFound();
+    }
 
     const decisions = await this.decisions.listFor(manager, id);
     return toApplicationView(application, {
@@ -387,6 +428,7 @@ export class ApplicationsService {
         decisions.at(-1)?.complete === true,
         recommendation,
       ),
+      ...(await this.booking.partsFor(manager, application, viewer)),
     });
   }
 

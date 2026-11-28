@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { BookingModule } from '../booking/booking.module';
 import { CaseHistoryModule } from '../case-history/case-history.module';
 import { DecisioningModule } from '../decisioning/decisioning.module';
 import { ReviewModule } from '../review/review.module';
@@ -26,6 +27,7 @@ import { ProductEntity } from './product.entity';
     CaseHistoryModule,
     DecisioningModule,
     ReviewModule,
+    BookingModule,
   ],
   controllers: [CatalogueController, ApplicationsController],
   providers: [CatalogueService, ApplicationsService],

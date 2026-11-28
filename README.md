@@ -4,13 +4,16 @@ A personal loan from application to booking, for bank staff: application
 capture, automated credit decision, referral review, approval within an
 authority limit, and booking into a simulated core banking service.
 
-**Status: in progress.** Built so far: the foundation (API, staff console,
-database, tests, CI), staff sign-in with roles enforced by the API,
-application capture with a permanent case history, the automated credit
-decision (a submitted application is approved, referred or declined at once,
-with reason codes and a record that can be replayed), and the review of a
-referral: a loan officer recommends, and an approver decides within an
-authority limit. Booking is the next slice. `openspec/` shows what is
+**Status.** Both flows run from application to booking: an application
+approved automatically, and one referred, recommended on, approved by an
+approver and booked. Built: the foundation (API, staff console, database,
+tests, CI), staff sign-in with roles enforced by the API, application
+capture with a permanent case history, the automated credit decision (a
+submitted application is approved, referred or declined at once, with reason
+codes and a record that can be replayed), the review of a referral (a loan
+officer recommends, and an approver decides within an authority limit), and
+booking: a loan account with an exact repayment schedule, one disbursement,
+and no duplicates whatever is repeated or fails. `openspec/` shows what is
 specified and what is built.
 
 **Everything external is simulated.** The credit bureau, KYC and AML
@@ -206,20 +209,139 @@ then sign in as `rina.aquino` and approve it under **Approvals**. For the
 limit: submit Rafael Gomez's (the system recommends ₱300,000.00), recommend
 those terms, and sign in as `ben.castro`: he can only escalate or return it.
 
+### Booking a loan
+
+An approved application becomes a loan in two steps, by two people.
+
+1. **Loan operations submits it for booking.** The booking copies the
+   approved amount, tenor and monthly rate, and is given one idempotency
+   key for its whole life.
+2. **A loan operations supervisor checks it, which books it.** The
+   simulated core banking service opens the loan account and calculates the
+   repayment schedule, the simulated disbursement service releases the
+   principal, and the application becomes **Booked** with the account, every
+   instalment and the disbursement stored together.
+3. **Nobody checks their own booking.** Whoever submitted a booking cannot
+   check it. The API compares user ids, not roles, and a database
+   constraint refuses a booking whose maker is also its checker.
+
+Loan operations see an application from its approval onwards, whole: the
+decision and the recommendation that led to it are part of what they book.
+Before that it is answered as not found. An approver or a loan officer
+cannot book.
+
+**How the amounts are calculated.** Money is whole centavos and rates are
+whole basis points a month; no floating-point number touches an amount
+([ADR-001](docs/adr/001-money-as-integer-centavos.md)).
+
+- Interest is add-on: `principal x rate x tenor / 10000`, rounded **half
+  up** to the centavo. The division is done with `decimal.js`, with the
+  rounding mode named in the call.
+- Each instalment's principal part is the principal divided by the tenor,
+  **rounded down**; its interest part is the interest divided by the tenor,
+  rounded down.
+- **The last instalment takes what is left** of each, so the schedule adds
+  up to the principal plus the interest exactly.
+- The n-th instalment is due n months after the day the account was opened
+  (the Philippine calendar date), on the same day of the month, or on the
+  month's last day when the month is shorter.
+
+| Loan | Interest | Instalments |
+|---|---|---|
+| ₱150,000.00 over 24 months at 1.20% a month | ₱43,200.00 | 24 of ₱8,050.00 |
+| ₱120,000.00 over 36 months at 1.60% a month | ₱69,120.00 | 35 of ₱5,253.33, then one of ₱5,253.45 |
+| ₱20,002.00 over 7 months at 1.20% a month | ₱1,680.17 (from 168016.8 centavos) | 6 of ₱3,097.44, then one of ₱3,097.53 |
+
+The simulated core does this calculation, and lending stores what the core
+returned: lending holds no formula. It does check the answer before it
+stores anything: the same terms as the booking, a total that is the
+principal plus the interest, as many instalments as months, each the sum of
+its parts, parts that add up. An answer that does not agree is not stored.
+What that check cannot tell is whether the interest figure itself is right;
+the simulated core's own tests (`repayment-schedule.spec.ts`) are the guard
+for that.
+
+**Why nothing is booked twice.** A request can be repeated by a second
+press, by two people at the same moment, or by a retry after a service did
+the work and lost the answer
+([ADR-004](docs/adr/004-a-booking-is-idempotent-end-to-end.md)).
+
+- Every call to core banking and to the disbursement service carries the
+  booking's one key. Both services keep what they did under the key and
+  answer a repeated key with what they did the first time.
+- **The core is asked first.** Its answer is checked against the booking at
+  once, and the funds are requested only if it agrees, so no money is
+  requested for an account lending would refuse.
+- The services are asked outside any database transaction. The result is
+  then stored in one transaction that locks the application and checks
+  again that it still awaits this act; of two requests in progress
+  together, one stores the loan and the other is refused with 409.
+- One application has at most one booking, one loan account and one
+  disbursement, each by a unique constraint in the database.
+- A loan's records cannot be changed or removed afterwards, and a booking
+  keeps its key, its terms and its maker: database triggers refuse it.
+
+**When a service fails.** A booking that cannot be completed becomes
+**Booking failed** and stores no loan account, schedule or disbursement.
+The check stands. Either loan operations role can **retry**: the same
+request goes out with the same key, so an account already opened is
+returned, not opened again, and funds already released are not released
+again. A service whose answer did not agree with the booking is told apart
+from one that did not answer: a retry is safe there too, but cannot succeed
+until that answer is corrected.
+
+To see a failure and its retry: sign in as `paolo.tan` and submit Maria
+Santos's application (approved automatically); as `marco.bautista`, open
+**Bookings** and submit it for booking; open **Simulation** and set core
+banking to time out on its next call; as `ella.reyes`, check the booking.
+It fails, although the simulated core has opened the account. Choose
+**Retry**: the loan is booked under that same account, with one
+disbursement.
+
+**What this does not cover.**
+
+- The calls to the two services and the write to lending are not one
+  atomic step. If both services succeed and lending's own write then fails,
+  the account exists and the funds are released while the application
+  shows the booking as not made. The next check or retry completes it, with
+  the same key; nothing does so by itself. A real system would add a
+  reconciliation job.
+- Nothing marks a booking as in progress. A second check while the first is
+  waiting for a service is accepted, asks the services with the same key,
+  and one of the two is refused. A check that succeeded can therefore lose
+  to one that failed: the application then shows a failed booking until it
+  is retried.
+- There is one PostgreSQL instance and no distributed lock. The row lock
+  and the unique constraints are enough for that, and only for that.
+- A booking cannot be cancelled or sent back.
+
 ### The simulated services and how to make one fail
 
-The credit bureau and the screening service are simulators: tables in this
-repository, keyed by the applicant's reference. They call nothing, answer the
-same way every time, and label everything they return as simulated; the
-label is carried into the decision record, the case history and the console.
+There are four, each behind its own interface in `packages/contracts`, so
+that a real provider later is a new adapter and no change to the workflow.
 
-Any signed-in user can open **Simulation** in the console and set either
-service to fail on its **next call only**, as an outage or as a timeout (the
-service never answers, and the API stops waiting after
-`PROVIDER_TIMEOUT_MS`). While a failure is armed, every page says so. To see
-the failure case: arm a credit bureau outage, submit Maria Santos's
+- **The credit bureau and the screening service** are tables in this
+  repository, keyed by the applicant's reference. They answer the same way
+  every time.
+- **Core banking** opens a loan account and calculates its schedule;
+  **disbursement** records the release of the funds. Each keeps what it did
+  in a table of its own, one row for each idempotency key.
+
+They call nothing outside, and label everything they return as simulated;
+the label is carried into the decision record, the loan account, the
+disbursement, the case history and the console.
+
+Any signed-in user can open **Simulation** in the console and set any of
+them to fail on its **next call only**, as an outage or as a timeout (the
+API stops waiting after `PROVIDER_TIMEOUT_MS`). For the credit bureau and
+the screening service a timeout is simply no answer. For core banking and
+disbursement, which change something, an outage does nothing and a timeout
+**does the work and then loses the answer**: that is the failure a retry
+has to survive. While a failure is armed, every page says so. To see the
+decision's failure case: arm a credit bureau outage, submit Maria Santos's
 application (referred, no score, `R-BUREAU-UNAVAILABLE`), then open it and
-choose **Run the decision again** (approved, 742).
+choose **Run the decision again** (approved, 742). The booking's is
+described above.
 
 ## API
 
@@ -236,7 +358,7 @@ integer centavos in every request and response (`...Centavos`).
 | `GET /api/applicants` | loan officer | The seeded applicants |
 | `POST /api/applications` | loan officer | Creates a draft; it may be partial |
 | `GET /api/applications` | loan officer | Applications, newest first (at most 200) |
-| `GET /api/applications/:id` | loan officer; approver, once it has been recommended | One application with its case history, and what the caller may do |
+| `GET /api/applications/:id` | loan officer; approver, once it has been recommended; loan operations, once it is approved | One application with its case history, and what the caller may do |
 | `PATCH /api/applications/:id` | loan officer | Changes a draft: a field not sent is left alone, `null` clears it |
 | `POST /api/applications/:id/submit` | loan officer | Submits a complete draft and decides it |
 | `POST /api/applications/:id/decision` | loan officer | Runs the decision again: for an application whose decision did not run, or was made without a service |
@@ -249,8 +371,12 @@ integer centavos in every request and response (`...Centavos`).
 | `POST /api/applications/:id/escalate` | approver | Passes up a case above the caller's authority limit |
 | `GET /api/approvals` | approver | The applications awaiting an approver, longest waiting first |
 | `GET /api/review/reason-codes` | loan officer, approver | The reason codes for an override or a decline |
+| `POST /api/applications/:id/booking` | loan operations | Submits an approved application for booking, at its approved terms |
+| `POST /api/applications/:id/booking/check` | loan operations supervisor | Checks a pending booking, which books the loan; answered with the application, booked or failed |
+| `POST /api/applications/:id/booking/retry` | loan operations, loan operations supervisor | Tries a failed booking again, with the same idempotency key |
+| `GET /api/bookings` | loan operations, loan operations supervisor | Applications approved or further along towards being booked, the latest change first (at most 200) |
 | `GET /api/simulation` | any signed-in user | How each simulated service will answer its next call |
-| `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU` or `SCREENING` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
+| `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU`, `SCREENING`, `CORE_BANKING` or `DISBURSEMENT` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
 
 A refusal is an RFC 9457 problem document (`application/problem+json`) with a
 stable `type`, and an `errors` list when it concerns particular fields.
@@ -262,9 +388,9 @@ stable `type`, and an `errors` list when it concerns particular fields.
 | 401 | `/problems/invalid-credentials` | Wrong username or password |
 | 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
 | 403 | `/problems/above-authority` | The amount is above the approver's authority limit, with both amounts stated |
-| 403 | `/problems/maker-checker` | The caller made the recommendation and so cannot act on it |
+| 403 | `/problems/maker-checker` | The caller made the recommendation, or submitted the booking, and so cannot act on it |
 | 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name, or an application that is not this role's to see |
-| 409 | `/problems/wrong-state` | The application is not in a status that allows this: no longer a draft, already decided, not referred, not awaiting approval, or just changed by another request |
+| 409 | `/problems/wrong-state` | The application is not in a status that allows this: no longer a draft, already decided, not referred, not awaiting approval, not awaiting this booking act, or just changed by another request |
 | 422 | `/problems/outside-product-limits` | An amount or tenor outside the product's limits, with the limit stated |
 | 422 | `/problems/application-incomplete` | Submitting without every required item, each one listed |
 | 422 | `/problems/terms-not-allowed` | Recommended terms outside the product's limits, or an amount above the one applied for |

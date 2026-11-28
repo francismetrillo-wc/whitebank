@@ -1335,22 +1335,33 @@ describe('Referral review (HTTP, real PostgreSQL)', () => {
       }
     });
 
+    // Spec: loan-applications, "Loan operations open an application once it
+    // is approved, and not before".
     it.each<StaffName>(['marco', 'ella'])(
-      'refuses %s (loan operations) opening a recommended or an approved application',
+      'answers %s (loan operations) "not found" for a recommended application, and lets them open it once it is approved',
       async (name) => {
         const application = await joelAt120();
-        expectProblem(
-          await open(application.id, name),
-          403,
-          '/problems/not-permitted',
+        const missing = await open(
+          '00000000-0000-4000-8000-000000000000',
+          name,
         );
+        const recommended = await open(application.id, name);
+        expectProblem(recommended, 404, '/problems/not-found');
+        // Exactly as an application that does not exist (ADR-002 R6).
+        expect(recommended.body).toEqual({
+          ...(missing.body as object),
+          instance: (recommended.body as { instance: string }).instance,
+        });
 
         await approve(application.id, 'rina').expect(200);
-        expectProblem(
-          await open(application.id, name),
-          403,
-          '/problems/not-permitted',
-        );
+
+        const approved = (await open(application.id, name).expect(200))
+          .body as ApplicationView;
+        expect(approved).toMatchObject({
+          id: application.id,
+          status: 'APPROVED',
+          approvedTerms: { amountCentavos: 12_000_000, tenorMonths: 36 },
+        });
       },
     );
   });
