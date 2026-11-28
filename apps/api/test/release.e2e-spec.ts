@@ -52,7 +52,7 @@ import {
  * not agree with what the borrower signed. HTTP, real PostgreSQL, and the
  * three outside services each running as a process of its own.
  *
- * Specs: openspec/changes/add-borrower-journey/specs/booking ("The funds
+ * Specs: openspec/specs/booking ("The funds
  * are released to the account the offer names" and the three after it),
  * simulated-services ("The simulated disbursement service credits the
  * receiving account"), case-history ("A release names the account in

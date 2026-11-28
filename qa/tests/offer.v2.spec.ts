@@ -28,7 +28,7 @@ import {
  * system. A real browser against the Docker Compose stack, with the real
  * simulated e-signature service and customer profile service behind it.
  *
- * Specs: openspec/changes/add-borrower-journey/specs/simulated-borrower-app
+ * Specs: openspec/specs/simulated-borrower-app
  * ("The offer screen", "The dashboard", "Notifications") and borrower-offer
  * ("Console offer, documents and checklist").
  */

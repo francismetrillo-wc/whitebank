@@ -9,7 +9,7 @@ import {
  * does, and stops them. Every test of edition 2.0 that runs against the
  * real services stands on it.
  *
- * Task 1.6 of openspec/changes/add-borrower-journey/tasks.md.
+ * Task 1.6 of openspec/changes/archive/2026-11-29-add-borrower-journey/tasks.md.
  */
 describe('The helper that starts the outside services (real processes)', () => {
   let outside: OutsideServices | null = null;

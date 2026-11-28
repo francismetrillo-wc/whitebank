@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 
 /**
- * Spec: openspec/changes/add-borrower-journey/specs/borrower-offer,
+ * Spec: openspec/specs/borrower-offer,
  * "Console offer, documents and checklist".
  */
 describe("prepareOfferAction", () => {

@@ -14,7 +14,7 @@ import {
 /**
  * The screens, as they are drawn.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/simulated-borrower-app.
+ * Spec: openspec/specs/simulated-borrower-app.
  */
 afterEach(() => {
   document.body.replaceChildren();

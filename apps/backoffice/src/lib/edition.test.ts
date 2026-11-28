@@ -3,7 +3,7 @@ import type { ApiHealth } from "./api";
 import { editionMark } from "./edition";
 
 /**
- * Spec: openspec/changes/add-borrower-journey/specs/system-editions, "The
+ * Spec: openspec/specs/system-editions, "The
  * console says when it is edition 2.0".
  */
 const health = (edition?: string): ApiHealth => ({

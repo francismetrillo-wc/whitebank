@@ -42,7 +42,7 @@ import {
  * An application arrives from the borrower's app (edition 2.0), and edition
  * 1.0 has none of it. HTTP, real PostgreSQL.
  *
- * Specs: openspec/changes/add-borrower-journey/specs/channel-intake,
+ * Specs: openspec/specs/channel-intake,
  * system-editions and case-history.
  */
 describe('The channel: an application from the app (HTTP, real PostgreSQL)', () => {

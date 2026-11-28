@@ -54,7 +54,7 @@ import {
  * the fraud check and the e-signature service each running as a process of
  * its own.
  *
- * Specs: openspec/changes/add-borrower-journey/specs/borrower-offer,
+ * Specs: openspec/specs/borrower-offer,
  * booking, case-history and simulated-services ("The simulated core quotes
  * a loan").
  */

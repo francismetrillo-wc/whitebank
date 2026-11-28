@@ -27,7 +27,7 @@ import {
 /**
  * The page's own logic.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/simulated-borrower-app.
+ * Spec: openspec/specs/simulated-borrower-app.
  */
 describe("amounts are shown exactly, from whole centavos", () => {
   it.each([

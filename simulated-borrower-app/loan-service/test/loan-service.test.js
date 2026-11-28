@@ -14,7 +14,7 @@ import { createLoanService } from "../src/service.js";
  * customer profile and e-signature services behind it and a stand-in for
  * lending that records what it is sent and answers as a test says.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/simulated-borrower-app.
+ * Spec: openspec/specs/simulated-borrower-app.
  */
 const KEY = "test-channel-key-0123456789-abcdefgh";
 const APP_ORIGIN = "http://localhost:4002";

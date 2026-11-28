@@ -76,10 +76,10 @@ named.
 
 ## 8. Integration (each pull request)
 
-- [ ] 8.1 `pnpm exec turbo run lint test test:e2e build --force` passes, and `docker compose up --build` starts both systems with the migration applied in each. Verify: the commands' output.
-- [ ] 8.2 `pnpm qa` runs the outside packages' tests and the 2.0 browser projects as layers of their own and writes them in the report. Verify: the report lists them with their counts; nobody edits it by hand.
-- [ ] 8.3 Evidence log entry: what was produced, how it was verified, what was corrected, the assumptions awaiting the engineer. Verify: the entry exists and its counts match the commands' output.
-- [ ] 8.4 Spec review and code review by agents that did not write the code; their blocking findings fixed. Verify: both verdicts are in the pull request.
+- [x] 8.1 `pnpm exec turbo run lint test test:e2e build --force` passes, and `docker compose up --build` starts both systems with the migration applied in each. Verify: the commands' output.
+- [x] 8.2 `pnpm qa` runs the outside packages' tests and the 2.0 browser projects as layers of their own and writes them in the report. Verify: the report lists them with their counts; nobody edits it by hand.
+- [x] 8.3 Evidence log entry: what was produced, how it was verified, what was corrected, the assumptions awaiting the engineer. Verify: the entry exists and its counts match the commands' output.
+- [x] 8.4 Spec review and code review by agents that did not write the code; their blocking findings fixed. Verify: both verdicts are in the pull request.
 
 ## Workflow follow-up
 

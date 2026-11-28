@@ -16,7 +16,7 @@ import {
 /**
  * The offer, the documents and the checklist, in the console's words.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/borrower-offer,
+ * Spec: openspec/specs/borrower-offer,
  * "Console offer, documents and checklist".
  */
 describe("an offer, in words", () => {

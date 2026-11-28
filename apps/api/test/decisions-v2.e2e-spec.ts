@@ -38,7 +38,7 @@ import {
  * PostgreSQL, and the customer profile service and the fraud check each
  * running as a process of its own.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/credit-decision and
+ * Spec: openspec/specs/credit-decision and
  * case-history ("A decision's entry names the policy that made it").
  */
 describe('Policy version 2 in edition 2.0 (HTTP, real PostgreSQL, real outside services)', () => {

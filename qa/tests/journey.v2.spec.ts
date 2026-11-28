@@ -40,7 +40,7 @@ import {
  * first started they are the PRD's own: ₱42,350.75 becomes ₱192,350.75,
  * and ₱8,120.40 becomes ₱128,120.40.
  *
- * Specs: openspec/changes/add-borrower-journey/specs/simulated-borrower-app
+ * Specs: openspec/specs/simulated-borrower-app
  * ("The dashboard", "Notifications") and booking ("Console release to the
  * account", "A retried release credits the account once").
  */

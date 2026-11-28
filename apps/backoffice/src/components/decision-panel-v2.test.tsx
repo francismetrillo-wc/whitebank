@@ -88,7 +88,7 @@ const fraudUnavailable: Decision = {
 };
 
 /**
- * Spec: openspec/changes/add-borrower-journey/specs/credit-decision,
+ * Spec: openspec/specs/credit-decision,
  * "Console decision view of version 2".
  */
 describe("DecisionPanel, for a decision made under policy v2", () => {

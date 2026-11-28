@@ -16,7 +16,7 @@ import {
  * The booking rules of edition 2.0, where a booking starts from an
  * application whose offer the borrower has signed (ADR-005 R2).
  *
- * Spec: openspec/changes/add-borrower-journey/specs/booking.
+ * Spec: openspec/specs/booking.
  */
 const MARCO = { id: 'marco', role: 'LOAN_OPS' as const };
 const ELLA = { id: 'ella', role: 'LOAN_OPS_SUPERVISOR' as const };
@@ -166,7 +166,7 @@ describe('edition 1.0 is as it was', () => {
  * The two checks edition 2.0 adds to what lending requires of an answer
  * before it stores a loan (ADR-004 R10).
  *
- * Spec: openspec/changes/add-borrower-journey/specs/booking ("The funds
+ * Spec: openspec/specs/booking ("The funds
  * are released to the account the offer names", "The loan booked costs
  * what the borrower signed").
  */

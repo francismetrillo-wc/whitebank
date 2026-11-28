@@ -14,7 +14,7 @@ import { ApplicationsTable } from "./applications-table";
 /**
  * The channel in the applications list and on an application's page.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/channel-intake,
+ * Spec: openspec/specs/channel-intake,
  * "Console channel".
  */
 afterEach(cleanup);
