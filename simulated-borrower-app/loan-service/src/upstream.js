@@ -40,7 +40,9 @@ export async function ask({ name, url, method = "GET", body, headers, waitMs }) 
     });
     text = await response.text();
   } catch (error) {
-    if (error instanceof Error && error.name === "TimeoutError") {
+    // Told by its name alone: the deadline's error is made by the runtime,
+    // and what it is an instance of depends on where it was made.
+    if (/** @type {{ name?: unknown } | null} */ (error)?.name === "TimeoutError") {
       throw new HttpError(504, `The ${name} did not answer in time.`, {
         service: name,
       });

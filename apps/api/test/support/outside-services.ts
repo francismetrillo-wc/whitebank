@@ -72,8 +72,13 @@ export async function startOutside(
 
   const port = await new Promise<number>((resolve, reject) => {
     let output = '';
-    const failed = (why: string) =>
+    const failed = (why: string) => {
+      // Nothing is left behind by a start that failed.
+      child.removeAllListeners('exit');
+      if (child.exitCode === null) child.kill('SIGKILL');
+      rmSync(dataDir, { recursive: true, force: true });
       reject(new Error(`The ${name} did not start: ${why}\n${output}`));
+    };
     const timer = setTimeout(() => failed('no port after 15 seconds'), 15_000);
     child.stdout?.on('data', (chunk: Buffer) => {
       output += chunk.toString();
@@ -138,7 +143,12 @@ export async function startOutside(
     async stop() {
       if (child.exitCode === null) {
         await new Promise<void>((resolve) => {
-          child.once('exit', () => resolve());
+          // Asked to stop; stopped, if it has not within three seconds.
+          const force = setTimeout(() => child.kill('SIGKILL'), 3_000);
+          child.once('exit', () => {
+            clearTimeout(force);
+            resolve();
+          });
           child.kill('SIGTERM');
         });
       }
@@ -162,11 +172,25 @@ export interface OutsideServices {
 export async function startOutsideServices(
   options: { customerProfileState?: unknown } = {},
 ): Promise<OutsideServices> {
-  const [customerProfile, fraudCheck, eSignature] = await Promise.all([
+  const started = await Promise.allSettled([
     startOutside('customer-profile', { state: options.customerProfileState }),
     startOutside('fraud-check'),
     startOutside('e-signature'),
   ]);
+  const failed = started.find((one) => one.status === 'rejected');
+  if (failed) {
+    // One did not start: the ones that did are stopped before the test
+    // file is told, so that none outlives it.
+    await Promise.all(
+      started.flatMap((one) =>
+        one.status === 'fulfilled' ? [one.value.stop()] : [],
+      ),
+    );
+    throw failed.reason;
+  }
+  const [customerProfile, fraudCheck, eSignature] = started.map(
+    (one) => (one as PromiseFulfilledResult<OutsideService>).value,
+  );
   const all = [customerProfile, fraudCheck, eSignature];
   return {
     customerProfile,

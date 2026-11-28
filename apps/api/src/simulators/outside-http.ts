@@ -26,6 +26,9 @@ export async function callOutside(
   let text: string;
   try {
     response = await fetch(url, {
+      // The service is asked at its own address and nowhere else: an
+      // answer that sends the request on is not followed.
+      redirect: 'error',
       method: options.method ?? 'GET',
       headers: {
         Accept: 'application/json',
@@ -39,11 +42,13 @@ export async function callOutside(
     });
     text = await response.text();
   } catch (error) {
+    // The deadline's error is told by its name alone. It is made by the
+    // runtime, not by this code, so it is not asked what it is an instance
+    // of: that answer depends on where it was made.
+    const name = (error as { name?: unknown } | null)?.name;
     throw new ProviderUnavailableError(
       provider,
-      error instanceof Error && error.name === 'TimeoutError'
-        ? 'TIMEOUT'
-        : 'OUTAGE',
+      name === 'TimeoutError' ? 'TIMEOUT' : 'OUTAGE',
     );
   }
   if (response.status === 503) {
@@ -68,3 +73,7 @@ export const isCentavos = (value: unknown): value is number =>
 /** A reference from outside: 1 to 100 printable ASCII characters. */
 export const isReference = (value: unknown): value is string =>
   typeof value === 'string' && /^[\x20-\x7E]{1,100}$/.test(value);
+
+/** A service's address without a slash at its end, so that a path joins it cleanly. */
+export const baseOf = (address: string | undefined): string =>
+  (address ?? '').replace(/\/+$/, '');

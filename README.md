@@ -191,8 +191,10 @@ line: for an income on file of ₱78,000.00, a declared ₱85,800.00 (exactly
 income on file are stored in the decision record with everything else the
 policy was given, so a v2 decision replays like any other, and a record
 made under v1 is replayed under v1 in either edition. v1's file is not
-edited to make v2: v2 stands beside it, and a test compares the two over
-6,048 combinations.
+edited to make v2: v2 stands beside it, and two tests hold them together.
+One requires every number of v1 in v2, equal. The other decides 73,920
+combinations with both, placed on each of v1's thresholds and one step to
+each side, and requires the same result.
 
 With the seeded files, on any day in December 2026:
 
@@ -607,6 +609,7 @@ Where the tests for each thing are:
 | What is tested | Where |
 |---|---|
 | The decision rules: knockouts before any score, every band at its boundary, each referral trigger; approve, refer and decline | `apps/api/src/decisioning/policy/policy-v1.spec.ts`, `apps/api/test/decisions.e2e-spec.ts` |
+| Edition 2.0: policy v2's fraud flag and income mismatch at their boundaries; that v2 has every number of v1 and decides as v1 does over 73,920 combinations; a fraud check or profile service that does not answer; replay of a v1 record in edition 2.0 | `apps/api/src/decisioning/policy/policy-v2.spec.ts`, `apps/api/test/decisions-v2.e2e-spec.ts`, `apps/api/src/simulators/outside-adapters.spec.ts` |
 | A stored decision replays to the same result, and one that was altered does not | `apps/api/test/decisions.e2e-spec.ts`, `apps/api/src/decisioning/decision.service.spec.ts` |
 | Amounts and tenors outside the product's limits; incomplete applications | `apps/api/test/applications.e2e-spec.ts`, `apps/api/src/applications/application-rules.spec.ts` |
 | Role boundaries: every route, as every role and with no session | `apps/api/test/access-matrix.e2e-spec.ts`, `apps/api/test/access-rules.e2e-spec.ts`, and with each feature's tests |
