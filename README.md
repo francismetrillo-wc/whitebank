@@ -21,8 +21,9 @@ same code. **Edition 1.0** is everything above: a loan from a staff
 member's form to a booked loan. **Edition 2.0** adds the borrower's side of
 the same journey, through the systems around lending, each simulated as a
 process of its own: a borrower's app (a web page that stands for it), the
-app's loan microservice and a customer profile service, with a fraud check
-and an e-signature service that the next parts of the change put to use.
+app's loan microservice, a customer profile service, a fraud check and an
+e-signature service. There the borrower applies, accepts and signs, and
+sees the funds arrive in a savings account.
 Edition 1.0 is unchanged by it and stays at its own address. See [Edition 2.0](#edition-20-the-borrowers-journey) and
 [ADR-005](docs/adr/005-two-editions-and-outside-simulated-services.md).
 
@@ -429,10 +430,58 @@ file, beside the credit bureau and the screening service (see "Policy
 version 2" under [The automated decision](#the-automated-decision)). When
 an application is approved, lending prepares an offer for the borrower,
 who accepts and signs it in the app (see "The offer, the signature and the
-checklist" below). The release of the funds to the borrower's account is
-the last part of this change
-(`openspec/changes/add-borrower-journey/tasks.md`, group 7): until then a
-booking in edition 2.0 releases the funds as edition 1.0 does.
+checklist" below). When the loan is booked, the simulated disbursement
+service credits the borrower's savings account at the customer profile
+service (see "The funds reach the borrower's account" below).
+
+**The two flows, start to finish.** Both systems must be running
+(`docker compose up --build`). Use two browser tabs: the borrower's app at
+http://localhost:4002 and the staff console of edition 2.0 at
+http://localhost:4000 (password `whitebank-demo`).
+
+*F1, a loan approved automatically (about two minutes).*
+
+1. In the app, as **Maria Santos**: note the balance of the savings account
+   ending 4821 (₱42,350.75 in a system as first started). Press **Apply
+   for a personal loan**, choose ₱150,000 and 24 months, tick the three
+   consents, and press **Apply**. The page says "Application received".
+2. **Back to home**: the application reads **Offer ready**. Open **View
+   your offer**, read it, and press **Accept and sign**. It reads
+   **Signed**.
+3. In the console, as `marco.bautista`: open **Bookings**, then the
+   application. It is **Ready for booking** with four checklist lines met.
+   **Submit for booking**, and confirm.
+4. As `ella.reyes`: open the application, **Check and book**, and confirm.
+   It is **Booked**, and the disbursement reads "Released to the savings
+   account ending 4821".
+5. In the app: without reloading, a notification says ₱150,000.00 was
+   released; the balance is ₱192,350.75; the newest transaction is "Loan
+   proceeds +₱150,000.00"; and **My loan** shows the loan account, 24
+   instalments of ₱8,050.00 and the first due date.
+
+*F2, a loan referred, reviewed and approved at other terms.*
+
+1. In the app, switch **Signed in as** to **Joel Reyes** (savings account
+   ending 7356, ₱8,120.40 as first started). Apply for ₱200,000 over 36
+   months. The application reads **Received**, and stays so: lending has
+   referred it, and the page never says why.
+2. In the console, as `paolo.tan`: open the application (**Referred for
+   review**, reason `R-THIN-FILE`), press **Recommend**, and recommend
+   approval at ₱120,000 over 36 months with the reason `RV-INCOME-VERIFIED`
+   and a rationale.
+3. As `rina.aquino`: open **Approvals**, the application, **Approve**, and
+   confirm. Lending prepares the offer.
+4. In the app, as Joel Reyes: a notification says the offer is ready. Open
+   it (35 instalments of ₱5,253.33 and a last one of ₱5,253.45), and
+   **Accept and sign**.
+5. In the console: `marco.bautista` submits it for booking and `ella.reyes`
+   checks it, as in F1.
+6. In the app: the balance is ₱128,120.40, with "Loan proceeds
+   +₱120,000.00".
+
+To see an application that is not approved, apply as **Ramon Cruz**: the
+page reads "Not approved" and gives no reason; the console shows the
+reason code to staff.
 
 - **The borrower's app** (http://localhost:4002) opens with Maria Santos
   signed in; "Signed in as" switches to the other seeded customers. The
@@ -513,6 +562,42 @@ the signature reference and the time. **No file is generated, kept or
 shown**, and there is no template and no certificate. An offer cannot be
 declined, withdrawn or changed, and does not expire.
 
+**The funds reach the borrower's account.** In edition 2.0 a booking
+carries the receiving account of the offer the borrower signed, and the
+database refuses a change to it, as it refuses a change to the booking's
+terms. When the supervisor checks the booking:
+
+1. lending asks the simulated core to open the loan account, as in edition
+   1.0, and then checks one thing more: **the account costs what the
+   borrower signed**. Its total to repay must equal the offer's. If not,
+   nothing is stored and no funds are asked for;
+2. lending asks the simulated disbursement service to release the funds to
+   the receiving account. That service **credits the account at the
+   customer profile service first**, as "Loan proceeds", and only then
+   records the release, both under the booking's one key;
+3. lending checks that the answer names the account it asked for, and
+   stores the loan. A release that names another account, or none, is not
+   stored: the booking fails, saying the answer did not agree.
+
+**A retry credits once.** Every step carries the booking's key, and each
+service does a keyed step once. So whatever fails and is retried, the
+account is credited one time: if the customer profile service is
+unavailable, nothing is credited and the booking fails; if it credits and
+its answer is lost, the booking fails with the money already in the
+account, and the retry finds the credit made and adds nothing. To see it:
+bring Maria Santos's application to **Awaiting booking check**, set the
+customer profile service to a **timeout** on the borrower's Simulation
+screen, and check the booking as `ella.reyes`. It fails after three
+seconds; the balance has already risen. Retry as `marco.bautista`: the
+loan is booked, and the account has one "Loan proceeds" line.
+
+The simulated services outside lending keep their state in **one file
+each**, written whole at every change, on a volume. That is safe for one
+process for each service, which is what runs here, and it is the limit:
+two copies of a service would not share a key. `docker compose down -v`
+empties them with the databases, and the balances start again from the
+seeded ones.
+
 **Making one of them fail.** Open **Simulation** in the borrower's app. The
 loan microservice, the customer profile service and the e-signature
 service can each be set to fail their **next call only**: an outage
@@ -552,9 +637,10 @@ It is one personal loan, from application to booking. Left out on purpose:
 
 - **The borrower's side, for real.** Edition 1.0 has none: the loan
   officer captures the application. Edition 2.0 simulates what is described
-  above, so far the application, the dashboard, the offer with its
-  signature, and the notifications; it is not a borrower-facing product,
-  and there is no mobile app.
+  above: the application, the dashboard with its savings account, the
+  offer with its signature, the loan and the notifications. It is not a
+  borrower-facing product, the sign-in is a list to choose from, and
+  there is no mobile app.
 - **Documents.** No uploads, no bank-statement analysis, no generated loan
   documents. Edition 2.0 records that an agreement was sent and signed at
   a simulated e-signature service; there is no file behind it.
@@ -691,6 +777,7 @@ Where the tests for each thing are:
 | The staff console: its wording, forms and server actions | `apps/backoffice/src/**/*.test.ts` and `*.test.tsx` |
 | Edition 2.0: the app's identity, an application from the app by the same rules, the safe-retry key, what the app is told, and that edition 1.0 has none of it | `apps/api/test/channel.e2e-spec.ts`, `apps/api/test/access-matrix.e2e-spec.ts` (every route in both editions) |
 | Edition 2.0: the offer prepared after every kind of approval, its cost the core's quote; an offer that could not be prepared, and prepared again; acceptance on the e-signature service's word alone; the four lines of the checklist; a booking refused until they are met; what the database refuses of an offer | `apps/api/test/offers.e2e-spec.ts`, `apps/api/src/offers/offer-rules.spec.ts`, `apps/api/src/booking/booking-rules-edition-two.spec.ts` |
+| Edition 2.0: the funds released to the account the offer names, credited once whatever is retried; a release to another account, or an account that costs more than was signed, not stored; the loan in what the app is told | `apps/api/test/release.e2e-spec.ts` |
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
 | The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 
@@ -708,8 +795,9 @@ its users would: signing in as each role, capturing an application, a loan
 approved automatically and booked, a referred loan reviewed, approved within
 an authority limit and booked, and a service that fails with its retry. The
 tests named `*.v2.spec.ts` do the same for edition 2.0, starting in the
-borrower's app: applying, the offer, signing, and what the console shows
-at each step. To watch them in a visible browser, slowed enough to follow:
+borrower's app: applying, the offer, signing, what the console shows at
+each step, and both flows whole, from the borrower's screen to the
+borrower's balance (`qa/tests/journey.v2.spec.ts`). To watch them in a visible browser, slowed enough to follow:
 
 ```bash
 pnpm --filter @whitebank/qa system-test:watch      # edition 1.0

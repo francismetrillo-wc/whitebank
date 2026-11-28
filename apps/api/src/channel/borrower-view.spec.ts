@@ -80,6 +80,7 @@ describe('the borrower view', () => {
       requestedTenorMonths: 36,
       submittedAt: '2026-12-01T02:00:00.000Z',
       offer: null,
+      loan: null,
     });
   });
 

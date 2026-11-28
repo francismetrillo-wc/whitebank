@@ -17,7 +17,7 @@ import {
 /**
  * The pure rules of the offer, the signature and the checklist.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/borrower-offer.
+ * Spec: openspec/specs/borrower-offer.
  */
 const provider = (name: string) => ({ provider: name, mode: 'simulated' });
 const MARIA = {

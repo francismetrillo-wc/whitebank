@@ -23,7 +23,7 @@ import { REASONS } from './reason-codes';
  * Policy v2: v1 with a fraud flag and an income mismatch as referral
  * triggers.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/credit-decision.
+ * Spec: openspec/specs/credit-decision.
  */
 
 const provider = (name: string) => ({

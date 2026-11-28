@@ -129,7 +129,9 @@ describe("what a user is told when the next step is not theirs", () => {
   });
 
   it("says a pending booking is waiting for a supervisor, to a user who cannot check it", () => {
-    expect(bookingWaitingText("BOOKING_PENDING_CHECK", NO_BOOKING_ACTIONS)).toBe(
+    expect(
+      bookingWaitingText("BOOKING_PENDING_CHECK", NO_BOOKING_ACTIONS),
+    ).toBe(
       "This booking is waiting for a loan operations supervisor to check it.",
     );
     expect(bookingWaitingText("BOOKING_PENDING_CHECK", mayCheck)).toBeNull();
@@ -235,9 +237,9 @@ describe("describeFailure", () => {
   });
 
   it("is marked simulated only when the service that failed was a simulated one", () => {
-    expect(describeFailure({ ...coreDidNotAnswer, mode: "live" }).simulated).toBe(
-      false,
-    );
+    expect(
+      describeFailure({ ...coreDidNotAnswer, mode: "live" }).simulated,
+    ).toBe(false);
   });
 
   /** Scenario: A failed booking in the console (after the retry). */
@@ -349,6 +351,31 @@ describe("describeDisbursement", () => {
       amount: "₱150,000.00",
       releasedAt: expect.any(String),
     });
+  });
+});
+
+describe("describeDisbursement, in edition 2.0", () => {
+  /** Scenario: The receiving account on a booked loan. */
+  it("says which account the funds were released to, by its last four characters", () => {
+    expect(
+      describeDisbursement({
+        ...mariaDisbursement,
+        receivingAccountReference: "SAV-10004821",
+      }),
+    ).toEqual({
+      reference: "DSB-000001",
+      provider: "simulated-disbursement",
+      simulated: true,
+      amount: "₱150,000.00",
+      releasedAt: expect.any(String),
+      releasedTo: "Released to the savings account ending 4821",
+    });
+  });
+
+  it("a release of edition 1.0 has no such line", () => {
+    expect(describeDisbursement(mariaDisbursement)).not.toHaveProperty(
+      "releasedTo",
+    );
   });
 });
 

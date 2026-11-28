@@ -56,6 +56,11 @@ export interface BookingView {
   attempts: number;
   /** Null only when no attempt has failed. */
   lastFailure: BookingFailureView | null;
+  /**
+   * Edition 2.0 only: the borrower's deposit account the funds go to. A
+   * booking of edition 1.0 has no such field.
+   */
+  receivingAccountReference?: string;
 }
 
 /** One instalment, exactly as the core returned it. */
@@ -96,6 +101,11 @@ export interface DisbursementView {
   amountCentavos: number;
   /** ISO 8601, UTC: when the service released the funds. */
   releasedAt: string;
+  /**
+   * Edition 2.0 only: the borrower's deposit account the funds were
+   * released to. A release of edition 1.0 has no such field.
+   */
+  receivingAccountReference?: string;
 }
 
 /**

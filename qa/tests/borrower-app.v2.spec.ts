@@ -25,7 +25,7 @@ import {
  * console of the second system. A real browser against the Docker Compose
  * stack.
  *
- * Specs: openspec/changes/add-borrower-journey/specs/simulated-borrower-app,
+ * Specs: openspec/specs/simulated-borrower-app,
  * channel-intake ("Console channel") and system-editions ("The console
  * says when it is edition 2.0").
  */

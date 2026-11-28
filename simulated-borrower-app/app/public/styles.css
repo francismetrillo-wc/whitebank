@@ -255,6 +255,11 @@ button,
   text-decoration: none;
 }
 
+/* A button that ends a card stands a little apart from the text above it. */
+.card .button {
+  margin-top: 10px;
+}
+
 button.secondary,
 .button.secondary {
   background: var(--paper);

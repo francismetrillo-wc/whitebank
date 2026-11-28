@@ -10,7 +10,7 @@ import { nothingSet } from "./support-v2";
  * the second system, with the real fraud check and customer profile
  * service behind it.
  *
- * Specs: openspec/changes/add-borrower-journey/specs/credit-decision, and
+ * Specs: openspec/specs/credit-decision, and
  * standalone-simulated-services ("The fraud check is set from the command
  * line").
  */

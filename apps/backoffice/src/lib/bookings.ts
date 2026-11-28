@@ -76,6 +76,11 @@ export interface Disbursement {
   provider: ProviderLabel;
   amountCentavos: number;
   releasedAt: string;
+  /**
+   * Edition 2.0 only: the borrower's deposit account the funds were
+   * released to. A release of edition 1.0 names none.
+   */
+  receivingAccountReference?: string;
 }
 
 /** What the signed-in user may do about the booking, as the API states it. */
@@ -392,6 +397,8 @@ export function describeDisbursement(disbursement: Disbursement): {
   simulated: boolean;
   amount: string;
   releasedAt: string;
+  /** Edition 2.0: where the funds went, by the account's last four characters. */
+  releasedTo?: string;
 } {
   return {
     reference: disbursement.disbursementReference,
@@ -399,6 +406,13 @@ export function describeDisbursement(disbursement: Disbursement): {
     simulated: disbursement.provider.mode === "simulated",
     amount: formatCentavos(disbursement.amountCentavos),
     releasedAt: formatDateTime(disbursement.releasedAt),
+    // A release of edition 1.0 names no account, and is described as it
+    // always was.
+    ...(disbursement.receivingAccountReference
+      ? {
+          releasedTo: `Released to the savings account ending ${disbursement.receivingAccountReference.slice(-4)}`,
+        }
+      : {}),
   };
 }
 

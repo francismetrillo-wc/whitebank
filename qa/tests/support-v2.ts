@@ -141,16 +141,46 @@ export async function newestInConsole(
 export async function profileOf(
   request: APIRequestContext,
   who: Customer,
-): Promise<{
-  account: { accountReference: string; balanceCentavos: number };
-}> {
+): Promise<Profile> {
   const response = await request.get(
     `${customerProfileUrl}/customers/${CUSTOMERS[who].reference}`,
   );
   expect(response.status()).toBe(200);
-  return (await response.json()) as {
-    account: { accountReference: string; balanceCentavos: number };
+  return (await response.json()) as Profile;
+}
+
+/** A customer as the customer profile service holds one. */
+export interface Profile {
+  account: {
+    accountReference: string;
+    balanceCentavos: number;
+    /** The latest twenty, newest first. */
+    transactions: {
+      reference: string;
+      description: string;
+      amountCentavos: number;
+    }[];
   };
+}
+
+/** A calendar date as the borrower's page writes it: 2027-01-01 is "1 January 2027". */
+export function dayText(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const months = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+  return `${day} ${months[month - 1]} ${year}`;
 }
 
 /** An application as the loan microservice gives it to the page. */
@@ -161,6 +191,10 @@ export interface BorrowersApplication {
   offer: {
     state: string;
     agreement: { envelopeReference: string };
+  } | null;
+  loan: {
+    accountReference: string;
+    firstDueDate: string;
   } | null;
 }
 

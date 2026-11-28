@@ -359,12 +359,15 @@ export class ApplicationsService {
       order: { createdAt: 'DESC', reference: 'DESC' },
       take: LIST_LIMIT,
     });
-    const offers = await this.offers.offersOf(
-      manager,
-      applications.map((application) => application.id),
-    );
+    const ids = applications.map((application) => application.id);
+    const offers = await this.offers.offersOf(manager, ids);
+    const loans = await this.booking.borrowerLoansOf(manager, ids);
     return applications.map((application) =>
-      toBorrowerView(application, offers.get(application.id) ?? null),
+      toBorrowerView(
+        application,
+        offers.get(application.id) ?? null,
+        loans.get(application.id) ?? null,
+      ),
     );
   }
 
@@ -389,10 +392,7 @@ export class ApplicationsService {
     if (application.applicant.coreCustomerReference !== customerReference) {
       throw safeRetryKeyReused();
     }
-    return toBorrowerView(
-      application,
-      await this.offers.offerOf(this.dataSource.manager, application.id),
-    );
+    return this.borrowerView(application.id);
   }
 
   private async borrowerView(id: string): Promise<BorrowerApplicationView> {
@@ -400,7 +400,11 @@ export class ApplicationsService {
     const application = await manager.findOneByOrFail(ApplicationEntity, {
       id,
     });
-    return toBorrowerView(application, await this.offers.offerOf(manager, id));
+    return toBorrowerView(
+      application,
+      await this.offers.offerOf(manager, id),
+      (await this.booking.borrowerLoansOf(manager, [id])).get(id) ?? null,
+    );
   }
 
   /**

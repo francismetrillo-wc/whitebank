@@ -2,10 +2,13 @@ import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
 } from '../applications/application.types';
+import type { DisbursementReceipt } from '@whitebank/contracts';
 import {
   bookingActionsFor,
+  disbursementDisagreement,
   listedForBooking,
   refusalFor,
+  signedCostDisagreement,
   visibleToLoanOperations,
 } from './booking-rules';
 
@@ -13,7 +16,7 @@ import {
  * The booking rules of edition 2.0, where a booking starts from an
  * application whose offer the borrower has signed (ADR-005 R2).
  *
- * Spec: openspec/changes/add-borrower-journey/specs/booking.
+ * Spec: openspec/specs/booking.
  */
 const MARCO = { id: 'marco', role: 'LOAN_OPS' as const };
 const ELLA = { id: 'ella', role: 'LOAN_OPS_SUPERVISOR' as const };
@@ -157,4 +160,108 @@ describe('edition 1.0 is as it was', () => {
     expect(listedForBooking(false)).not.toContain('READY_FOR_BOOKING');
     expect(listedForBooking(true)).toContain('READY_FOR_BOOKING');
   });
+});
+
+/**
+ * The two checks edition 2.0 adds to what lending requires of an answer
+ * before it stores a loan (ADR-004 R10).
+ *
+ * Spec: openspec/specs/booking ("The funds
+ * are released to the account the offer names", "The loan booked costs
+ * what the borrower signed").
+ */
+describe('the release names the receiving account the booking asked for', () => {
+  const BOOKING = {
+    amountCentavos: 15_000_000,
+    tenorMonths: 24,
+    monthlyRateBp: 120,
+  };
+  const receipt = (
+    changes: Partial<DisbursementReceipt> = {},
+  ): DisbursementReceipt => ({
+    provider: { provider: 'simulated-disbursement', mode: 'simulated' },
+    disbursementReference: 'DSB-000001',
+    accountReference: 'LN-000001',
+    amountCentavos: 15_000_000,
+    releasedAt: '2026-12-01T02:00:00.000Z',
+    ...changes,
+  });
+  const disagreement = (answered: DisbursementReceipt, asked: string | null) =>
+    disbursementDisagreement(BOOKING, 'LN-000001', answered, asked);
+
+  it('the same account agrees', () => {
+    expect(
+      disagreement(
+        receipt({ receivingAccountReference: 'SAV-10004821' }),
+        'SAV-10004821',
+      ),
+    ).toBeNull();
+  });
+
+  it.each<[string, Partial<DisbursementReceipt>]>([
+    ['another account', { receivingAccountReference: 'SAV-10007356' }],
+    ['no account', {}],
+    ['a null account', { receivingAccountReference: null }],
+    [
+      'an account that differs by case',
+      { receivingAccountReference: 'sav-10004821' },
+    ],
+    [
+      'an account with a space after it',
+      { receivingAccountReference: 'SAV-10004821 ' },
+    ],
+  ])('%s does not', (_what, changes) => {
+    expect(disagreement(receipt(changes), 'SAV-10004821')).toBe(
+      'the release names another receiving account, or none',
+    );
+  });
+
+  it('a booking that names none, as every booking of edition 1.0, is answered by a release that names none', () => {
+    expect(disagreement(receipt(), null)).toBeNull();
+    expect(
+      disagreement(receipt({ receivingAccountReference: null }), null),
+    ).toBeNull();
+    expect(
+      disagreement(
+        receipt({ receivingAccountReference: 'SAV-10004821' }),
+        null,
+      ),
+    ).toBe('the release names a receiving account that was not asked for');
+  });
+
+  it('the earlier checks still come first: another amount is reported before the account', () => {
+    expect(
+      disagreement(
+        receipt({
+          amountCentavos: 14_999_999,
+          receivingAccountReference: 'SAV-10007356',
+        }),
+        'SAV-10004821',
+      ),
+    ).toBe('the amount released is not the principal booked');
+  });
+});
+
+describe('the account the core opened costs what the borrower signed', () => {
+  it('the same total agrees', () => {
+    expect(
+      signedCostDisagreement(19_320_000, {
+        totalRepayableCentavos: 19_320_000,
+      }),
+    ).toBeNull();
+  });
+
+  it.each([19_320_001, 19_319_999, 19_320_100, 0])(
+    'a total of %i centavos against 19320000 signed does not, and the sentence names no amount',
+    (totalRepayableCentavos) => {
+      const said = signedCostDisagreement(19_320_000, {
+        totalRepayableCentavos,
+      });
+
+      expect(said).toBe(
+        'the total to repay is not the one the borrower signed',
+      );
+      expect(said).not.toMatch(/\d/);
+    },
+  );
 });

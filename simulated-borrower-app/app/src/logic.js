@@ -125,9 +125,36 @@ export function instalmentsText(cost) {
     : `${cost.instalments - 1} instalments of ${regular} and a last one of ${formatPesos(cost.lastInstalmentCentavos)}`;
 }
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/**
+ * A calendar date as it is read: 2027-01-01 is "1 January 2027". The date
+ * is a day, not a moment, so no time zone is applied to it.
+ * @param {string} isoDate
+ */
+export function dateText(isoDate) {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate ?? "");
+  if (!parts) return "-";
+  const month = MONTHS[Number(parts[2]) - 1];
+  return month ? `${Number(parts[3])} ${month} ${parts[1]}` : "-";
+}
+
 /**
  * What a notification says.
- * @param {{ kind: string, reference: string, amountCentavos: number }} notification
+ * @param {{ kind: string, reference: string, amountCentavos: number, accountReference?: string }} notification
  * @returns {{ title: string, text: string }}
  */
 export function notificationWords(notification) {
@@ -146,6 +173,13 @@ export function notificationWords(notification) {
       return {
         title: "Agreement signed",
         text: `${notification.reference}: you accepted the offer and signed. The bank is preparing your loan.`,
+      };
+    case "RELEASED":
+      return {
+        title: notification.accountReference
+          ? `${formatPesos(notification.amountCentavos)} was released to your account ending ${lastFour(notification.accountReference)}`
+          : `${formatPesos(notification.amountCentavos)} was released`,
+        text: `${notification.reference}: your loan is booked.`,
       };
     default:
       return { title: notification.kind, text: notification.reference };

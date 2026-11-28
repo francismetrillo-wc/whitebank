@@ -14,7 +14,7 @@ import { createLoanService } from "../src/service.js";
  * customer profile and e-signature services behind it and a stand-in for
  * lending that records what it is sent and answers as a test says.
  *
- * Spec: openspec/changes/add-borrower-journey/specs/simulated-borrower-app.
+ * Spec: openspec/specs/simulated-borrower-app.
  */
 const KEY = "test-channel-key-0123456789-abcdefgh";
 const APP_ORIGIN = "http://localhost:4002";
@@ -750,6 +750,63 @@ describe("notifications", () => {
       `${APPLICATION.id}:offer_ready`,
       `${APPLICATION.id}:received`,
     ]);
+  });
+
+  it("tell of the release, with its own amount and the account it went to, newest of the four", () => {
+    const booked = {
+      ...APPLICATION,
+      borrowerStatus: "RELEASED",
+      offer: {
+        amountCentavos: 15_000_000,
+        preparedAt: "2026-12-01T02:00:01.000Z",
+        acceptedAt: "2026-12-01T02:05:00.000Z",
+      },
+      loan: {
+        release: {
+          amountCentavos: 15_000_000,
+          receivingAccountReference: "SAV-10004821",
+          releasedAt: "2026-12-01T03:00:00.000Z",
+        },
+      },
+    };
+
+    const listed = notificationsOf([booked]);
+
+    expect(listed.map((one) => one.kind)).toEqual([
+      "RELEASED",
+      "SIGNED",
+      "OFFER_READY",
+      "RECEIVED",
+    ]);
+    expect(listed[0]).toEqual({
+      id: `${APPLICATION.id}:released`,
+      kind: "RELEASED",
+      applicationId: APPLICATION.id,
+      reference: "APP-000001",
+      amountCentavos: 15_000_000,
+      at: "2026-12-01T03:00:00.000Z",
+      accountReference: "SAV-10004821",
+    });
+    // The others name no account.
+    expect(listed[1]).not.toHaveProperty("accountReference");
+  });
+
+  it("a release that names no account is told without one, and an application with no loan has no such notification", () => {
+    const booked = {
+      ...APPLICATION,
+      loan: {
+        release: {
+          amountCentavos: 15_000_000,
+          receivingAccountReference: null,
+          releasedAt: "2026-12-01T03:00:00.000Z",
+        },
+      },
+    };
+
+    expect(notificationsOf([booked])[0]).not.toHaveProperty("accountReference");
+    expect(
+      notificationsOf([{ ...APPLICATION, loan: null }]).map((one) => one.kind),
+    ).toEqual(["RECEIVED"]);
   });
 
   it("put the later step first when two happened at the same moment", () => {
