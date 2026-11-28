@@ -25,7 +25,7 @@ import {
 /**
  * The rules of a booking, at every boundary.
  *
- * Specs: openspec/changes/add-booking/specs/booking/spec.md ("A booking act
+ * Specs: openspec/specs/booking/spec.md ("A booking act
  * needs an application that can be booked", "Nobody checks their own
  * booking", "The application states what the caller may do about booking",
  * "Lending stores only an answer that agrees with the booking", "Lending

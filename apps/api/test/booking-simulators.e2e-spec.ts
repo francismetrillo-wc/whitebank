@@ -24,7 +24,7 @@ import {
  * ports, in process, against a real PostgreSQL: what they open and release,
  * that a repeated key does nothing twice, and what an armed failure does.
  *
- * Spec: openspec/changes/add-booking/specs/simulated-services/spec.md
+ * Spec: openspec/specs/simulated-services/spec.md
  * ("Simulated core banking", "The simulated core refuses what it cannot
  * calculate exactly", "The simulated core is idempotent", "Simulated
  * disbursement", "The simulated disbursement service refuses a release it

@@ -12,10 +12,10 @@ import {
 /**
  * The simulated core's schedule, at every boundary.
  *
- * Specs: openspec/changes/add-booking/specs/booking/spec.md ("Interest and
+ * Specs: openspec/specs/booking/spec.md ("Interest and
  * instalments are exact", "Instalments fall due monthly from the day the
  * account was opened") and
- * openspec/changes/add-booking/specs/simulated-services/spec.md ("The
+ * openspec/specs/simulated-services/spec.md ("The
  * simulated core refuses what it cannot calculate exactly"). ADR-001 R3,
  * R4 and R5.
  */

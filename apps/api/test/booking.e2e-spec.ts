@@ -40,7 +40,7 @@ import {
  * Booking an approved application: submitting, checking, what is stored,
  * and that nothing is done twice whatever is repeated or fails.
  *
- * Specs: openspec/changes/add-booking/specs/booking/spec.md. ADR-001 (money),
+ * Specs: openspec/specs/booking/spec.md. ADR-001 (money),
  * ADR-002 R2, R3 and R7, ADR-004 (a booking is idempotent end to end).
  * Refusals, roles, visibility, the bookings list and the history entries are
  * in booking-access.e2e-spec.ts.

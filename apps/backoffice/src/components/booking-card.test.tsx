@@ -21,7 +21,7 @@ import { BookingCard } from "./booking-card";
 /**
  * The booking as the application page draws it.
  *
- * Spec: openspec/changes/add-booking/specs/booking/spec.md, "Console
+ * Spec: openspec/specs/booking/spec.md, "Console
  * bookings" and "Console booked loan and failed booking".
  */
 

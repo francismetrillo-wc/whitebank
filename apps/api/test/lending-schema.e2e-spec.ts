@@ -17,7 +17,7 @@ import {
  * identifier"), for the decision tables
  * openspec/specs/credit-decision/spec.md
  * ("A record cannot be changed, removed or emptied"), and for the booking
- * tables openspec/changes/add-booking/specs/booking/spec.md ("A loan is
+ * tables openspec/specs/booking/spec.md ("A loan is
  * never booked twice", "Booking records carry the tenant identifier").
  */
 describe('Lending tables (real PostgreSQL)', () => {

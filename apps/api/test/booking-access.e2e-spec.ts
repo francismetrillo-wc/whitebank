@@ -31,7 +31,7 @@ import {
  * Who may do what about a booking, what each sees, the bookings list, and
  * what the case history records.
  *
- * Specs: openspec/changes/add-booking/specs/booking/spec.md ("A booking act
+ * Specs: openspec/specs/booking/spec.md ("A booking act
  * needs an application that can be booked", "Booking is by role", "Loan
  * operations see applications from approval onwards", "The bookings list",
  * "A booked loan is shown to whoever may open the application", "The

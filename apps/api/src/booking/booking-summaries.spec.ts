@@ -9,7 +9,7 @@ import {
 /**
  * The exact words the case history carries for a booking.
  *
- * Spec: openspec/changes/add-booking/specs/case-history/spec.md ("Booking
+ * Spec: openspec/specs/case-history/spec.md ("Booking
  * acts are recorded").
  */
 describe('booking summaries', () => {

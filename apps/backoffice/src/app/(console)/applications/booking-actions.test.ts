@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 
 /**
- * Spec: openspec/changes/add-booking/specs/booking/spec.md, "Console
+ * Spec: openspec/specs/booking/spec.md, "Console
  * bookings".
  */
 describe("bookingAction", () => {

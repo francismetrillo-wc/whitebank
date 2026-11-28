@@ -39,7 +39,7 @@ import {
 } from "./bookings";
 
 /**
- * Spec: openspec/changes/add-booking/specs/booking/spec.md, "Console
+ * Spec: openspec/specs/booking/spec.md, "Console
  * bookings" and "Console booked loan and failed booking".
  */
 
