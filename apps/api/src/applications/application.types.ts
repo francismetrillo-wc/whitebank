@@ -6,6 +6,8 @@ import type {
 } from '../booking/booking.types';
 import type { HistoryEntryView } from '../case-history/case-history.types';
 import type { DecisionView } from '../decisioning/decision.views';
+import type { ChecklistLine } from '../offers/offer-rules';
+import type { DocumentView, OfferView } from '../offers/offer.views';
 import type {
   ApprovedTermsView,
   RecommendationView,
@@ -206,6 +208,16 @@ export interface ApplicationView {
   status: ApplicationStatus;
   /** How it reached lending. Edition 2.0 only. */
   channel?: Channel;
+  /** Edition 2.0 only: the offer made to the borrower, once prepared. */
+  offer?: OfferView | null;
+  /** Edition 2.0 only: the documents of the case. */
+  documents?: DocumentView[];
+  /** Edition 2.0 only: the pre-booking checklist, from approval onwards. */
+  checklist?: ChecklistLine[] | null;
+  /** Edition 2.0 only: whether the signed-in user may ask for the offer. */
+  canPrepareOffer?: boolean;
+  /** Edition 2.0 only: why there is no offer, when one was tried. */
+  offerNotPrepared?: string | null;
   applicant: ApplicantView;
   product: ProductView;
   requestedAmountCentavos: number | null;

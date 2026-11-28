@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ApplicantCard, Fact } from "@/components/applicant-card";
 import { ApplicationForm } from "@/components/application-form";
 import { BookingCard } from "@/components/booking-card";
+import { OfferCard } from "@/components/offer-card";
 import { CaseHistory } from "@/components/case-history";
 import { ConsolePage } from "@/components/console-page";
 import { DecisionPanel } from "@/components/decision-panel";
@@ -27,8 +28,10 @@ import {
   tenorOrDash,
 } from "@/lib/applications";
 import { bookingNotice } from "@/lib/bookings";
+import { offerNotice } from "@/lib/offers";
 import {
   type Decision,
+  decisionBasis,
   describeDecision,
   outcomeLabel,
   replayNotice,
@@ -46,6 +49,7 @@ import { workFor } from "@/lib/navigation";
 import { reviewNotice } from "@/lib/review";
 import { getCurrentUser } from "@/lib/session";
 import { runDecisionAction, saveDraftAction } from "../actions";
+import { prepareOfferAction } from "../offer-actions";
 
 /** One value of a query parameter, however many times it was given. */
 const one = (value: string | string[] | undefined): string | undefined =>
@@ -94,6 +98,7 @@ async function ApplicationPage({
   const replayed = replay && replayNotice(replay);
   const ran = runNotice(one(query.run));
   const reviewed = reviewNotice(one(query.review), application.review);
+  const offerProblem = offerNotice(one(query.offer));
   const bookingProblem = bookingNotice(
     one(query.booking),
     application.bookingActions,
@@ -168,6 +173,11 @@ async function ApplicationPage({
           {bookingProblem.text}
         </Notice>
       )}
+      {offerProblem && (
+        <Notice testId="offer-notice" tone={offerProblem.tone}>
+          {offerProblem.text}
+        </Notice>
+      )}
 
       <ApplicantCard applicant={application.applicant} />
 
@@ -198,9 +208,8 @@ async function ApplicationPage({
           <CardHeader>
             <CardTitle>Decision</CardTitle>
             <CardDescription>
-              Made by the system from the application, the applicant on file and
-              the answers of the simulated screening service and credit bureau.
-              The decision shown is the latest one.
+              {decisionBasis(application.decision)} The decision shown is the
+              latest one.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-5">
@@ -245,6 +254,11 @@ async function ApplicationPage({
         recommendation={application.recommendation}
         recommendationCount={application.recommendationCount}
         review={application.review}
+      />
+
+      <OfferCard
+        application={application}
+        prepareAction={prepareOfferAction.bind(null, application.id)}
       />
 
       <BookingCard application={application} />

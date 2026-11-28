@@ -16,6 +16,7 @@ import { ApplicationEntity } from '../applications/application.entity';
 import {
   type ApplicationStatus,
   assertMove,
+  assertMoveInEditionTwo,
 } from '../applications/application.types';
 import { toApprovedTerms } from '../applications/application.views';
 import {
@@ -30,14 +31,18 @@ import {
 } from '../case-history/case-history.service';
 import { askProvider } from '../common/ask-provider';
 import { Clock } from '../common/clock';
+import { Edition } from '../config/edition';
 import type { EnvironmentVariables } from '../config/env.validation';
 import { philippineDate } from '../decisioning/policy/calendar';
+import { OfferService } from '../offers/offer.service';
+import { allMet } from '../offers/offer-rules';
+import { checklistNotPassed } from '../offers/offers.problems';
 import { makerChecker } from '../review/review.problems';
 import {
   type BookedTerms,
   type BookingAct,
   bookingActionsFor,
-  BOOKING_STATUSES,
+  listedForBooking,
   type BookingRefusal,
   coreAnswerDisagreement,
   disbursementDisagreement,
@@ -157,7 +162,14 @@ export class BookingService {
     private readonly config: ConfigService<EnvironmentVariables, true>,
     @Inject(CORE_BANKING_PORT) private readonly coreBanking: CoreBankingPort,
     @Inject(DISBURSEMENT_PORT) private readonly disbursement: DisbursementPort,
+    private readonly edition: Edition,
+    private readonly offers: OfferService,
   ) {}
+
+  /** True in edition 2.0, where a booking starts from a signed offer. */
+  private get journey(): boolean {
+    return this.edition.hasBorrowerJourney;
+  }
 
   /** A loan operations user submits an approved application for booking. */
   async submit(applicationId: string, actor: AuthenticatedUser): Promise<void> {
@@ -167,7 +179,26 @@ export class BookingService {
         lock: { mode: 'pessimistic_write' },
       });
       const existing = await this.bookingOf(manager, applicationId);
-      this.refuse(refusalFor('SUBMIT', actor.id, application, existing));
+      const refusal = refusalFor(
+        'SUBMIT',
+        actor.id,
+        application,
+        existing,
+        this.journey,
+      );
+      if (this.journey && application) {
+        // Edition 2.0: a booking needs a passed pre-booking checklist. It
+        // is worked out here, from the stored offer, under the
+        // application's lock (ADR-002 R2): for an application that is
+        // approved and not yet signed, and again for one that is ready,
+        // whose stored offer must still bear that out.
+        if (refusal === 'CHECKLIST_NOT_PASSED' || refusal === null) {
+          const lines =
+            (await this.offers.checklistFor(manager, application)) ?? [];
+          if (!allMet(lines)) throw checklistNotPassed(lines);
+        }
+      }
+      this.refuse(refusal);
       // Not null: refusalFor has just accepted it.
       const approved = application!;
 
@@ -187,7 +218,11 @@ export class BookingService {
       };
 
       const now = this.clock.now();
-      assertMove(approved.status, 'BOOKING_PENDING_CHECK');
+      if (this.journey) {
+        assertMoveInEditionTwo(approved.status, 'BOOKING_PENDING_CHECK');
+      } else {
+        assertMove(approved.status, 'BOOKING_PENDING_CHECK');
+      }
       await manager.insert(BookingEntity, {
         applicationId,
         // One key for the booking's whole life (ADR-004 R1).
@@ -278,7 +313,12 @@ export class BookingService {
             releasedAt: disbursement.releasedAt.toISOString(),
           }
         : null,
-      bookingActions: bookingActionsFor(viewer, application.status, booking),
+      bookingActions: bookingActionsFor(
+        viewer,
+        application.status,
+        booking,
+        this.journey,
+      ),
     };
   }
 
@@ -291,7 +331,7 @@ export class BookingService {
   async list(): Promise<BookingItemView[]> {
     return this.dataSource.transaction('REPEATABLE READ', async (manager) => {
       const applications = await manager.find(ApplicationEntity, {
-        where: { status: In([...BOOKING_STATUSES]) },
+        where: { status: In([...listedForBooking(this.journey)]) },
         relations: { applicant: true, product: true },
         order: { updatedAt: 'DESC', reference: 'DESC' },
         take: LIST_LIMIT,
@@ -338,7 +378,7 @@ export class BookingService {
       relations: { applicant: true },
     });
     const seenBooking = await this.bookingOf(manager, applicationId);
-    this.refuse(refusalFor(act, actor.id, seen, seenBooking));
+    this.refuse(refusalFor(act, actor.id, seen, seenBooking, this.journey));
     if (!seen || !seenBooking) {
       // An application awaiting a check or a retry always has its booking.
       throw new Error(`Application ${applicationId} has no booking to ${act}.`);
@@ -358,7 +398,9 @@ export class BookingService {
       // included (ADR-002 R2). If another request has moved the application
       // on in the meantime, this one stores nothing: it is refused with 409
       // although it has asked the services, which the key made safe.
-      this.refuse(refusalFor(act, actor.id, application, booking));
+      this.refuse(
+        refusalFor(act, actor.id, application, booking, this.journey),
+      );
       if (!application || !booking) {
         throw new Error(`Application ${applicationId} lost its booking.`);
       }
@@ -602,6 +644,10 @@ export class BookingService {
         throw wrongState(
           'The status of this application does not allow this booking action.',
         );
+      case 'CHECKLIST_NOT_PASSED':
+        // Reached only if the checklist was not looked at first, which
+        // the submission always does. Refused all the same.
+        throw checklistNotPassed([]);
       case 'OWN_BOOKING':
         // By user id, never by role (ADR-002 R3).
         throw makerChecker(

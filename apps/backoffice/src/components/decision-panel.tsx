@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   answeringProviders,
+  answeringProvidersText,
   type Decision,
   describeDecision,
 } from "@/lib/decisions";
@@ -54,7 +55,7 @@ export function DecisionPanel({
           {view.title}, made by the system on {view.decidedAt}.
           {view.simulated &&
             providers.length > 0 &&
-            ` The answers came from ${providers.join(" and ")}; no real provider was asked.`}
+            ` The answers came from ${answeringProvidersText(decision)}; no real provider was asked.`}
         </p>
       </div>
 

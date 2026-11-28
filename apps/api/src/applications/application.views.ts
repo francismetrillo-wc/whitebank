@@ -12,6 +12,7 @@ import type {
   RecommendationView,
   ReviewView,
 } from '../review/review.types';
+import type { OfferParts } from '../offers/offer.views';
 import type { ApplicantEntity } from './applicant.entity';
 import type { ApplicationEntity } from './application.entity';
 import type {
@@ -123,6 +124,8 @@ export interface ApplicationParts {
    * journey adds; in edition 1.0 it is as it always was (ADR-005 R4).
    */
   journey?: boolean;
+  /** Edition 2.0: the offer, the documents and the pre-booking checklist. */
+  offerParts?: OfferParts;
 }
 
 export const toApplicationView = (
@@ -139,12 +142,14 @@ export const toApplicationView = (
     disbursement,
     bookingActions,
     journey = false,
+    offerParts,
   }: ApplicationParts,
 ): ApplicationView => ({
   id: application.id,
   reference: application.reference,
   status: application.status,
   ...(journey ? { channel: application.channel } : {}),
+  ...(journey && offerParts ? offerParts : {}),
   applicant: toApplicantView(application.applicant, journey),
   product: toProductView(application.product),
   requestedAmountCentavos: application.requestedAmountCentavos,

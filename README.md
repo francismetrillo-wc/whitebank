@@ -417,25 +417,29 @@ for it**, and says so on every screen.
 
 ```
 borrower's app (page) --> loan microservice --> lending API (edition 2.0)
-   :4002                    :4003   |              :4001  |
-                                    |                     +--> fraud check :4005
-                                    +--> customer profile service :4004 <--+
+   :4002                    :4003  | |             :4001  |
+                                   | |                    +--> fraud check :4005
+                                   | +--> customer profile service :4004 <--+
+                                   +----> e-signature service :4006 <-------+
 ```
 
 When lending decides an application in edition 2.0 it asks the fraud check
 about the applicant and the customer profile service for the income on
 file, beside the credit bureau and the screening service (see "Policy
-version 2" under [The automated decision](#the-automated-decision)). The
-e-signature service (:4006) runs too, and answers on its own address, but
-nothing asks it yet: an approved application is not yet offered to the
-borrower for signature. That is the next part of this change
-(`openspec/changes/add-borrower-journey/tasks.md`, groups 6 and 7).
+version 2" under [The automated decision](#the-automated-decision)). When
+an application is approved, lending prepares an offer for the borrower,
+who accepts and signs it in the app (see "The offer, the signature and the
+checklist" below). The release of the funds to the borrower's account is
+the last part of this change
+(`openspec/changes/add-borrower-journey/tasks.md`, group 7): until then a
+booking in edition 2.0 releases the funds as edition 1.0 does.
 
 - **The borrower's app** (http://localhost:4002) opens with Maria Santos
   signed in; "Signed in as" switches to the other seeded customers. The
   sign-in is simulated: nobody types a password, and that is stated, not
   hidden. It shows the customer's savings account and loan application,
-  an Apply screen (an amount, a tenor, three consents), and notifications.
+  an Apply screen (an amount, a tenor, three consents), the offer to
+  accept and sign, and notifications.
 - **The loan microservice** is the page's only backend. It holds the
   credential that lets the app reach lending, so none is ever in a
   browser, and **it holds no lending rule**: it sends what the borrower
@@ -450,6 +454,64 @@ borrower for signature. That is the next part of this change
   the applications list and on the application.
 - **A safe-retry key** travels with every application from the app. Apply
   twice after no answer and there is still one application.
+
+**The offer, the signature and the checklist.** In edition 2.0 an approved
+application is not yet ready for booking: the borrower has to accept.
+
+1. **Lending prepares the offer** as soon as an application is approved,
+   by the policy or by an approver. It asks the simulated core banking
+   service for the cost of the loan (a quote: no account is opened, and
+   lending calculates none of it), the customer profile service for the
+   account that will receive the funds, and the e-signature service to
+   prepare the agreement. The application keeps its status, **Approved
+   automatically** or **Approved**, while the offer awaits the borrower.
+2. **The borrower opens the offer** from the dashboard of the app. It is
+   already filled in: the name, the amount, the term, the monthly rate,
+   the instalments, the total to repay, the receiving account, and the
+   name as signature. There is nothing to type and nothing to attach.
+   **Accept and sign** has the e-signature service record the signature,
+   and then tells lending.
+3. **Lending takes nobody's word for it.** The acceptance carries nothing:
+   lending asks the e-signature service whether the agreement is signed,
+   and by that customer, before it records anything. Not signed is refused
+   (422, `/problems/agreement-not-signed`); no usable answer is refused
+   with nothing recorded (503, `/problems/service-unavailable`), and can
+   be sent again. Pressing twice signs once and accepts once.
+4. **The pre-booking checklist** has four lines, each worked out by lending
+   from its own records, and nobody ticks one: the approval is complete,
+   the offer is accepted, the agreement is signed, a receiving account is
+   on file. It runs when the borrower signs; when all four are met the
+   application becomes **Ready for booking**, and only then can loan
+   operations submit it. Submitting earlier is refused (422,
+   `/problems/checklist-not-passed`) with each line not met listed.
+
+The staff console at http://localhost:4000 shows all of it on the
+application: the offer with its cost, **Documents**, and the checklist
+line by line. To see it: apply as Maria Santos for ₱150,000 over 24 months
+in the app, open **View your offer** (₱193,200.00 to repay in 24
+instalments of ₱8,050.00), then look at the application as
+`marco.bautista`: two lines met, two waiting for her, and no **Submit for
+booking**. Sign in the app, and the console shows four lines met.
+
+**An offer that could not be prepared.** If the core, the customer profile
+service or the e-signature service does not answer, the application stays
+approved with no offer, its history says which service it was, and loan
+operations or the supervisor presses **Prepare the offer** on the
+application. To see it: on the borrower's Simulation screen set the
+e-signature service to an outage, apply as Maria Santos, then open the
+application as `marco.bautista`. A customer with no account on file gets
+no offer, and the console says why; the borrower's page keeps reading
+"Received". Asking for an offer is refused for an application that is not
+approved (404, as one that is not loan operations' to see) and for one
+that already has an offer (409, `/problems/wrong-state`). An acceptance is
+refused for an application that does not exist or is still a draft (404)
+and for one with no offer awaiting the borrower (409).
+
+**What a document is here.** A line under Documents: the agreement, its
+envelope reference at the simulated e-signature service, and, once signed,
+the signature reference and the time. **No file is generated, kept or
+shown**, and there is no template and no certificate. An offer cannot be
+declined, withdrawn or changed, and does not expire.
 
 **Making one of them fail.** Open **Simulation** in the borrower's app. The
 loan microservice, the customer profile service and the e-signature
@@ -490,10 +552,12 @@ It is one personal loan, from application to booking. Left out on purpose:
 
 - **The borrower's side, for real.** Edition 1.0 has none: the loan
   officer captures the application. Edition 2.0 simulates what is described
-  above, so far the application, the dashboard and the notifications; it
-  is not a borrower-facing product, and there is no mobile app.
+  above, so far the application, the dashboard, the offer with its
+  signature, and the notifications; it is not a borrower-facing product,
+  and there is no mobile app.
 - **Documents.** No uploads, no bank-statement analysis, no generated loan
-  documents.
+  documents. Edition 2.0 records that an agreement was sent and signed at
+  a simulated e-signature service; there is no file behind it.
 - **After booking.** No repayments, collections, restructuring or closure,
   and a booking cannot be cancelled.
 - **Other products and configuration.** One seeded Personal Loan. Its
@@ -515,7 +579,7 @@ Every route needs a session except sign-in and the health check. "Any
 signed-in user" below means any staff member. Money is
 integer centavos in every request and response (`...Centavos`).
 
-The two routes under `/api/channel` exist in edition 2.0 only, and are for
+The routes under `/api/channel` exist in edition 2.0 only, and are for
 the borrower's app and nobody else: its backend sends the channel
 credential as a bearer token, not a session, and no staff role may call
 them ([ADR-005](docs/adr/005-two-editions-and-outside-simulated-services.md)).
@@ -551,6 +615,8 @@ In edition 1.0 they answer 404 to everyone.
 | `GET /api/simulation` | any signed-in user | How each simulated service will answer its next call |
 | `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU`, `SCREENING`, `CORE_BANKING` or `DISBURSEMENT` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
 | `POST /api/channel/applications` | the borrower's app, in edition 2.0 only | Receives a complete application for a customer, on the customer's behalf: created, submitted and decided in one request. Needs an `Idempotency-Key` header; a repeat creates nothing |
+| `POST /api/channel/applications/:id/offer/acceptance` | the borrower's app, in edition 2.0 only | The borrower accepted the offer and signed. Lending asks the e-signature service before it records anything; an offer accepted before is answered as it stands |
+| `POST /api/applications/:id/offer` | loan operations, loan operations supervisor, in edition 2.0 only | Asks for the offer of an approved application that has none to be prepared; answered with the application, prepared or not |
 | `GET /api/channel/customers/:customerReference/applications` | the borrower's app, in edition 2.0 only | Where a customer's applications stand, from every channel, newest first: no decision, score, reason or staff name |
 
 A refusal is an RFC 9457 problem document (`application/problem+json`) with a
@@ -563,6 +629,9 @@ stable `type`, and an `errors` list when it concerns particular fields.
 | 401 | `/problems/invalid-credentials` | Wrong username or password |
 | 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
 | 403 | `/problems/above-authority` | The amount is above the approver's authority limit, with both amounts stated |
+| 422 | `/problems/checklist-not-passed` | Edition 2.0: submitting for booking an approved application whose pre-booking checklist is not passed, each line not met listed |
+| 422 | `/problems/agreement-not-signed` | Edition 2.0: accepting an offer whose agreement the e-signature service does not show as signed by the customer |
+| 503 | `/problems/service-unavailable` | Edition 2.0: an acceptance for which the e-signature service gave no usable answer. Nothing was recorded, and the request can be sent again |
 | 409 | `/problems/safe-retry-key-reused` | Edition 2.0: the borrower's app sent a safe-retry key that was already used for another customer |
 | 403 | `/problems/maker-checker` | The caller made the recommendation, or submitted the booking, and so cannot act on it |
 | 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name, or an application that is not this role's to see |
@@ -609,7 +678,7 @@ Where the tests for each thing are:
 | What is tested | Where |
 |---|---|
 | The decision rules: knockouts before any score, every band at its boundary, each referral trigger; approve, refer and decline | `apps/api/src/decisioning/policy/policy-v1.spec.ts`, `apps/api/test/decisions.e2e-spec.ts` |
-| Edition 2.0: policy v2's fraud flag and income mismatch at their boundaries; that v2 has every number of v1 and decides as v1 does over 73,920 combinations; a fraud check or profile service that does not answer; replay of a v1 record in edition 2.0 | `apps/api/src/decisioning/policy/policy-v2.spec.ts`, `apps/api/test/decisions-v2.e2e-spec.ts`, `apps/api/src/simulators/outside-adapters.spec.ts` |
+| Edition 2.0: policy v2's fraud flag and income mismatch at their boundaries; that v2 has every number of v1 and decides as v1 does over 73,920 combinations on v1's lines and 5,184 more with other tenors, incomes and amounts; a fraud check or profile service that does not answer; replay of a v1 record in edition 2.0 | `apps/api/src/decisioning/policy/policy-v2.spec.ts`, `apps/api/test/decisions-v2.e2e-spec.ts`, `apps/api/src/simulators/outside-adapters.spec.ts` |
 | A stored decision replays to the same result, and one that was altered does not | `apps/api/test/decisions.e2e-spec.ts`, `apps/api/src/decisioning/decision.service.spec.ts` |
 | Amounts and tenors outside the product's limits; incomplete applications | `apps/api/test/applications.e2e-spec.ts`, `apps/api/src/applications/application-rules.spec.ts` |
 | Role boundaries: every route, as every role and with no session | `apps/api/test/access-matrix.e2e-spec.ts`, `apps/api/test/access-rules.e2e-spec.ts`, and with each feature's tests |
@@ -621,6 +690,7 @@ Where the tests for each thing are:
 | What the database itself refuses; migrations undone and applied again | `apps/api/test/lending-schema.e2e-spec.ts`, `apps/api/test/migrations.e2e-spec.ts` |
 | The staff console: its wording, forms and server actions | `apps/backoffice/src/**/*.test.ts` and `*.test.tsx` |
 | Edition 2.0: the app's identity, an application from the app by the same rules, the safe-retry key, what the app is told, and that edition 1.0 has none of it | `apps/api/test/channel.e2e-spec.ts`, `apps/api/test/access-matrix.e2e-spec.ts` (every route in both editions) |
+| Edition 2.0: the offer prepared after every kind of approval, its cost the core's quote; an offer that could not be prepared, and prepared again; acceptance on the e-signature service's word alone; the four lines of the checklist; a booking refused until they are met; what the database refuses of an offer | `apps/api/test/offers.e2e-spec.ts`, `apps/api/src/offers/offer-rules.spec.ts`, `apps/api/src/booking/booking-rules-edition-two.spec.ts` |
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
 | The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 
@@ -636,11 +706,14 @@ Its header says which code it covered and when.
 The browser tests in `qa/tests` take every flow through the console as
 its users would: signing in as each role, capturing an application, a loan
 approved automatically and booked, a referred loan reviewed, approved within
-an authority limit and booked, and a service that fails with its retry. To
-watch them in a visible browser, slowed enough to follow:
+an authority limit and booked, and a service that fails with its retry. The
+tests named `*.v2.spec.ts` do the same for edition 2.0, starting in the
+borrower's app: applying, the offer, signing, and what the console shows
+at each step. To watch them in a visible browser, slowed enough to follow:
 
 ```bash
-pnpm --filter @whitebank/qa system-test:watch
+pnpm --filter @whitebank/qa system-test:watch      # edition 1.0
+pnpm --filter @whitebank/qa system-test:watch:v2   # edition 2.0, with the borrower's app
 ```
 
 They add applications to the database they run against. See "Starting

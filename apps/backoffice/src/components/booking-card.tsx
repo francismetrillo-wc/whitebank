@@ -48,13 +48,20 @@ export function BookingCard({
     | "loanAccount"
     | "disbursement"
     | "bookingActions"
+    | "offer"
   >;
 }) {
   const { booking, loanAccount, disbursement, bookingActions, status } =
     application;
   const links = bookingLinks(application.id, bookingActions);
   const blocked = bookingBlockedText(bookingActions);
-  const waiting = bookingWaitingText(status, bookingActions);
+  // Edition 2.0 returns an offer part with every application; edition 1.0
+  // returns none.
+  const waiting = bookingWaitingText(
+    status,
+    bookingActions,
+    application.offer !== undefined,
+  );
   if (!booking && !loanAccount && links.length === 0 && !waiting) return null;
 
   const described = booking && describeBooking(booking);
@@ -109,8 +116,8 @@ export function BookingCard({
               <code data-testid="booking-key" className="break-all">
                 {described.key}
               </code>
-              . Every attempt is sent with this key, so a repeated request
-              opens no second account and releases no funds twice.
+              . Every attempt is sent with this key, so a repeated request opens
+              no second account and releases no funds twice.
             </p>
             {earlier && (
               <p
@@ -163,13 +170,22 @@ export function BookingCard({
                     <th scope="col" className="px-4 py-2 font-medium">
                       Due
                     </th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                    <th
+                      scope="col"
+                      className="px-4 py-2 text-right font-medium"
+                    >
                       Principal
                     </th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                    <th
+                      scope="col"
+                      className="px-4 py-2 text-right font-medium"
+                    >
                       Interest
                     </th>
-                    <th scope="col" className="px-4 py-2 text-right font-medium">
+                    <th
+                      scope="col"
+                      className="px-4 py-2 text-right font-medium"
+                    >
                       Instalment
                     </th>
                   </tr>

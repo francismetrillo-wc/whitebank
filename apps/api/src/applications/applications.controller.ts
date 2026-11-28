@@ -3,6 +3,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/access.decorators';
 import type { AuthenticatedUser } from '../auth/staff';
 import { assertEmptyBody } from '../common/empty-body';
+import { EditionTwoOnly } from '../config/edition.guard';
 import { IdParam } from '../common/id-param';
 import { DeclineDto, RecommendDto, ReturnDto } from '../review/review.dto';
 import { CreateApplicationDto, UpdateApplicationDto } from './application.dto';
@@ -163,6 +164,26 @@ export class ApplicationsController {
   ): Promise<ApplicationView> {
     assertEmptyBody(body);
     return this.applications.escalate(id, user);
+  }
+
+  /**
+   * Edition 2.0 only. Asks for the offer of an approved application that
+   * has none to be prepared: the cost from the core, the receiving account
+   * from the customer profile service, and the agreement at the
+   * e-signature service. Answered with the application, prepared or not.
+   * The request carries nothing.
+   */
+  @EditionTwoOnly()
+  @Roles('LOAN_OPS', 'LOAN_OPS_SUPERVISOR')
+  @Post(':id/offer')
+  @HttpCode(200)
+  prepareOffer(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.prepareOffer(id, user);
   }
 
   /**

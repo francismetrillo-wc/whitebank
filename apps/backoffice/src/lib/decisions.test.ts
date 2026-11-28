@@ -7,6 +7,8 @@ import {
 } from "@/test-support/decisions";
 import {
   answeringProviders,
+  answeringProvidersText,
+  decisionBasis,
   type DecisionResult,
   describeDecision,
   missingServices,
@@ -351,5 +353,57 @@ describe("scoreText", () => {
     expect(scoreText({ score: null, grade: null })).toBe(
       "No score was calculated.",
     );
+  });
+});
+
+describe("a decision of edition 2.0 names the two services it also asked", () => {
+  const answered = (provider: string) => ({
+    status: "ANSWERED" as const,
+    answer: { provider: { provider, mode: "SIMULATED" } },
+  });
+  const inputs = {
+    decisionDate: "2026-12-01",
+    screening: answered("simulated-screening"),
+    bureau: answered("simulated-credit-bureau"),
+  };
+  const editionTwo = {
+    ...inputs,
+    fraud: answered("simulated-fraud-check"),
+    incomeOnFile: answered("simulated-customer-profile"),
+  };
+
+  it("a decision of edition 1.0 reads as it always did", () => {
+    expect(decisionBasis({ inputs })).toBe(
+      "Made by the system from the application, the applicant on file and the answers of the simulated screening service and credit bureau.",
+    );
+    expect(decisionBasis(null)).toBe(decisionBasis({ inputs }));
+    expect(answeringProvidersText({ inputs })).toBe(
+      "simulated-credit-bureau and simulated-screening",
+    );
+    expect(missingServices({ inputs })).toEqual([]);
+  });
+
+  it("one of edition 2.0 names the fraud check and the customer profile service too", () => {
+    expect(decisionBasis({ inputs: editionTwo })).toBe(
+      "Made by the system from the application, the applicant on file and the answers of the simulated screening service, credit bureau, fraud check and customer profile service.",
+    );
+    expect(answeringProvidersText({ inputs: editionTwo })).toBe(
+      "simulated-credit-bureau, simulated-screening, simulated-fraud-check and simulated-customer-profile",
+    );
+  });
+
+  it("and says which of them did not answer", () => {
+    const missing = missingServices({
+      inputs: {
+        ...editionTwo,
+        fraud: { status: "UNAVAILABLE", reason: "OUTAGE" },
+        incomeOnFile: { status: "UNAVAILABLE", reason: "TIMEOUT" },
+      },
+    });
+
+    expect(missing).toEqual([
+      "The fraud check did not answer: it was unavailable.",
+      "The customer profile service did not answer: it took too long to answer.",
+    ]);
   });
 });

@@ -59,10 +59,32 @@ export const isLoanOperations = (role: Role): boolean =>
  * Loan operations see an application from its approval onwards. Before
  * that it is answered to them as not found (ADR-002 R6).
  */
-export const visibleToLoanOperations = (status: ApplicationStatus): boolean =>
-  BOOKING_STATUSES.includes(status);
+export const visibleToLoanOperations = (
+  status: ApplicationStatus,
+  journey = false,
+): boolean =>
+  BOOKING_STATUSES.includes(status) ||
+  // Edition 2.0: an application whose offer the borrower has signed.
+  (journey && status === READY_FOR_BOOKING);
 
-export type BookingRefusal = 'NOT_FOUND' | 'WRONG_STATE' | 'OWN_BOOKING';
+/**
+ * Edition 2.0 (ADR-005 R2): the one status an application is submitted for
+ * booking from, in place of the approved statuses.
+ */
+const READY_FOR_BOOKING: ApplicationStatus = 'READY_FOR_BOOKING';
+
+/** The statuses the bookings list shows, in an edition. */
+export const listedForBooking = (
+  journey: boolean,
+): readonly ApplicationStatus[] =>
+  journey ? [...BOOKING_STATUSES, READY_FOR_BOOKING] : BOOKING_STATUSES;
+
+export type BookingRefusal =
+  | 'NOT_FOUND'
+  | 'WRONG_STATE'
+  | 'OWN_BOOKING'
+  /** Edition 2.0: approved, but the pre-booking checklist is not passed. */
+  | 'CHECKLIST_NOT_PASSED';
 
 /**
  * Why an act is refused, or null when it may go ahead. In a fixed order, so
@@ -72,15 +94,26 @@ export type BookingRefusal = 'NOT_FOUND' | 'WRONG_STATE' | 'OWN_BOOKING';
  * before all of these and is the route's.
  *
  * The maker is compared by user id, never by role (ADR-002 R3).
+ *
+ * In edition 2.0 (`journey`) a submission needs an application that is
+ * ready for booking. One that is approved and not yet ready is refused for
+ * its checklist (422), after the refusals above: the borrower has not
+ * accepted and signed. Whether a ready application's checklist is in fact
+ * passed is looked at by the service, from the stored offer.
  */
 export function refusalFor(
   act: BookingAct,
   actorId: string,
   application: { status: ApplicationStatus } | null,
   booking: { madeByUserId: string } | null,
+  journey = false,
 ): BookingRefusal | null {
-  if (!application || !visibleToLoanOperations(application.status)) {
+  if (!application || !visibleToLoanOperations(application.status, journey)) {
     return 'NOT_FOUND';
+  }
+  if (journey && act === 'SUBMIT') {
+    if (APPROVED.includes(application.status)) return 'CHECKLIST_NOT_PASSED';
+    return application.status === READY_FOR_BOOKING ? null : 'WRONG_STATE';
   }
   if (!NEEDED[act].includes(application.status)) return 'WRONG_STATE';
   if (act === 'CHECK' && booking?.madeByUserId === actorId) {
@@ -105,11 +138,12 @@ export function bookingActionsFor(
   viewer: { id: string; role: Role },
   status: ApplicationStatus,
   booking: { madeByUserId: string } | null,
+  journey = false,
 ): BookingActions {
   const actions: BookingAction[] = [];
   let blocked: BookingBlock | null = null;
   for (const act of ACTS_OF[viewer.role] ?? []) {
-    const refusal = refusalFor(act, viewer.id, { status }, booking);
+    const refusal = refusalFor(act, viewer.id, { status }, booking, journey);
     if (refusal === null) actions.push(act);
     else if (refusal === 'OWN_BOOKING') blocked = 'OWN_BOOKING';
   }

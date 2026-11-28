@@ -34,7 +34,9 @@ const PROFILE = {
 
 type Answer =
   | { status: number; body?: unknown; raw?: string; location?: string }
-  | 'SILENCE';
+  | 'SILENCE'
+  // The status and the start of an answer, and then nothing more.
+  | 'STALL';
 
 describe('the adapters to the outside services', () => {
   let server: Server;
@@ -49,6 +51,11 @@ describe('the adapters to the outside services', () => {
       request.on('end', () => {
         asked.push({ method: request.method, url: request.url, body });
         if (answer === 'SILENCE') return;
+        if (answer === 'STALL') {
+          response.writeHead(200, { 'Content-Type': 'application/json' });
+          response.write('{"flagged":');
+          return;
+        }
         response.writeHead(answer.status, {
           'Content-Type': 'application/json',
           ...(answer.location ? { Location: answer.location } : {}),
@@ -134,6 +141,16 @@ describe('the adapters to the outside services', () => {
 
       answer = 'SILENCE';
       const started = Date.now();
+      await expect(fraud(300).check(SUBJECT)).rejects.toEqual(
+        unavailable('TIMEOUT'),
+      );
+      expect(Date.now() - started).toBeGreaterThanOrEqual(290);
+    });
+
+    it('reports an answer that starts and never finishes as a timeout, not as an answer', async () => {
+      answer = 'STALL';
+      const started = Date.now();
+
       await expect(fraud(300).check(SUBJECT)).rejects.toEqual(
         unavailable('TIMEOUT'),
       );

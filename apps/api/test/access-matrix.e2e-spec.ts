@@ -57,8 +57,10 @@ import {
 /** A caller: one of the seeded users, the borrower's app, or nobody. */
 type Caller = StaffName | 'nobody' | 'app';
 const CALLERS: Caller[] = ['paolo', 'rina', 'ben', 'marco', 'ella', 'nobody'];
-/** How the README words a route that only the borrower's app may call. */
-const THE_APP = "the borrower's app, in edition 2.0 only";
+/** How the README ends the "Who" of a route that exists in edition 2.0 only. */
+const EDITION_TWO_ONLY = ', in edition 2.0 only';
+/** How the README words the borrower's app. */
+const THE_APP = "the borrower's app";
 const EVERYONE = Object.keys(STAFF) as StaffName[];
 
 /** The words of the README's "Who" column, and the users they mean. */
@@ -79,8 +81,10 @@ interface Route {
   open: boolean;
   /** The users whose role may use the route. */
   allowed: StaffName[];
-  /** A route of edition 2.0, for the borrower's app and nobody else. */
+  /** For the borrower's app and nobody else. */
   forTheApp: boolean;
+  /** A route of edition 2.0: in edition 1.0 it answers 404 to everyone. */
+  editionTwoOnly: boolean;
 }
 
 /**
@@ -98,28 +102,22 @@ function routesOfTheReadme(): Route[] {
       /^\| `(GET|POST|PATCH|PUT|DELETE) (\/api\/[^`]+)` \| ([^|]+) \|/gm,
     ),
   ].map(([, method, path, cell]) => {
+    const editionTwoOnly = cell.trim().endsWith(EDITION_TWO_ONLY);
     const who = cell.trim();
-    if (who === 'anyone') {
+    const named = editionTwoOnly ? who.slice(0, -EDITION_TWO_ONLY.length) : who;
+    const route = { method, path, who, editionTwoOnly };
+    if (named === 'anyone') {
       return {
-        method,
-        path,
-        who,
+        ...route,
         open: true,
         allowed: EVERYONE,
         forTheApp: false,
       } as Route;
     }
-    if (who === THE_APP) {
-      return {
-        method,
-        path,
-        who,
-        open: false,
-        allowed: [],
-        forTheApp: true,
-      } as Route;
+    if (named === THE_APP) {
+      return { ...route, open: false, allowed: [], forTheApp: true } as Route;
     }
-    const roles = who
+    const roles = named
       .split(';')
       // What follows "once" is a condition on the application.
       .map((part) => part.split(', once')[0])
@@ -133,14 +131,7 @@ function routesOfTheReadme(): Route[] {
       }
       return WHO[role];
     });
-    return {
-      method,
-      path,
-      who,
-      open: false,
-      allowed,
-      forTheApp: false,
-    } as Route;
+    return { ...route, open: false, allowed, forTheApp: false } as Route;
   });
 }
 
@@ -242,7 +233,7 @@ describe.each([
             ? route.forTheApp || route.open
             : who !== 'nobody' && route.allowed.includes(who);
 
-        if (route.forTheApp && edition === '1.0') {
+        if (route.editionTwoOnly && edition === '1.0') {
           // A route of edition 2.0 is not there in edition 1.0, whoever
           // asks (ADR-005 R3).
           expect(answer).toEqual({

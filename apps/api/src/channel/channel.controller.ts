@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Headers,
+  HttpCode,
   Param,
   Post,
   Res,
@@ -12,6 +13,8 @@ import type { Response } from 'express';
 import { ApplicationsService } from '../applications/applications.service';
 import { CurrentUser, Roles } from '../auth/access.decorators';
 import { type AuthenticatedUser, CHANNEL_ROLE } from '../auth/staff';
+import { assertEmptyBody } from '../common/empty-body';
+import { IdParam } from '../common/id-param';
 import { RequestValidationException } from '../common/problem-details';
 import { EditionTwoOnly } from '../config/edition.guard';
 import type { BorrowerApplicationView } from './borrower-view';
@@ -79,5 +82,23 @@ export class ChannelController {
     @Param('customerReference') customerReference: string,
   ): Promise<BorrowerApplicationView[]> {
     return this.applications.listForCustomer(customerReference);
+  }
+
+  /**
+   * The borrower accepted the offer and signed, as the app's backend
+   * reports it. Lending asks the e-signature service whether the agreement
+   * is signed before it records anything; an offer accepted before is
+   * answered as it stands, so a repeat is safe. The request carries
+   * nothing.
+   */
+  @Post('applications/:id/offer/acceptance')
+  @HttpCode(200)
+  acceptOffer(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() channel: AuthenticatedUser,
+  ): Promise<BorrowerApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.acceptOffer(id, channel);
   }
 }

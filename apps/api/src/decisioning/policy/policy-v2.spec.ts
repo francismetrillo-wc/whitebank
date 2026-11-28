@@ -638,4 +638,87 @@ describe('with nothing for its two rules to find, v2 decides exactly as v1 does'
       ]);
     }
   });
+
+  /**
+   * The grid above holds the tenor and the income still and asks for no
+   * amount at or under the cap a thin file puts on the recommendation.
+   * This one moves those three: amounts under the cap, on it and one
+   * centavo over; the shortest and the longest tenor beside the usual one;
+   * a small and a large income, each with obligations at 0%, 30%, one
+   * centavo over 40% and one over 50% of it.
+   */
+  it('and over 5,184 more, with other tenors, other incomes and amounts around the thin-file cap', () => {
+    const smallAmounts = [
+      5_000_000,
+      V1.thinFileRecommendedCapCentavos,
+      V1.thinFileRecommendedCapCentavos + 1,
+      15_000_000,
+    ];
+    const tenors = [12, 24, 36];
+    const incomes = [3_000_000, 7_800_000, 20_000_000];
+    // Of whichever income: none, 30%, one centavo over 40%, one over 50%.
+    const shares = (income: number) => [
+      0,
+      (income * 30) / 100,
+      (income * 40) / 100 + 1,
+      (income * 50) / 100 + 1,
+    ];
+    const more: Changes[] = [];
+    for (const amount of smallAmounts)
+      for (const tenor of tenors)
+        for (const income of incomes)
+          for (const obligation of shares(income))
+            for (const bureau of [
+              fullFile(),
+              fullFile({ bureauScore: 640 }),
+              fullFile({ bureauScore: 640, missedPaymentLast12Months: true }),
+              thinFile(),
+              fullFile({ existingDefault: true }),
+              'UNAVAILABLE' as const,
+            ])
+              for (const screening of [
+                cleared(),
+                cleared({ sanctionsMatch: true }),
+                'UNAVAILABLE' as const,
+              ])
+                for (const employedSince of ['2019-06-01', '2026-06-01'])
+                  more.push({
+                    amount,
+                    tenor,
+                    income,
+                    obligations: obligation,
+                    bureau,
+                    screening,
+                    employedSince,
+                  });
+    // 4 amounts x 3 tenors x 3 incomes x 4 shares x 6 files x 3 screenings x 2.
+    expect(more.length).toBe(5_184);
+
+    const recommended = new Set<number>();
+    const tenorsSeen = new Set<number>();
+    const outcomes = new Set<string>();
+    for (const changes of more) {
+      const given = inputs(changes);
+      const v1 = decideV1(without(given, 'fraud', 'incomeOnFile'));
+      const v2 = decideV2(given);
+      outcomes.add(v1.outcome);
+      if (v1.recommendedTerms) {
+        recommended.add(v1.recommendedTerms.amountCentavos);
+        tenorsSeen.add(v1.recommendedTerms.tenorMonths);
+      }
+
+      expect({
+        ...v2,
+        policyVersion: v1.policyVersion,
+        rules: v2.rules.filter((one) => !NEW_RULES.includes(one.id)),
+      }).toEqual(v1);
+    }
+
+    // It reaches what it is for: a recommendation left as asked under the
+    // cap, one cut to the cap, and every tenor.
+    expect([...outcomes].sort()).toEqual(['APPROVE', 'DECLINE', 'REFER']);
+    expect(recommended.has(5_000_000)).toBe(true);
+    expect(recommended.has(V1.thinFileRecommendedCapCentavos)).toBe(true);
+    expect([...tenorsSeen].sort((a, b) => a - b)).toEqual([12, 24, 36]);
+  });
 });

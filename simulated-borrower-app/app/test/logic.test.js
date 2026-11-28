@@ -11,10 +11,12 @@ import {
   formatPesos,
   formatWhen,
   formatWholePesos,
+  instalmentsText,
   lastFour,
   newKey,
   nextCallWords,
   notificationWords,
+  rateText,
   statusSentence,
   statusWords,
   TENORS_MONTHS,
@@ -56,6 +58,41 @@ describe("amounts are shown exactly, from whole centavos", () => {
   it("an account is shown by its last four characters", () => {
     expect(lastFour("SAV-10004821")).toBe("4821");
     expect(lastFour("SAV-10007356")).toBe("7356");
+  });
+});
+
+describe("an offer's rate and instalments are written exactly", () => {
+  it.each([
+    [120, "1.20% a month"],
+    [160, "1.60% a month"],
+    [140, "1.40% a month"],
+    [5, "0.05% a month"],
+    [1000, "10.00% a month"],
+    [0, "0.00% a month"],
+  ])("%i basis points is %s", (basisPoints, text) => {
+    expect(rateText(basisPoints)).toBe(text);
+  });
+
+  it("a rate that is not a whole number of basis points is not shown as one", () => {
+    expect(rateText(1.5)).toBe("-");
+    expect(rateText(-1)).toBe("-");
+  });
+
+  it("equal instalments are named once, and a last one that differs is named", () => {
+    expect(
+      instalmentsText({
+        instalments: 24,
+        regularInstalmentCentavos: 805_000,
+        lastInstalmentCentavos: 805_000,
+      }),
+    ).toBe("24 instalments of ₱8,050.00");
+    expect(
+      instalmentsText({
+        instalments: 36,
+        regularInstalmentCentavos: 525_333,
+        lastInstalmentCentavos: 525_345,
+      }),
+    ).toBe("35 instalments of ₱5,253.33 and a last one of ₱5,253.45");
   });
 });
 
@@ -138,6 +175,26 @@ describe("notifications", () => {
       title: "Application received",
       text: "APP-000001, for ₱150,000.00.",
     });
+  });
+
+  it("an offer ready and an agreement signed each say so, with the reference", () => {
+    expect(
+      notificationWords({
+        kind: "OFFER_READY",
+        reference: "APP-000001",
+        amountCentavos: 12_000_000,
+      }),
+    ).toEqual({
+      title: "Your offer is ready",
+      text: "APP-000001: ₱120,000.00 is offered to you. Open it to accept and sign.",
+    });
+    expect(
+      notificationWords({
+        kind: "SIGNED",
+        reference: "APP-000001",
+        amountCentavos: 12_000_000,
+      }).title,
+    ).toBe("Agreement signed");
   });
 
   it("the count is of those not yet seen", () => {

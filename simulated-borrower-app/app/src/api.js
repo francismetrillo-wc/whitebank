@@ -63,6 +63,16 @@ export function createApi(config) {
         body: chosen,
         headers: { "Idempotency-Key": key },
       }),
+    /**
+     * The borrower accepts the offer of one of their applications and signs.
+     * @param {string} reference
+     * @param {string} applicationId
+     */
+    acceptOffer: (reference, applicationId) =>
+      call(
+        "POST",
+        `${customer(reference)}/applications/${encodeURIComponent(applicationId)}/offer/acceptance`,
+      ),
     simulation: () => call("GET", "/simulation"),
     /** @param {string} service @param {string} nextCall */
     setNextCall: (service, nextCall) =>

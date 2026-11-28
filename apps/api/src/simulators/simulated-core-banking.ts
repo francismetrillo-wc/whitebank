@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import {
   type CoreBankingPort,
   type LoanAccount,
+  type LoanQuote,
+  type LoanQuotePort,
+  type LoanQuoteRequest,
   type OpenLoanAccountRequest,
   ProviderUnavailableError,
   RELEASE_PROVIDER_MODE,
@@ -12,6 +15,9 @@ import { repaymentSchedule, TermsRefusedError } from './repayment-schedule';
 import { SimulatorSwitches } from './simulator-switches.service';
 
 export const SIMULATED_CORE_BANKING = 'simulated-core-banking';
+
+/** A day for the schedule function when only amounts are wanted. */
+const QUOTE_DATE = '2000-01-01';
 
 /** One account as the simulator's own table returns it. */
 interface StoredAccount {
@@ -40,7 +46,7 @@ interface StoredAccount {
  * is a provider's own storage, never part of a lending transaction.
  */
 @Injectable()
-export class SimulatedCoreBanking implements CoreBankingPort {
+export class SimulatedCoreBanking implements CoreBankingPort, LoanQuotePort {
   constructor(
     private readonly dataSource: DataSource,
     private readonly switches: SimulatorSwitches,
@@ -60,6 +66,49 @@ export class SimulatedCoreBanking implements CoreBankingPort {
       return new Promise<LoanAccount>(() => {});
     }
     return account;
+  }
+
+  /**
+   * What a loan on these terms would cost, by the arithmetic an account is
+   * opened with: the same function, so a quote and the account later
+   * opened on its terms cannot differ. It opens nothing and stores
+   * nothing, and so takes no key (ADR-005 R10). Like any call, it uses up
+   * a failure armed at core banking.
+   */
+  async quoteLoan(request: LoanQuoteRequest): Promise<LoanQuote> {
+    const behaviour = await this.switches.takeNext('CORE_BANKING');
+    if (behaviour === 'OUTAGE') {
+      throw new ProviderUnavailableError(SIMULATED_CORE_BANKING, 'OUTAGE');
+    }
+    if (behaviour === 'TIMEOUT') {
+      // Nothing to have done: a quote changes nothing. The answer is lost.
+      return new Promise<LoanQuote>(() => {});
+    }
+    // An instalment's amount does not depend on the day the account is
+    // opened; only its due date does, and a quote gives no dates. Any day
+    // the schedule accepts serves.
+    const schedule = repaymentSchedule({
+      principalCentavos: request.principalCentavos,
+      tenorMonths: request.tenorMonths,
+      monthlyRateBp: request.monthlyRateBp,
+      openingDate: QUOTE_DATE,
+    });
+    const instalments = schedule.instalments;
+    return {
+      provider: {
+        provider: SIMULATED_CORE_BANKING,
+        mode: RELEASE_PROVIDER_MODE,
+      },
+      principalCentavos: request.principalCentavos,
+      tenorMonths: request.tenorMonths,
+      monthlyRateBp: request.monthlyRateBp,
+      interestCentavos: schedule.interestCentavos,
+      totalRepayableCentavos: schedule.totalRepayableCentavos,
+      instalments: instalments.length,
+      regularInstalmentCentavos: instalments[0].amountCentavos,
+      lastInstalmentCentavos:
+        instalments[instalments.length - 1].amountCentavos,
+    };
   }
 
   private async open(request: OpenLoanAccountRequest): Promise<LoanAccount> {

@@ -473,7 +473,7 @@ describe('Lending tables (real PostgreSQL)', () => {
         'being emptied together with its application',
         // Every table that refers to an application is named; the table
         // under test comes first, so its own guard is the one that answers.
-        'TRUNCATE decision_records, recommendations, case_history, disbursements, repayment_instalments, loan_accounts, bookings, applications',
+        'TRUNCATE decision_records, recommendations, case_history, disbursements, repayment_instalments, loan_accounts, bookings, offers, applications',
       ],
     ])('refuse %s once written', async (_label, statement) => {
       const applicationId = await referredApplication();

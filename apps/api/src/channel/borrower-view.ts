@@ -3,6 +3,8 @@ import type {
   ApplicationStatus,
   Channel,
 } from '../applications/application.types';
+import type { OfferEntity } from '../offers/offer.entity';
+import { type OfferView, toOfferView } from '../offers/offer.views';
 
 /**
  * Where an application stands, as its borrower is told. Five words, and
@@ -60,12 +62,18 @@ export interface BorrowerApplicationView {
   requestedTenorMonths: number;
   /** ISO 8601, UTC. */
   submittedAt: string;
+  /**
+   * The offer, once prepared: the terms, what the loan costs, the account
+   * the funds go to and the agreement, each part naming the provider that
+   * produced it. Null until then.
+   */
+  offer: OfferView | null;
 }
 
 /** The borrower's view of an application that is past a draft. */
 export function toBorrowerView(
   application: ApplicationEntity,
-  offerAwaitsBorrower = false,
+  offer: OfferEntity | null = null,
 ): BorrowerApplicationView {
   if (
     application.status === 'DRAFT' ||
@@ -80,9 +88,13 @@ export function toBorrowerView(
     id: application.id,
     reference: application.reference,
     channel: application.channel,
-    borrowerStatus: borrowerStatusOf(application.status, offerAwaitsBorrower),
+    borrowerStatus: borrowerStatusOf(
+      application.status,
+      offer !== null && offer.acceptedAt === null,
+    ),
     requestedAmountCentavos: application.requestedAmountCentavos,
     requestedTenorMonths: application.requestedTenorMonths,
     submittedAt: application.submittedAt.toISOString(),
+    offer: offer ? toOfferView(offer) : null,
   };
 }

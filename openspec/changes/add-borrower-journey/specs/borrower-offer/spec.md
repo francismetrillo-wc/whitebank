@@ -310,7 +310,7 @@ to set a line.
 #### Scenario: No route sets a line
 - **GIVEN** Maria Santos's application, `AUTO_APPROVED` with its offer awaiting her, and Marco Bautista signed in
 - **WHEN** he sends the checklist, with every line met, by PUT and by POST to the application's address, and by PUT, PATCH and POST to that address followed by `/checklist`
-- **THEN** each is refused with status 404 and the problem type `/problems/not-found`, and the checklist is unchanged
+- **THEN** each is refused with status 404 and the problem type `about:blank`, as any address that no route answers is, and the checklist is unchanged
 
 ### Requirement: The checklist is run when the borrower signs
 When an acceptance is recorded the system SHALL work out the checklist in
