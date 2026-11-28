@@ -35,7 +35,9 @@ docker compose up --build
 | API reference (local run only) | http://localhost:3001/api/docs |
 
 The API applies pending database migrations and seeds the demo data when it
-starts.
+starts. Ports 3000, 3001 and 5432 have to be free; if PostgreSQL already
+uses 5432 on your machine, start with `DB_PORT=5433 docker compose up
+--build`.
 
 **Starting again.** Applications and their histories are permanent: nothing
 in the system deletes them, and the database refuses to. To go back to the
@@ -66,8 +68,9 @@ the demo password `whitebank-demo`, and the sign-in page lists them.
 | Ella Reyes | `ella.reyes` | Loan operations supervisor |
 
 There are two approvers so that an authority limit can actually be exceeded
-(a personal loan is at most ₱500,000), and two loan operations users so that
-whoever submits a booking is never the one who checks it.
+(a personal loan is at most ₱500,000), and a loan operations user and a
+supervisor so that a booking is submitted by one person and checked by
+another.
 
 What each role may do is decided by the API on every request. The console
 only presents: its sign-in page and its redirects are conveniences, not
@@ -358,6 +361,31 @@ application (referred, no score, `R-BUREAU-UNAVAILABLE`), then open it and
 choose **Run the decision again** (approved, 742). The booking's is
 described above.
 
+### What this release does not do
+
+It is one personal loan, from application to booking. Left out on purpose:
+
+- **The borrower's side.** No borrower application or portal, no acceptance
+  of an offer and no e-signature: the loan officer captures the application
+  and the approved terms are final. No capability of this slice needs an
+  e-signature service, so no simulator was written for one.
+- **Documents.** No uploads, no bank-statement analysis, no generated loan
+  documents.
+- **After booking.** No repayments, collections, restructuring or closure,
+  and a booking cannot be cancelled.
+- **Other products and configuration.** One seeded Personal Loan. Its
+  limits and rates are seeded data and the decision policy is code, with a
+  version; there are no screens to change them.
+- **A learned score.** The score is a small, fixed scorecard on simulated
+  bureau data.
+- **Production concerns.** A demo sign-in with one shared password (no
+  single sign-on, no second factor), one tenant, no notifications, reports
+  or regulatory extracts, and no hosted deployment.
+
+The limits of what is built are stated where they apply: under
+[Booking a loan](#booking-a-loan), in the decisions in `docs/adr/`, and in
+each change's design note under `openspec/changes/archive/`.
+
 ## API
 
 Every route needs a session except sign-in and the health check. Money is
@@ -373,7 +401,7 @@ integer centavos in every request and response (`...Centavos`).
 | `GET /api/applicants` | loan officer | The seeded applicants |
 | `POST /api/applications` | loan officer | Creates a draft; it may be partial |
 | `GET /api/applications` | loan officer | Applications, newest first (at most 200) |
-| `GET /api/applications/:id` | loan officer; approver, once it has been recommended; loan operations, once it is approved | One application with its case history, and what the caller may do |
+| `GET /api/applications/:id` | loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved | One application with its case history, and what the caller may do |
 | `PATCH /api/applications/:id` | loan officer | Changes a draft: a field not sent is left alone, `null` clears it |
 | `POST /api/applications/:id/submit` | loan officer | Submits a complete draft and decides it |
 | `POST /api/applications/:id/decision` | loan officer | Runs the decision again: for an application whose decision did not run, or was made without a service |
@@ -436,7 +464,24 @@ pnpm dev       # API on :3001, staff console on :3000
 ## Quality gate
 
 Every change must pass lint, the unit tests and the HTTP-level API tests
-before it is committed, and CI runs the same checks on every pull request.
+before it is committed, and CI runs the same checks, all of them, on every
+pull request and on `main`. The tests run again each time they are asked
+for: no result is replayed from a cache.
+
+Where the tests for each thing are:
+
+| What is tested | Where |
+|---|---|
+| The decision rules: knockouts before any score, every band at its boundary, each referral trigger; approve, refer and decline | `apps/api/src/decisioning/policy/policy-v1.spec.ts`, `apps/api/test/decisions.e2e-spec.ts` |
+| A stored decision replays to the same result, and one that was altered does not | `apps/api/test/decisions.e2e-spec.ts`, `apps/api/src/decisioning/decision.service.spec.ts` |
+| Amounts and tenors outside the product's limits; incomplete applications | `apps/api/test/applications.e2e-spec.ts`, `apps/api/src/applications/application-rules.spec.ts` |
+| Role boundaries: every route, as every role and with no session | `apps/api/test/access-matrix.e2e-spec.ts`, `apps/api/test/access-rules.e2e-spec.ts`, and with each feature's tests |
+| Authority limits and maker-checker | `apps/api/test/review.e2e-spec.ts`, `apps/api/src/review/review-rules.spec.ts`, `apps/api/test/booking.e2e-spec.ts` |
+| Exact interest, rounding and repayment schedules | `apps/api/src/simulators/repayment-schedule.spec.ts` |
+| No duplicate booking or disbursement; failure and safe retry | `apps/api/test/booking.e2e-spec.ts`, `apps/api/test/booking-simulators.e2e-spec.ts`, `apps/api/test/simulation.e2e-spec.ts` |
+| The case history of every state change | `apps/api/test/case-history.e2e-spec.ts`, and with each feature's tests |
+| What the database itself refuses; migrations undone and applied again | `apps/api/test/lending-schema.e2e-spec.ts`, `apps/api/test/migrations.e2e-spec.ts` |
+| The staff console: its wording, forms and server actions | `apps/backoffice/src/**/*.test.ts` and `*.test.tsx` |
 
 `pnpm qa` is the full pass on top of that. It runs five layers in order:
 static checks, API unit tests, console unit tests, HTTP-level API tests

@@ -886,7 +886,7 @@ describe('Booking: access, the list and the history (HTTP, real PostgreSQL)', ()
      * cannot, so that the entries before it in the same transaction can.
      */
     const withHistoryFault = async <T>(
-      action: 'LOAN_BOOKED' | 'BOOKING_FAILED' | null,
+      action: 'BOOKING_SUBMITTED' | 'LOAN_BOOKED' | 'BOOKING_FAILED' | null,
       run: () => Promise<T>,
     ): Promise<T> => {
       await database.query(`
@@ -964,6 +964,27 @@ describe('Booking: access, the list and the history (HTTP, real PostgreSQL)', ()
         expect(await count('case_history', waiting.id)).toBe(entries + 2);
       },
     );
+
+    it('saves a submission and its entry together: when the entry cannot be stored, no booking is made and the application stays approved', async () => {
+      const approved = await maria();
+      const entries = await count('case_history', approved.id);
+
+      const response = await withHistoryFault('BOOKING_SUBMITTED', () =>
+        submitBooking(approved.id, 'marco'),
+      );
+
+      expect(response.status).toBe(500);
+      expect(await statusOf(approved.id)).toBe('AUTO_APPROVED');
+      expect([
+        await count('bookings', approved.id),
+        await count('case_history', approved.id),
+      ]).toEqual([0, entries]);
+
+      // Nothing is left in the way: the same submission then goes through.
+      expect((await submitBooking(approved.id, 'marco')).status).toBe(200);
+      expect(await statusOf(approved.id)).toBe('BOOKING_PENDING_CHECK');
+      expect(await count('bookings', approved.id)).toBe(1);
+    });
 
     it('saves a failure and its entries together: when the entry for the failure cannot be stored, neither the check nor the failure is', async () => {
       const waiting = await pending();

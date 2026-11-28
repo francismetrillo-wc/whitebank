@@ -12,12 +12,15 @@ export async function ConsoleNav() {
   if (links.length === 0) return null;
 
   return (
-    <nav aria-label="Main" className="flex items-center gap-4">
+    <nav
+      aria-label="Main"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1"
+    >
       {links.map((link) => (
         <Link
           key={link.href}
           href={link.href}
-          className="text-sm font-medium text-muted-foreground hover:text-foreground"
+          className="text-sm font-medium whitespace-nowrap text-muted-foreground hover:text-foreground"
         >
           {link.label}
         </Link>

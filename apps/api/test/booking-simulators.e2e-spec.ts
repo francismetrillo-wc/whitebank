@@ -97,17 +97,25 @@ describe('Simulated core banking and disbursement (real PostgreSQL)', () => {
   const accounts = (key?: string) => count('simulated_core_accounts', key);
   const releases = (key?: string) => count('simulated_disbursements', key);
 
-  /** Whether a call answers within a little longer than the test's waiting time. */
-  const answersInTime = async (call: Promise<unknown>): Promise<boolean> => {
-    let timer: NodeJS.Timeout | undefined;
-    const gaveUp = new Promise<boolean>((resolve) => {
-      timer = setTimeout(() => resolve(false), 400);
+  /**
+   * Whether a call has answered by the time its work is done. It waits for
+   * the work to show in the database, however long the machine takes, and
+   * then a moment more, in which an answer that was coming would arrive.
+   */
+  const answersOnceDone = async (
+    call: Promise<unknown>,
+    done: () => Promise<boolean>,
+  ): Promise<boolean> => {
+    let answered = false;
+    void call.then(() => {
+      answered = true;
     });
-    try {
-      return await Promise.race([call.then(() => true), gaveUp]);
-    } finally {
-      clearTimeout(timer);
+    for (let waited = 0; !(await done()); waited += 10) {
+      if (waited > 20_000) throw new Error('The work was never done.');
+      await new Promise((resolve) => setTimeout(resolve, 10));
     }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return answered;
   };
 
   // ------------------------------------------------------------ the core
@@ -332,9 +340,11 @@ describe('Simulated core banking and disbursement (real PostgreSQL)', () => {
       expect(await accounts(KEY)).toBe(0);
 
       await setNextCall(app, tokens.marco, 'CORE_BANKING', 'TIMEOUT');
-      const answered = await answersInTime(
+      const answered = await answersOnceDone(
         core.openLoanAccount(terms({ idempotencyKey: OTHER_KEY })),
+        async () => (await accounts(OTHER_KEY)) === 1,
       );
+      // The account is open, and no answer came.
       expect(answered).toBe(false);
       expect(await accounts(OTHER_KEY)).toBe(1);
     });
@@ -347,8 +357,9 @@ describe('Simulated core banking and disbursement (real PostgreSQL)', () => {
       expect(await releases(KEY)).toBe(0);
 
       await setNextCall(app, tokens.ella, 'DISBURSEMENT', 'TIMEOUT');
-      const answered = await answersInTime(
+      const answered = await answersOnceDone(
         disbursement.release(release({ idempotencyKey: OTHER_KEY })),
+        async () => (await releases(OTHER_KEY)) === 1,
       );
       expect(answered).toBe(false);
       expect(await releases(OTHER_KEY)).toBe(1);

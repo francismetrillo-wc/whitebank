@@ -30,12 +30,15 @@ import {
   readApplication,
   seededApplicants,
   setNextCall,
+  signIn,
   signInEveryone,
+  STAFF,
   type StaffName,
   startApi,
   submitApplication,
   type TestApi,
   TestClock,
+  withShortWait,
 } from './support/api';
 
 /** A history store that cannot store the entry for a decision. Everything else works. */
@@ -508,6 +511,25 @@ describe('Credit decisions (HTTP, real PostgreSQL)', () => {
     });
   });
 
+  // ------------------------------------------------------- reading it again
+
+  describe('a decided application read again', () => {
+    it('is the same on every read, and after signing in again: the status, the decision and the history that submitting returned', async () => {
+      for (const submitted of [await maria(), await joel(), await ramon()]) {
+        const first = await readApplication(app, tokens.paolo, submitted.id);
+        const second = await readApplication(app, tokens.paolo, submitted.id);
+        // A new session, as after closing the console and coming back.
+        const again = await signIn(app, STAFF.paolo);
+        const third = await readApplication(app, again.token, submitted.id);
+
+        expect(first).toEqual(submitted);
+        expect(second).toEqual(submitted);
+        expect(third).toEqual(submitted);
+        expect(submitted.decision).not.toBeNull();
+      }
+    });
+  });
+
   // ------------------------------------------------------------- replaying
 
   describe('replaying a decision', () => {
@@ -606,6 +628,35 @@ describe('Credit decisions (HTTP, real PostgreSQL)', () => {
       });
     });
 
+    it('says so when a stored result is not what its stored inputs give', async () => {
+      const record = (await maria()).decision!;
+      // A record cannot be changed: the database refuses it. To have one
+      // that no longer follows from its inputs, its guard is switched off
+      // for one statement, which only the table's owner can do.
+      await database.transaction(async (manager) => {
+        await manager.query(
+          'ALTER TABLE decision_records DISABLE TRIGGER decision_records_is_append_only',
+        );
+        await manager.query(
+          `UPDATE decision_records
+           SET result = jsonb_set(result, '{score}', '743') WHERE id = $1`,
+          [record.id],
+        );
+        await manager.query(
+          'ALTER TABLE decision_records ENABLE TRIGGER decision_records_is_append_only',
+        );
+      });
+
+      const response = await replay(record.id).expect(200);
+
+      // The replay shows both, and does not take the stored one's word.
+      expect(response.body).toMatchObject({
+        matches: false,
+        stored: { outcome: 'APPROVE', score: 743 },
+        replayed: { outcome: 'APPROVE', score: 742 },
+      });
+    });
+
     it('refuses a record that does not exist, and an id that is not one', async () => {
       expectProblem(
         await replay('00000000-0000-4000-8000-000000000000'),
@@ -647,7 +698,7 @@ describe('Credit decisions (HTTP, real PostgreSQL)', () => {
     it('refers the same way when the bureau times out', async () => {
       await setNextCall(app, tokens.paolo, 'CREDIT_BUREAU', 'TIMEOUT');
 
-      const application = await maria();
+      const application = await withShortWait(app, () => maria());
 
       // The simulator never answers in this mode. Being decided at all
       // shows that the waiting time ended the wait.
@@ -662,7 +713,7 @@ describe('Credit decisions (HTTP, real PostgreSQL)', () => {
     it('refers the same way when the screening service times out', async () => {
       await setNextCall(app, tokens.paolo, 'SCREENING', 'TIMEOUT');
 
-      const application = await maria();
+      const application = await withShortWait(app, () => maria());
 
       expect(application.status).toBe('REFERRED');
       expect(codes(application)).toEqual(['R-SCREENING-UNAVAILABLE']);

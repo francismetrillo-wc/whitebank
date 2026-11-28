@@ -36,13 +36,9 @@ jobs:
       TEST_DATABASE_URL: postgres://whitebank:whitebank@localhost:5432/whitebank_test
       NEXT_TELEMETRY_DISABLED: '1'
       TURBO_TELEMETRY_DISABLED: '1'
-      # Base commit for `turbo --affected`: the PR base, or the previous commit on main.
-      TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
 
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       # pnpm version comes from "packageManager" in package.json; Node from .nvmrc.
       - uses: pnpm/action-setup@v4
@@ -54,9 +50,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Only the packages a change touches (and their dependents) are linted, tested and built.
-      - name: Lint, test and build what this change affects
-        run: pnpm exec turbo run lint test test:e2e build --affected
+      # Everything, on every change: the lint, the unit tests, the HTTP-level
+      # tests and both builds, whatever the change touched.
+      - name: Lint, test and build
+        run: pnpm exec turbo run lint test test:e2e build
 
   # The full QA pass: every test layer, ending with a browser driving the Docker Compose stack.
   # Paused while the application is being built, so it runs only when started by hand.

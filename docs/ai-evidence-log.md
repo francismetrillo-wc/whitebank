@@ -1662,6 +1662,109 @@ notes" came after it, and are covered by the automated tests only.
 
 ---
 
+## 2026-11-28 · After the merge: a test that failed once on main, and an audit against the brief
+
+**What was noticed.** With booking merged, the list of CI runs on `main`
+showed one that had failed earlier that day: the run that followed the
+merge of the referral review. Three tests of the review answered 409 where 200 or
+422 was expected. The pull request's own run of the same code had passed,
+and so had every run since. Nobody had looked at the runs on `main`.
+
+**The cause, found by reproducing it.** The HTTP-level tests gave every
+simulated service a fifth of a second to answer, so that a test of a
+timeout would be quick. A comment gave the reasoning: "a simulated timeout
+never answers at all, so no test depends on how short this is". That was
+wrong. Every other test depends on it being long enough. CI runs the lint,
+the unit tests and both builds beside these tests; once, the credit
+bureau's answer came late, the application was referred as "bureau did not
+answer", and the recommendation the test then made was refused, as it
+should be. With the wait set to one millisecond, the same three tests fail
+in the same way. The system did what it is specified to do. The tests'
+set-up was at fault.
+
+**The correction.** The tests now wait ten seconds for a service, so an
+answer that comes is never taken for none. The seven requests that are
+meant to time out shorten the wait to one second, for themselves only.
+
+**Two more of the same kind, found by timing every test.**
+
+1. Five tests send four requests "at the same moment": a helper holds the
+   application's row until all four are waiting for it. Each took seven
+   seconds. The helper counted the sessions its own transaction blocks, and
+   with a row lock that is one: the first waits for the transaction, and
+   each later one for its place behind an earlier one. The count never
+   reached four, so the helper always waited out its limit of five seconds.
+   That was long enough for all four to be waiting, so the tests did test
+   what they claim. But this log said the helper waits "until the database
+   reports every request waiting for it", and it did not. It now follows
+   the queue. The five tests take a tenth of a second each, and still fail
+   when what they guard is removed: two without the second look under the
+   lock, one without the look in a submission.
+2. A test of the simulators allowed 400 milliseconds for the work of a call
+   that then never answers. It now waits for the work to show in the
+   database, however long that takes.
+
+**An audit against the brief.** Five agents on Sonnet that had written none
+of the code each took a group of the brief's obligations, 59 in all, and
+looked in the merged build for what was missing: the behaviour in the API,
+and a test that would fail without it. A gap marked as needing a fix would
+have gone to a further agent to be challenged. None was: 48 obligations
+are met, 11 in part, none unmet. What the 11 led to:
+
+- **Role boundaries, cell by cell.** The tests proved each refusal that
+  matters, but no test went through every route as every role. One does
+  now: each row of the README's route table, called by each of the five
+  users and with no session, 162 calls. The table's "Who" column is what is
+  tested, so the document and the API cannot drift apart. Tried with a
+  route opened to one role too many, one narrowed, and one left without a
+  session: it fails in exactly the cells concerned (2, 2 and 4).
+- **A replay could not be seen to say "no".** Every test of a replay
+  expected a match. A unit test now changes each part of a result in turn,
+  and an HTTP-level test replays a record altered behind the API and is
+  told it does not match. With the comparison made to match always, 20 of
+  the 22 unit cases and that test fail; the tests that existed before all
+  still passed.
+- **Read again.** A decided application is now read twice, and once more
+  after signing in again, and is each time what submitting returned.
+- **Saved together.** A booking's submission is now shown to store nothing
+  when its history entry cannot be stored, as the check and the failure
+  were already.
+- **CI ran only what a change touched.** A pull request that changed one
+  package skipped the other's tests. CI now runs everything on every
+  change, and unit test results are never replayed from a cache.
+- **The README** says what this release does not do, where the tests for
+  each kind of thing are, and which ports have to be free. One row of its
+  route table said "loan operations" where the supervisor may open an
+  application too.
+- **The console's header** would not fit a phone's width on one line and
+  could make the page scroll sideways. Its parts now wrap. This is from
+  reading the markup: no browser has shown it, before or after.
+
+**Left as it is, for the engineer to decide.**
+
+- The mark "simulated" on a decision record is written in the code, with a
+  comment saying every adapter in this release is a simulator. A booking
+  takes its mark from the provider's answer. A real credit bureau would
+  need that one line changed.
+- "Run the decision again" and arming a simulated failure act on one
+  click. The first is refused by the API when it is not allowed, and a
+  second press is ignored; the second is undone the same way and is
+  announced on every page. Neither has a page asking "are you sure".
+- The three confirmation pages have no unit test of their own; the
+  scripted walks cover them.
+
+**After this.** 618 unit tests and 709 HTTP-level tests in the API, 555 in
+the console, lint, type-check and both builds, with every task running at
+once. The HTTP-level tests took 79 seconds in the last run before these
+changes and take 51 after them, with 166 more tests; only the seven tests
+of a timeout take longer than a third of a second.
+
+**Limits of this evidence.** The auditors read the HTTP-level tests and did
+not run them. Their findings rest on their own outputs, which are not in
+the repository. The header was changed without being seen.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
