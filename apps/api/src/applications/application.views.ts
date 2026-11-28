@@ -1,0 +1,90 @@
+import type { UserEntity } from '../auth/user.entity';
+import type { HistoryEntryView } from '../case-history/case-history.types';
+import type { ApplicantEntity } from './applicant.entity';
+import type { ApplicationEntity } from './application.entity';
+import type {
+  ApplicantView,
+  ApplicationSummaryView,
+  ApplicationView,
+  ProductView,
+  StaffReference,
+} from './application.types';
+import type { ProductEntity } from './product.entity';
+
+/**
+ * Stored records to what the API returns. Each function lists its fields
+ * one by one, so a new column never reaches a response by accident.
+ */
+
+export const toProductView = (product: ProductEntity): ProductView => ({
+  code: product.code,
+  name: product.name,
+  minAmountCentavos: product.minAmountCentavos,
+  maxAmountCentavos: product.maxAmountCentavos,
+  minTenorMonths: product.minTenorMonths,
+  maxTenorMonths: product.maxTenorMonths,
+});
+
+export const toApplicantView = (applicant: ApplicantEntity): ApplicantView => ({
+  id: applicant.id,
+  reference: applicant.reference,
+  fullName: applicant.fullName,
+  dateOfBirth: applicant.dateOfBirth,
+  employerName: applicant.employerName,
+  employedSince: applicant.employedSince,
+  monthlyIncomeCentavos: applicant.monthlyIncomeCentavos,
+  monthlyObligationsCentavos: applicant.monthlyObligationsCentavos,
+});
+
+const toStaffReference = (user: UserEntity): StaffReference => ({
+  id: user.id,
+  fullName: user.fullName,
+});
+
+export const toApplicationSummary = (
+  application: ApplicationEntity,
+): ApplicationSummaryView => ({
+  id: application.id,
+  reference: application.reference,
+  status: application.status,
+  applicant: {
+    id: application.applicant.id,
+    reference: application.applicant.reference,
+    fullName: application.applicant.fullName,
+  },
+  product: {
+    code: application.product.code,
+    name: application.product.name,
+  },
+  requestedAmountCentavos: application.requestedAmountCentavos,
+  requestedTenorMonths: application.requestedTenorMonths,
+  createdAt: application.createdAt.toISOString(),
+  updatedAt: application.updatedAt.toISOString(),
+});
+
+export const toApplicationView = (
+  application: ApplicationEntity,
+  history: HistoryEntryView[],
+): ApplicationView => ({
+  id: application.id,
+  reference: application.reference,
+  status: application.status,
+  applicant: toApplicantView(application.applicant),
+  product: toProductView(application.product),
+  requestedAmountCentavos: application.requestedAmountCentavos,
+  requestedTenorMonths: application.requestedTenorMonths,
+  declaredMonthlyIncomeCentavos: application.declaredMonthlyIncomeCentavos,
+  monthlyObligationsCentavos: application.monthlyObligationsCentavos,
+  consentCreditBureau: application.consentCreditBureau,
+  consentDataProcessing: application.consentDataProcessing,
+  consentTerms: application.consentTerms,
+  termsVersion: application.termsVersion,
+  createdBy: toStaffReference(application.createdBy),
+  createdAt: application.createdAt.toISOString(),
+  updatedAt: application.updatedAt.toISOString(),
+  submittedBy: application.submittedBy
+    ? toStaffReference(application.submittedBy)
+    : null,
+  submittedAt: application.submittedAt?.toISOString() ?? null,
+  history,
+});

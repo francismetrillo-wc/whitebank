@@ -359,6 +359,372 @@ public marker, and that the environment has no default.
 
 ---
 
+## 2026-11-28 · Application capture: the proposal (change `add-application-capture`)
+
+**Task.** Specify the second slice before any code: a loan officer creates,
+edits and submits a Personal Loan application for a seeded applicant, and
+every change is written to a permanent case history.
+
+**Context given.** The approved build plan, the brief's required
+capabilities, the PRD's requirement text, the prototype's product, personas
+and capture form, both ADRs, the agent guide and the code already built.
+
+**What the AI produced.** A proposal, a design note, two specs (17
+requirements, 68 scenarios) and a task list in which every scenario is named
+by the task that tests it. No code.
+
+**Facts checked against the source documents while writing.**
+
+- The PRD requirement IDs cited were checked against the PRD's own wording.
+  One mapping inherited from an earlier draft was wrong and was corrected:
+  LND-INT-006 is consent capture, not completeness.
+- The prototype describes Nico Villareal as referred for a debt to income of
+  43%, but its own income and obligation figures for him give 26%. His
+  obligations on file are set to ₱30,100.00 so that the figure is 43%.
+- The terms version, 3.2, is the one named on the prototype's consent form.
+
+**Independent check.** The proposal verifier, a separate agent on Sonnet,
+read-only, judged it three times (about 135,000 tokens in all).
+
+1. **REJECT.** The proposal assumed "declared income must be more than
+   zero", which is a refusal, and no scenario, status code or test covered
+   it. It also listed ten smaller gaps: negatives and other malformed values
+   unspecified, no unique constraints listed, claims about the tenant
+   identifier and the terms version that nothing specified, and scenarios
+   named by no task.
+2. **REJECT again, for a defect the correction introduced.** The corrected
+   spec gave the tenor the same upper bound as money (100,000,000,000) while
+   the design said 1,200 months, and the tenor's bound had no scenario.
+3. **APPROVE**, with seven notes. Four were applied (a shorter requirement,
+   a negative tenor added to the malformed cases, one more assertion in the
+   scripted walk, the pending decisions named in the evidence task). The
+   others are recorded assumptions.
+
+**Changed by the author during the revisions, beyond what was asked.**
+Choosing an applicant and confirming a submission were client-side
+behaviour in the first draft (a lookup and a dialog). They are now pages, so
+the whole flow works the same without JavaScript and can be checked by
+script while browser automation is paused.
+
+**Whose decision.** The first design left out react-hook-form, which the
+kit names together with Zod, and recommended keeping it out. The verifier
+was asked to rule on that and found it an acceptable, documented and
+reversible departure. The engineer was then asked and **overruled the AI's
+recommendation**: the form uses react-hook-form with Zod, as the reference
+stack words it. The design and tasks were changed to match, with a
+component test added because that client-side behaviour cannot be seen by
+the scripted walk.
+
+Also the engineer's, the same day: to build this slice now with its
+assumptions as written (not blocking a second application for the same
+applicant, enforcing limits on drafts and not only at submission, letting
+any loan officer change any draft); to archive the staff sign-in change
+with its browser check still open; and that later slices may be built as
+soon as the verifier approves their plan, while each commit, pull request
+and archive still waits for the engineer.
+
+---
+
+## 2026-11-28 · Application capture: the implementation (change `add-application-capture`)
+
+**Task.** Build the approved plan: applications from draft to submitted,
+with a permanent case history, in the API and in the staff console.
+
+**Context given.** The change folder (proposal, design, two specs, tasks),
+the agent guide and both ADRs, the code already built, and the Next.js 16.4
+guides bundled with the framework, read before any console page was
+written: forms and Server Actions (`guides/forms.md`), pages and dynamic
+routes (`file-conventions/page.md`, `dynamic-routes.md`), not-found and
+forbidden handling (`not-found.md`, `functions/forbidden.md`), and component
+testing with Vitest (`guides/testing/vitest.md`). The installed versions of
+Zod and the react-hook-form resolver were probed with a short script before
+being relied on, because their major versions are newer than the AI's
+training.
+
+**What the AI produced.** API: one migration (four tables, a sequence, the
+trigger that makes history permanent), the `applications` and
+`case-history` modules, the two lending rules as pure functions, seven
+routes, the seeded product and applicants. Console: the applications list,
+the two-step new-application pages, the application page, the confirmation
+page, the form (react-hook-form with a Zod schema), three server actions.
+
+**Verification.** 116 API unit tests, 133 HTTP-level tests against a real
+PostgreSQL and 169 console tests pass (10 of them drive the form in a
+simulated browser); lint and build pass. Against the rebuilt containers a
+throwaway script walked every console scenario, submitting forms as a
+browser without JavaScript would: **37 of 37 checks passed**. The README's
+route table was compared with the API reference served by the running API
+(11 routes, identical), and its applicant table with the seed data.
+
+Two of those scenarios need care in reading. "An amount that is not a peso
+amount is caught" and "An amount outside the limits is shown at the field"
+are refusals, and without a script the server hands a refusal back as data
+for the page's script, not as visible text (see item 4 below). The walk
+asserts on that data. That the message is then drawn at its field is shown
+by the simulated-browser tests of the form, not by the walk.
+
+The walk's output, check by check, is in the next entry, from the final run
+after the reviews.
+
+**What the verification caught, and what changed.**
+
+1. **A test that proved nothing.** The test for two simultaneous
+   submissions passed. It was then run with the row lock removed from the
+   service, and it still passed. A probe showed the race is real: without
+   the lock, four simultaneous submissions of one application all succeeded
+   and wrote four history entries; with it, exactly one. The first round
+   had passed by luck of timing. The test now runs five rounds of four and
+   was shown to fail without the lock.
+2. **An address that is not an application showed an empty page** to a
+   browser without a script, because the framework draws its not-found page
+   in the browser. The page now draws its own notice on the server, as it
+   does for a refused role. This notice is not in the spec's console
+   scenarios: it is a small addition, for the engineer to accept.
+3. **Two component tests failed, and the fault was in the tests.** They
+   used a form action that never answered; React holds back later form
+   actions while an earlier one is running, so every later test stalled.
+   The tests now use an action that answers. The property is real in the
+   product too, which is why the form's buttons are disabled while a
+   request is on its way.
+4. **Explained, not fixed: why the sign-in walk scores 10 of 11.** On a
+   form post without JavaScript, the server's answer does carry the
+   wrong-password message, but as data for the page's script, not as
+   visible HTML. So a browser with JavaScript off sees no message when a
+   form is refused, on sign-in and on the application form alike. The
+   refusal itself still holds: nothing is saved. This is a limitation of
+   the console, recorded here; the API is unaffected.
+
+**Not verified.** Nothing has been seen in a real browser with JavaScript
+on (task 5.8). The client-side checking added with react-hook-form is
+covered by the simulated-browser test only. How the pages look, on a desktop
+or a phone, is unseen. These wait for the engineer's hand check and the full
+QA pass.
+
+**Whose decision.** The engineer's: to build now, to use react-hook-form,
+and the assumptions accepted with the plan. Awaiting the engineer: the
+not-found notice above; the dependency versions pinned for this change
+(`zod` `^4.6.7`, `react-hook-form` `^7.92.0`, `@hookform/resolvers`
+`^7.0.9`, and for tests only `jsdom` `^31.0.1`, `@testing-library/react`
+`^16.3.3`, `@testing-library/dom` `^10.4.2`, `@testing-library/user-event`
+`^14.6.13`); and, as for every slice, the commit, the pull request and the
+archive. Also awaiting the engineer, accepted with the plan but each one
+theirs to change, are the ten assumptions of the proposal:
+
+1. "Incomplete" is judged at submission; a draft needs only an applicant
+   and a product.
+2. The product's limits are enforced on a draft too, not only at submission.
+3. Amounts are accepted to the centavo.
+4. Declared income must be more than zero, and a zero is refused as soon as
+   it is entered; obligations may be zero but must be stated.
+5. A value that is not well formed is a 400; a rule not met is a 422; an
+   amount or tenor of zero is a 422.
+6. An applicant may have any number of applications: the prototype's block
+   on a second open application is not built.
+7. Any loan officer may change or submit any draft.
+8. Two saves of one draft at the same moment: the later wins. Two
+   submissions: exactly one succeeds.
+9. The income and obligations on an applicant's record only pre-fill the
+   form; the application stores what the officer declares.
+10. Nico Villareal's obligations on file are ₱30,100.00, so that his debt
+    to income is the 43% the prototype describes.
+
+---
+
+## 2026-11-28 · Independent reviews of application capture, before commit
+
+**Task.** The two reviews the working method asks for, by agents that did
+not write the code: a spec review (is every scenario really built and
+really tested) and a code review (can it be broken).
+
+**How.** Two fresh agents on Sonnet, read-only, in parallel: about 149,000
+tokens and two and a half minutes for the spec review, about 83,000 tokens
+and under a minute and a half for the code review. Each was told what to
+attack and was not given the author's conclusions. The spec reviewer re-ran
+the three test suites itself.
+
+**Result.** No blocking finding from either. The spec reviewer found a test
+that would fail if the behaviour were removed for every one of the 68
+scenarios then in the specs. Between them they raised thirteen smaller
+points. Four were defects in the product, listed first below; the rest were
+gaps between the documents and the code.
+
+**What changed because of them.**
+
+- *Two quick presses sent the form twice.* The code reviewer reasoned it
+  from the code and marked it unverified. A test was written first and it
+  failed: two requests. A press that arrives while a check is running is
+  now ignored, and the test was shown to fail again with that guard removed.
+  On a new application the defect would have created two drafts.
+- *An id of `..` altered the path the console calls.* It was not encoded, so
+  `/api/applications/../submit` became another route. It reached nothing
+  today. An id is now checked before any path is built from it.
+- *The history could be emptied with one statement.* The trigger stopped
+  changes and deletions, not `TRUNCATE`. A second trigger now refuses that
+  too, and the wording that claimed more than the control delivers was
+  corrected: the owner of the table can still switch the triggers off.
+- *The confirmation page claimed "nothing was submitted, it is still a
+  draft"* when a second confirmation was refused because the first had gone
+  through. It now opens the application, and says the outcome is unknown
+  when the API cannot be reached.
+- *"Submit application" saves the form before asking for confirmation,* and
+  no document said so. With an edited form, a save and its history entry
+  exist before anything is confirmed, so the scenario "declining leaves the
+  draft alone" was untrue as written. The behaviour is kept, because the
+  confirmation must show what will be submitted, and the spec now states it.
+- *A restart resets the seeded product and applicants,* which no document
+  said either. It is now specified, tested and in the README.
+- *The README's route table was checked only by hand.* A test now compares
+  it, and the refusal types it names, with the API's own. It was shown to
+  fail when a route is removed from the table.
+- Smaller: a test for a save that changes nothing on a draft the limits
+  have moved away from; two comments that claimed more than the code does;
+  the design note now lists the small console details that are not
+  scenarios.
+
+**Suggestions not taken.** Refusing an amount or tenor of zero as malformed
+(400): it stays a 422 with the limit named, as specified, and the code now
+says why zero can never be within a limit. Seeding the product only when it
+is missing: kept as a reset on every start, as explained above.
+
+**Verification after the fixes.** 116 API unit tests, 140 HTTP-level tests
+against a real PostgreSQL and 186 console tests pass; lint and build pass.
+The migration's `down` was run on both local databases and removed every
+table, the sequence and the function; `up` was then applied again from
+scratch. The running API returned the seeded product and the five
+applicants. The scripted walk against the rebuilt containers, with the
+reviewers' cases added, check by check:
+
+```text
+-- Navigation is offered to a loan officer
+PASS  a loan officer's start page links to Applications
+-- Scenario: Choosing an applicant fills in what is on file
+PASS  New application lists the five seeded applicants
+PASS  the form opens for Maria Santos with income 78,000.00 and obligations 12,000.00 filled in  [income=78,000.00 obligations=12,000.00]
+PASS  the amount and the tenor start empty, and no consent is ticked
+-- Scenario: An amount that is not a peso amount is caught
+PASS  nothing is saved and the amount field is told to enter an amount in pesos  [200]
+PASS  no application was created
+-- Scenario: An amount outside the limits is shown at the field
+PASS  nothing is saved and the amount field says the amount must be between ₱20,000.00 and ₱500,000.00  [200]
+PASS  what was typed is handed back, so the form does not lose it
+PASS  no application was created
+-- Scenario: Creating a draft in the console
+PASS  saving the draft opens the application page  [303 /applications/<id>?saved=1]
+PASS  it shows Maria Santos, Personal Loan, ₱150,000.00 over 24 months and the status Draft  [reference=APP-000001 amount=150,000.00 tenor=24]
+PASS  the applications list shows its reference, applicant, amount, tenor and status  [APP-000001 Maria Santos ₱150,000.00 24 months Draft Nov 28, 2026, 2:17:59 AM]
+-- Scenario: The console shows the history (creation)
+PASS  the page lists the creation with Paolo Tan, Loan officer and a time
+-- Changing the draft
+PASS  Save changes returns to the application page  [303 /applications/<id>?saved=1]
+PASS  the tenor is now 36, the amount is unchanged, and the page says the draft was saved
+PASS  the history records the change with the old and new value
+-- Scenario: Submitting asks for confirmation
+PASS  Submit application goes to a confirmation, not straight to submission  [303 /applications/<id>/submit]
+PASS  the confirmation shows Maria Santos, the amount and 36 months
+PASS  the application is still a draft while the confirmation is open
+-- Scenario: Submit application saves the form first
+PASS  the confirmation shows the amount just typed, ₱160,000.00
+PASS  the draft now holds ₱160,000.00, with that change in its history and no submission
+-- Scenario: Declining the confirmation leaves the draft alone
+PASS  the confirmation offers a way back to the draft
+PASS  after going back it is still a draft and nothing was added to its history after the confirmation opened  [3 entries]
+-- Scenario: An incomplete submission says what is missing
+PASS  confirming says the application is incomplete and lists the tenor and the data processing consent  [200]
+PASS  it lists nothing that was given
+PASS  the application is still a draft
+-- Confirming the submission
+PASS  confirming submits and returns to the application page  [303 /applications/<id>?submitted=1]
+-- Scenario: A submitted application is read-only
+PASS  it shows the status Submitted and its values
+PASS  it has no form field to edit and no submit button
+PASS  its confirmation page no longer offers to submit  [200]
+-- Scenario: Confirming twice does not claim that nothing happened
+PASS  a second confirmation opens the application  [303 /applications/<id>]
+PASS  and is not told that nothing was submitted
+PASS  the application was submitted once
+-- Scenario: The console shows the history (all entries, in order)
+PASS  it lists created, the two changes and the submission, in that order, each with Paolo Tan and Loan officer  [4 entries]
+PASS  each entry carries its time in Philippine time  [ Loan officer · Nov 28, 2026, 2:17:59 AM]
+-- Scenario: A role without access is told so
+PASS  an approver opening the list by its address is told her role cannot see applications
+PASS  and is shown no application
+PASS  the same for one application opened by its address
+PASS  and for New application: no applicant is listed
+PASS  an approver's start page does not link to Applications
+-- An address that is not an application
+PASS  an address trying to climb out of the applications shows no application  [200]
+PASS  says nothing was found at this address, and shows no application  [200]
+PASS  the same for a well-formed id that no application has  [200]
+43 of 43 checks passed
+```
+
+**Not verified.** Unchanged: nothing has been seen in a real browser with
+JavaScript on (task 5.8).
+
+**Whose decision.** Awaiting the engineer, in addition to what the entry
+above lists: that "Submit application" saves the form first, and that a
+restart resets the seeded product and applicants.
+
+---
+
+## 2026-11-28 · CI failed on the application-capture pull request
+
+**What happened.** Every local run had passed. On the pull request, CI
+failed: all 55 tests of one HTTP-level test file, with "Exceeded timeout of
+5000 ms for a hook". The other 13 files passed.
+
+**A wrong first explanation, corrected by measuring.** The AI's first
+reading was that this file ran first and so paid for compiling and
+migrating on a cold start. That was measured before anything was changed,
+with a throwaway test on an empty database and no compile cache: the whole
+set-up took 0.4 seconds. So that was not the cause.
+
+**The cause, from the CI log.** The HTTP-level suite took 49 seconds in CI
+and takes about 6 alone. CI runs the lint, the unit tests, both builds and
+these tests at the same time on one shared machine. At eight times slower,
+one file's set-up (start the API, hash five passwords, sign five users in)
+passed Jest's default limit of five seconds, and every test in that file
+was failed with it.
+
+**The fix.** The HTTP-level tests now allow a step 30 seconds before it is
+treated as hung, with the reason written beside the setting. No assertion
+changed. A throwaway test with a six-second set-up reproduced the exact CI
+error under the old setting and passed under the new one.
+
+**What this shows about the evidence.** "All tests pass" had only ever been
+observed on a fast machine with nothing else running. The pull request's CI
+run is the first run under load, and it is the one that counts.
+
+---
+
+## 2026-11-28 · The engineer delegates committing and merging
+
+**Decision, the engineer's.** Until now the working method had a person
+merge every pull request, and the agent guide said "Agents never approve or
+merge. Commit or push only when asked." On 28 November the engineer gave
+the AI permission to commit and to merge. The guide was changed the same
+day to say so.
+
+**What the AI will do with it.** Commit a slice, open its pull request, and
+merge it, without asking each time, but only when the pull request's CI
+check is green and the two independent reviews have no open blocker. It
+does not approve pull requests.
+
+**What this changes about the evidence.** A person's reading of each diff
+was a step the process guaranteed. It no longer is. From this point, what
+stands between AI-written code and the main branch is: the proposal
+verifier before any code, the spec review and the code review by agents
+that did not write it, the automated tests, CI, and this log. Whether and
+when the engineer reads a diff is the engineer's to record, and nothing in
+this log should be read as saying that it happened.
+
+**First use.** Pull requests #2 (staff sign-in) and #3 (application
+capture) were merged by the AI on this instruction. Their descriptions,
+which had said the engineer's review would happen on the pull request, were
+corrected before merging.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

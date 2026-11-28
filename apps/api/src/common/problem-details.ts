@@ -17,7 +17,11 @@ export interface ProblemDetails {
   detail?: string;
   /** The request path that failed. */
   instance?: string;
-  /** Present on validation failures: one entry per invalid field. */
+  /**
+   * Present when the problem concerns particular fields: one entry per field.
+   * A malformed request (400) and a lending rule not met (422) both use it,
+   * so a caller has one way to put a message next to a field.
+   */
   errors?: FieldError[];
 }
 
@@ -36,6 +40,12 @@ export const PROBLEM_TYPES = {
   invalidCredentials: '/problems/invalid-credentials',
   notPermitted: '/problems/not-permitted',
   rateLimited: '/problems/rate-limited',
+  notFound: '/problems/not-found',
+  wrongState: '/problems/wrong-state',
+  outsideProductLimits: '/problems/outside-product-limits',
+  applicationIncomplete: '/problems/application-incomplete',
+  unknownApplicant: '/problems/unknown-applicant',
+  unknownProduct: '/problems/unknown-product',
 } as const;
 
 /**
@@ -48,6 +58,8 @@ export class ProblemException extends HttpException {
     readonly problemType: string,
     readonly title: string,
     detail: string,
+    /** The fields the refusal is about, when it is about particular fields. */
+    readonly fieldErrors: FieldError[] = [],
   ) {
     super(detail, status);
   }
@@ -130,6 +142,9 @@ export function toProblemDetails(
       status: exception.getStatus(),
       detail: exception.message,
       instance,
+      ...(exception.fieldErrors.length > 0
+        ? { errors: exception.fieldErrors }
+        : {}),
     };
   }
 

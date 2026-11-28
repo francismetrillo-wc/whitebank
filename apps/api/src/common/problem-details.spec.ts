@@ -28,6 +28,52 @@ describe('toProblemDetails', () => {
     });
   });
 
+  it('lists the fields a business refusal is about', () => {
+    const problem = toProblemDetails(
+      new ProblemException(
+        422,
+        '/problems/outside-product-limits',
+        'Outside the product limits',
+        'The amount is outside what this product allows.',
+        [
+          {
+            field: 'requestedAmountCentavos',
+            messages: ['must be between ₱20,000.00 and ₱500,000.00'],
+          },
+        ],
+      ),
+      '/api/applications',
+    );
+
+    expect(problem).toEqual({
+      type: '/problems/outside-product-limits',
+      title: 'Outside the product limits',
+      status: 422,
+      detail: 'The amount is outside what this product allows.',
+      instance: '/api/applications',
+      errors: [
+        {
+          field: 'requestedAmountCentavos',
+          messages: ['must be between ₱20,000.00 and ₱500,000.00'],
+        },
+      ],
+    });
+  });
+
+  it('leaves the field list out of a refusal that is not about a field', () => {
+    const problem = toProblemDetails(
+      new ProblemException(
+        409,
+        '/problems/wrong-state',
+        'Wrong state',
+        'This application has already been submitted.',
+      ),
+      '/api/applications/1/submit',
+    );
+
+    expect(problem).not.toHaveProperty('errors');
+  });
+
   it('maps an HTTP exception to a plain problem with the standard title', () => {
     const problem = toProblemDetails(
       new ForbiddenException('Only an approver can approve a loan.'),
