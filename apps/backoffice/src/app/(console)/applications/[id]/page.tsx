@@ -21,6 +21,8 @@ import { formForApplication } from "@/lib/application-form";
 import {
   type Application,
   applicationActions,
+  arrivalSentence,
+  channelLabel,
   moneyOrDash,
   tenorOrDash,
 } from "@/lib/applications";
@@ -118,9 +120,20 @@ async function ApplicationPage({
           <StatusBadge status={application.status} />
         </div>
         <p className="text-sm text-muted-foreground">
-          {application.product.name} for {application.applicant.fullName}.
-          Created by {application.createdBy.fullName} on{" "}
-          {formatDateTime(application.createdAt)}.
+          {application.product.name} for {application.applicant.fullName}.{" "}
+          <span data-testid="application-arrival">
+            {arrivalSentence(application)}
+          </span>
+          {application.channel && (
+            <>
+              {" "}
+              Channel:{" "}
+              <span data-testid="application-channel">
+                {channelLabel(application.channel)}
+              </span>
+              .
+            </>
+          )}
         </p>
       </header>
 

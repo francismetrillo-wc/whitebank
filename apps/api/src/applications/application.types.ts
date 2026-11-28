@@ -34,6 +34,8 @@ export const APPLICATION_STATUSES = [
   'BOOKING_PENDING_CHECK',
   'BOOKING_FAILED',
   'BOOKED',
+  // Edition 2.0 only: the borrower has accepted and signed the offer.
+  'READY_FOR_BOOKING',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -67,7 +69,32 @@ export const ALLOWED_MOVES: Record<
   BOOKING_PENDING_CHECK: ['BOOKED', 'BOOKING_FAILED'],
   BOOKING_FAILED: ['BOOKED', 'BOOKING_FAILED'],
   BOOKED: [],
+  // Edition 1.0 never reaches it, and it leads nowhere there.
+  READY_FOR_BOOKING: [],
 };
+
+/**
+ * The moves edition 2.0 has in place of "an approval is submitted for
+ * booking" (ADR-005 R2): an approved application becomes ready for booking
+ * when the borrower accepts and signs its offer, and only a ready one is
+ * submitted for booking. Everything else is the table above, which is left
+ * as it is so that it, and its tests, still say what edition 1.0 does.
+ */
+export const EDITION_2_MOVES: Record<
+  ApplicationStatus,
+  readonly ApplicationStatus[]
+> = {
+  ...ALLOWED_MOVES,
+  AUTO_APPROVED: ['READY_FOR_BOOKING'],
+  APPROVED: ['READY_FOR_BOOKING'],
+  READY_FOR_BOOKING: ['BOOKING_PENDING_CHECK'],
+};
+
+/** The moves of an edition. */
+export const movesOf = (
+  borrowerJourney: boolean,
+): Record<ApplicationStatus, readonly ApplicationStatus[]> =>
+  borrowerJourney ? EDITION_2_MOVES : ALLOWED_MOVES;
 
 export function isAllowedMove(
   from: ApplicationStatus,
@@ -89,6 +116,23 @@ export function assertMove(
     throw new Error(`An application cannot move from ${from} to ${to}.`);
   }
 }
+
+/** As assertMove, for the moves of edition 2.0. */
+export function assertMoveInEditionTwo(
+  from: ApplicationStatus,
+  to: ApplicationStatus,
+): void {
+  if (!EDITION_2_MOVES[from].includes(to)) {
+    throw new Error(`An application cannot move from ${from} to ${to}.`);
+  }
+}
+
+/**
+ * How an application reached lending. Recorded on every application and
+ * never changed (PRD LND-INT-006: consent with its channel).
+ */
+export const CHANNELS = ['STAFF_ASSISTED', 'WHITEBANK_APP'] as const;
+export type Channel = (typeof CHANNELS)[number];
 
 /**
  * The version of the terms and conditions an applicant consents to. Fixed in
@@ -119,6 +163,11 @@ export interface ProductView {
 export interface ApplicantView {
   id: string;
   reference: string;
+  /**
+   * The core's own reference for the customer, for example CUS-0001.
+   * Edition 2.0 only.
+   */
+  coreCustomerReference?: string | null;
   fullName: string;
   /** ISO date, for example 1995-03-14. */
   dateOfBirth: string;
@@ -139,6 +188,8 @@ export interface ApplicationSummaryView {
   id: string;
   reference: string;
   status: ApplicationStatus;
+  /** How it reached lending. Edition 2.0 only. */
+  channel?: Channel;
   applicant: { id: string; reference: string; fullName: string };
   product: { code: string; name: string };
   requestedAmountCentavos: number | null;
@@ -153,6 +204,8 @@ export interface ApplicationView {
   id: string;
   reference: string;
   status: ApplicationStatus;
+  /** How it reached lending. Edition 2.0 only. */
+  channel?: Channel;
   applicant: ApplicantView;
   product: ProductView;
   requestedAmountCentavos: number | null;

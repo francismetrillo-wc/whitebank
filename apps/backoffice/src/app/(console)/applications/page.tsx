@@ -1,10 +1,8 @@
+import { ApplicationsTable } from "@/components/applications-table";
 import { ConsolePage } from "@/components/console-page";
 import Link from "next/link";
 import { PageNotice } from "@/components/role-notice";
-import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { moneyOrDash, tenorOrDash } from "@/lib/applications";
-import { formatDateTime } from "@/lib/format";
 import { listApplications, loadForPage } from "@/lib/lending";
 
 /** Every application, newest first. What is shown is what the API holds. */
@@ -39,68 +37,7 @@ async function ApplicationsPage() {
           There are no applications yet. Start one with New application.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table
-            data-testid="applications-list"
-            className="w-full text-left text-sm"
-          >
-            <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Reference
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Applicant
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Amount
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Tenor
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Created
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {applications.map((application) => (
-                <tr
-                  key={application.id}
-                  data-testid="application-row"
-                  className="border-b last:border-b-0"
-                >
-                  <td className="px-4 py-3 font-medium">
-                    <Link
-                      href={`/applications/${application.id}`}
-                      className="underline-offset-4 hover:underline"
-                    >
-                      {application.reference}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">
-                    {application.applicant.fullName}
-                  </td>
-                  <td className="px-4 py-3 tabular-nums">
-                    {moneyOrDash(application.requestedAmountCentavos)}
-                  </td>
-                  <td className="px-4 py-3">
-                    {tenorOrDash(application.requestedTenorMonths)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={application.status} />
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {formatDateTime(application.createdAt)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ApplicationsTable applications={applications} />
       )}
     </main>
   );

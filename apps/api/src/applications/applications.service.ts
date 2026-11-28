@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { DataSource, type EntityManager } from 'typeorm';
+import { DataSource, type EntityManager, Not, QueryFailedError } from 'typeorm';
 import type { AuthenticatedUser } from '../auth/staff';
 import {
   isLoanOperations,
@@ -7,8 +7,14 @@ import {
 } from '../booking/booking-rules';
 import { BookingService } from '../booking/booking.service';
 import { CaseHistoryService } from '../case-history/case-history.service';
+import {
+  type BorrowerApplicationView,
+  toBorrowerView,
+} from '../channel/borrower-view';
+import type { ChannelApplicationDto } from '../channel/channel.dto';
 import { diffFields } from '../case-history/field-changes';
 import { Clock } from '../common/clock';
+import { Edition } from '../config/edition';
 import { DecisionService } from '../decisioning/decision.service';
 import type { DecisionView } from '../decisioning/decision.views';
 import type { DeclineDto, RecommendDto, ReturnDto } from '../review/review.dto';
@@ -20,6 +26,7 @@ import {
   EDITABLE_FIELDS,
   editableValuesOf,
   formatReference,
+  receivedSummary,
   SUBMITTED_SUMMARY,
   updatedSummary,
 } from './application-history';
@@ -39,13 +46,32 @@ import { toApplicationSummary, toApplicationView } from './application.views';
 import {
   applicationIncomplete,
   applicationNotFound,
+  customerNotFound,
   isWrongState,
   outsideProductLimits,
+  safeRetryKeyReused,
   unknownApplicant,
+  unknownCustomer,
   unknownProduct,
   wrongState,
 } from './applications.problems';
 import { ProductEntity } from './product.entity';
+
+/** The one product of this release, which an application from the app is for. */
+const PERSONAL_LOAN = 'PL';
+
+/**
+ * Whether an insert was refused because another application already has
+ * its safe-retry key. PostgreSQL names the constraint that was broken.
+ */
+function isChannelKeyTaken(error: unknown): boolean {
+  if (!(error instanceof QueryFailedError)) return false;
+  const driver = error.driverError as { code?: string; constraint?: string };
+  return (
+    driver.code === '23505' &&
+    driver.constraint === 'applications_channel_key_is_unique'
+  );
+}
 
 /** The list is not paged in this release. It returns the newest of these. */
 const LIST_LIMIT = 200;
@@ -75,6 +101,7 @@ export class ApplicationsService {
     private readonly review: ReviewService,
     private readonly booking: BookingService,
     private readonly clock: Clock,
+    private readonly edition: Edition,
   ) {}
 
   async create(
@@ -198,6 +225,157 @@ export class ApplicationsService {
       if (!isWrongState(error)) throw error;
     }
     return this.get(id, actor);
+  }
+
+  /**
+   * Receives a complete application from the borrower's app, on a
+   * customer's behalf (edition 2.0, ADR-005 R5, R9). It is checked by the
+   * rules that check a staff member's draft and its submission, stored as
+   * submitted, never as a draft, and then decided as a submission is.
+   *
+   * The safe-retry key makes a repeat harmless: a request whose key was
+   * used before for the same customer is answered with the application
+   * first made with it, and creates nothing, also when two arrive
+   * together. A key used before for another customer is refused. Then the unique
+   * constraint on the key lets one insert through and refuses the other,
+   * which finds the first.
+   */
+  async receiveFromApp(
+    dto: ChannelApplicationDto,
+    key: string,
+    channel: AuthenticatedUser,
+  ): Promise<{ created: boolean; application: BorrowerApplicationView }> {
+    const already = await this.findByChannelKey(key, dto.customerReference);
+    if (already) return { created: false, application: already };
+
+    let id: string;
+    try {
+      id = await this.dataSource.transaction(async (manager) => {
+        const applicant = await manager.findOne(ApplicantEntity, {
+          where: { coreCustomerReference: dto.customerReference },
+        });
+        if (!applicant) throw unknownCustomer();
+        const product = await manager.findOneByOrFail(ProductEntity, {
+          code: PERSONAL_LOAN,
+        });
+
+        const values = {
+          requestedAmountCentavos: dto.requestedAmountCentavos,
+          requestedTenorMonths: dto.requestedTenorMonths,
+          declaredMonthlyIncomeCentavos: dto.declaredMonthlyIncomeCentavos,
+          monthlyObligationsCentavos: dto.monthlyObligationsCentavos,
+          consentCreditBureau: dto.consentCreditBureau,
+          consentDataProcessing: dto.consentDataProcessing,
+          consentTerms: dto.consentTerms,
+        };
+        // In the order a staff member meets them: the limits when the
+        // values are saved, then what a submission still lacks.
+        const outsideLimits = checkProductLimits(product, values);
+        if (outsideLimits.length > 0) throw outsideProductLimits(outsideLimits);
+        const missing = missingForSubmission(values);
+        if (missing.length > 0) throw applicationIncomplete(missing);
+
+        const now = this.clock.now();
+        const inserted = await manager.insert(ApplicationEntity, {
+          ...values,
+          reference: await this.nextReference(manager),
+          applicantId: applicant.id,
+          productId: product.id,
+          status: 'SUBMITTED',
+          channel: 'WHITEBANK_APP',
+          channelIdempotencyKey: key,
+          createdByUserId: channel.id,
+          createdAt: now,
+          updatedAt: now,
+          submittedByUserId: channel.id,
+          submittedAt: now,
+          termsVersion: TERMS_VERSION,
+        });
+        const made = (inserted.identifiers[0] as { id: string }).id;
+        await this.history.record(manager, {
+          applicationId: made,
+          action: 'APPLICATION_RECEIVED',
+          actor: channel,
+          fromStatus: null,
+          toStatus: 'SUBMITTED',
+          summary: receivedSummary(
+            channel.fullName,
+            applicant.fullName,
+            values,
+          ),
+          occurredAt: now,
+        });
+        return made;
+      });
+    } catch (error) {
+      // Another request with the same key stored its application first.
+      // This one made nothing, and answers with that application.
+      if (!isChannelKeyTaken(error)) throw error;
+      const first = await this.findByChannelKey(key, dto.customerReference);
+      if (!first) throw error;
+      return { created: false, application: first };
+    }
+
+    try {
+      await this.decisions.decide(id);
+    } catch (error) {
+      // As for a submission: the application is stored, and a "wrong
+      // state" can only mean another request decided it meanwhile.
+      if (!isWrongState(error)) throw error;
+    }
+    return { created: true, application: await this.borrowerView(id) };
+  }
+
+  /**
+   * A customer's applications as the borrower's app is told of them: from
+   * every channel, newest first, drafts left out.
+   */
+  async listForCustomer(
+    customerReference: string,
+  ): Promise<BorrowerApplicationView[]> {
+    const manager = this.dataSource.manager;
+    const applicant = await manager.findOne(ApplicantEntity, {
+      where: { coreCustomerReference: customerReference },
+    });
+    if (!applicant) throw customerNotFound();
+    const applications = await manager.find(ApplicationEntity, {
+      where: { applicantId: applicant.id, status: Not('DRAFT') },
+      order: { createdAt: 'DESC', reference: 'DESC' },
+      take: LIST_LIMIT,
+    });
+    return applications.map((application) => toBorrowerView(application));
+  }
+
+  /**
+   * The application first made with a safe-retry key, for the customer the
+   * key was used for. A key belongs to one customer: used again for
+   * another, it is refused, and nothing of the first customer's
+   * application is told.
+   */
+  private async findByChannelKey(
+    key: string,
+    customerReference: string,
+  ): Promise<BorrowerApplicationView | null> {
+    const application = await this.dataSource.manager.findOne(
+      ApplicationEntity,
+      {
+        where: { channelIdempotencyKey: key },
+        relations: { applicant: true },
+      },
+    );
+    if (!application) return null;
+    if (application.applicant.coreCustomerReference !== customerReference) {
+      throw safeRetryKeyReused();
+    }
+    return toBorrowerView(application);
+  }
+
+  private async borrowerView(id: string): Promise<BorrowerApplicationView> {
+    const application = await this.dataSource.manager.findOneByOrFail(
+      ApplicationEntity,
+      { id },
+    );
+    return toBorrowerView(application);
   }
 
   /**
@@ -343,7 +521,9 @@ export class ApplicationsService {
       order: { createdAt: 'DESC', reference: 'DESC' },
       take: LIST_LIMIT,
     });
-    return applications.map(toApplicationSummary);
+    return applications.map((application) =>
+      toApplicationSummary(application, this.edition.hasBorrowerJourney),
+    );
   }
 
   /**
@@ -414,6 +594,7 @@ export class ApplicationsService {
 
     const decisions = await this.decisions.listFor(manager, id);
     return toApplicationView(application, {
+      journey: this.edition.hasBorrowerJourney,
       history: await this.history.listFor(manager, id),
       decisions,
       canRunDecision: await this.decisions.mayDecide(manager, application),

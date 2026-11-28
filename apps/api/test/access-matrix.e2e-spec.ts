@@ -16,6 +16,11 @@ import {
   startApi,
   type TestApi,
 } from './support/api';
+import {
+  CHANNEL_KEY,
+  startEditionTwo,
+  stopEditionTwo,
+} from './support/edition-two';
 
 /**
  * Who may call what: every route of the API, called by each of the five
@@ -34,6 +39,13 @@ import {
  * use it gets past that point, and is then answered with whatever fits a
  * request about nothing: not found, not well formed, or an empty list.
  *
+ * Since ADR-005 the table also holds the routes of edition 2.0, which are
+ * for the borrower's app. The whole table is therefore called twice: in an
+ * edition 1.0 system, where those routes answer 404 to everyone and every
+ * other route is as it always was; and in an edition 2.0 system, where the
+ * app's credential is a caller too, admitted to its own routes and to no
+ * other.
+ *
  * Specs: openspec/specs/staff-access/spec.md ("Access is denied by
  * default"), openspec/specs/loan-applications/spec.md ("Capturing is for
  * loan officers, and opening depends on how far an application has come"),
@@ -42,9 +54,11 @@ import {
  * and openspec/specs/booking/spec.md ("Booking is by role"). ADR-002 R1.
  */
 
-/** A caller: one of the seeded users, or nobody. */
-type Caller = StaffName | 'nobody';
+/** A caller: one of the seeded users, the borrower's app, or nobody. */
+type Caller = StaffName | 'nobody' | 'app';
 const CALLERS: Caller[] = ['paolo', 'rina', 'ben', 'marco', 'ella', 'nobody'];
+/** How the README words a route that only the borrower's app may call. */
+const THE_APP = "the borrower's app, in edition 2.0 only";
 const EVERYONE = Object.keys(STAFF) as StaffName[];
 
 /** The words of the README's "Who" column, and the users they mean. */
@@ -65,6 +79,8 @@ interface Route {
   open: boolean;
   /** The users whose role may use the route. */
   allowed: StaffName[];
+  /** A route of edition 2.0, for the borrower's app and nobody else. */
+  forTheApp: boolean;
 }
 
 /**
@@ -84,7 +100,24 @@ function routesOfTheReadme(): Route[] {
   ].map(([, method, path, cell]) => {
     const who = cell.trim();
     if (who === 'anyone') {
-      return { method, path, who, open: true, allowed: EVERYONE } as Route;
+      return {
+        method,
+        path,
+        who,
+        open: true,
+        allowed: EVERYONE,
+        forTheApp: false,
+      } as Route;
+    }
+    if (who === THE_APP) {
+      return {
+        method,
+        path,
+        who,
+        open: false,
+        allowed: [],
+        forTheApp: true,
+      } as Route;
     }
     const roles = who
       .split(';')
@@ -100,109 +133,140 @@ function routesOfTheReadme(): Route[] {
       }
       return WHO[role];
     });
-    return { method, path, who, open: false, allowed } as Route;
+    return {
+      method,
+      path,
+      who,
+      open: false,
+      allowed,
+      forTheApp: false,
+    } as Route;
   });
 }
 
-describe('Access: every route, as every role (HTTP, real PostgreSQL)', () => {
-  const routes = routesOfTheReadme();
-  let app: TestApi;
-  let tokens: Record<StaffName, string>;
+describe.each([
+  ['1.0', CALLERS],
+  ['2.0', [...CALLERS, 'app'] as Caller[]],
+] as const)(
+  'Access: every route, as every role, in edition %s (HTTP, real PostgreSQL)',
+  (edition, callers) => {
+    const routes = routesOfTheReadme();
+    let app: TestApi;
+    let tokens: Record<StaffName, string>;
 
-  beforeAll(async () => {
-    app = await startApi();
-    await clearLendingData(app);
-    tokens = await signInEveryone(app);
-  });
-
-  afterAll(async () => {
-    // A loan officer's call to create an application may have made a draft.
-    await clearLendingData(app);
-    await app.close();
-  });
-
-  /** The route, with something that does not exist in each place it names. */
-  const addressOf = (route: Route): string =>
-    route.path
-      .replace(':id', randomUUID())
-      .replace(':service', 'NO_SUCH_SERVICE');
-
-  const call = async (
-    route: Route,
-    token: string | null,
-  ): Promise<{ status: number; type: string | undefined }> => {
-    const http = request(app.getHttpServer());
-    const address = addressOf(route);
-    const sending =
-      route.method === 'GET'
-        ? http.get(address)
-        : route.method === 'POST'
-          ? http.post(address)
-          : route.method === 'PATCH'
-            ? http.patch(address)
-            : route.method === 'PUT'
-              ? http.put(address)
-              : http.delete(address);
-    if (token) void sending.set(bearer(token));
-    const response = await (route.method === 'GET'
-      ? sending
-      : sending.send({}));
-    return {
-      status: response.status,
-      type: (response.body as Partial<ProblemDetails> | undefined)?.type,
-    };
-  };
-
-  it('reads a table that covers the whole API, and every role', () => {
-    // Enough rows to be the table, and each role named in it somewhere.
-    expect(routes.length).toBeGreaterThanOrEqual(27);
-    for (const user of EVERYONE) {
-      expect([
-        user,
-        routes.some((route) => !route.open && route.allowed.includes(user)),
-      ]).toEqual([user, true]);
-    }
-    // Some route refuses each role, so that a refusal is tested for each.
-    for (const user of EVERYONE) {
-      expect([
-        user,
-        routes.some((route) => !route.allowed.includes(user)),
-      ]).toEqual([user, true]);
-    }
-  });
-
-  describe.each(
-    routes.map((route) => [`${route.method} ${route.path}`, route]),
-  )('%s', (_name, route) => {
-    it.each(CALLERS)(`as %s (the README says: ${route.who})`, async (who) => {
-      // Signing out ends the session it is called with, so that call
-      // gets a session of its own.
-      const token =
-        who === 'nobody'
-          ? null
-          : route.path === '/api/auth/sign-out'
-            ? (await signIn(app, STAFF[who])).token
-            : tokens[who];
-
-      const answer = await call(route, token);
-
-      if (who === 'nobody' && !route.open) {
-        expect(answer).toEqual({
-          status: 401,
-          type: PROBLEM_TYPES.notSignedIn,
-        });
-      } else if (who !== 'nobody' && !route.allowed.includes(who)) {
-        expect(answer).toEqual({
-          status: 403,
-          type: PROBLEM_TYPES.notPermitted,
-        });
-      } else {
-        // Past the access rule: whatever the answer to a request about
-        // nothing is, it is not a refusal of the caller.
-        expect(answer.type).not.toBe(PROBLEM_TYPES.notSignedIn);
-        expect(answer.type).not.toBe(PROBLEM_TYPES.notPermitted);
-        expect(answer.status).not.toBe(403);
-      }
+    beforeAll(async () => {
+      app = edition === '2.0' ? await startEditionTwo() : await startApi();
+      await clearLendingData(app);
+      tokens = await signInEveryone(app);
     });
-  });
-});
+
+    afterAll(async () => {
+      // A loan officer's call to create an application may have made a draft.
+      await clearLendingData(app);
+      if (edition === '2.0') await stopEditionTwo(app);
+      else await app.close();
+    });
+
+    /** The route, with something that does not exist in each place it names. */
+    const addressOf = (route: Route): string =>
+      route.path
+        .replace(':id', randomUUID())
+        .replace(':service', 'NO_SUCH_SERVICE')
+        .replace(':customerReference', 'CUS-9999');
+
+    const call = async (
+      route: Route,
+      token: string | null,
+    ): Promise<{ status: number; type: string | undefined }> => {
+      const http = request(app.getHttpServer());
+      const address = addressOf(route);
+      const sending =
+        route.method === 'GET'
+          ? http.get(address)
+          : route.method === 'POST'
+            ? http.post(address)
+            : route.method === 'PATCH'
+              ? http.patch(address)
+              : route.method === 'PUT'
+                ? http.put(address)
+                : http.delete(address);
+      if (token) void sending.set(bearer(token));
+      const response = await (route.method === 'GET'
+        ? sending
+        : sending.send({}));
+      return {
+        status: response.status,
+        type: (response.body as Partial<ProblemDetails> | undefined)?.type,
+      };
+    };
+
+    it('reads a table that covers the whole API, and every role', () => {
+      // Enough rows to be the table, and each role named in it somewhere.
+      expect(routes.length).toBeGreaterThanOrEqual(27);
+      for (const user of EVERYONE) {
+        expect([
+          user,
+          routes.some((route) => !route.open && route.allowed.includes(user)),
+        ]).toEqual([user, true]);
+      }
+      // Some route refuses each role, so that a refusal is tested for each.
+      for (const user of EVERYONE) {
+        expect([
+          user,
+          routes.some((route) => !route.allowed.includes(user)),
+        ]).toEqual([user, true]);
+      }
+      // And the borrower's app has routes of its own.
+      expect(routes.filter((route) => route.forTheApp).length).toBeGreaterThan(
+        0,
+      );
+    });
+
+    describe.each(
+      routes.map((route) => [`${route.method} ${route.path}`, route]),
+    )('%s', (_name, route) => {
+      it.each(callers)(`as %s (the README says: ${route.who})`, async (who) => {
+        // Signing out ends the session it is called with, so that call
+        // gets a session of its own.
+        const token =
+          who === 'nobody'
+            ? null
+            : who === 'app'
+              ? CHANNEL_KEY
+              : route.path === '/api/auth/sign-out'
+                ? (await signIn(app, STAFF[who])).token
+                : tokens[who];
+        const answer = await call(route, token);
+        const mayCall =
+          who === 'app'
+            ? route.forTheApp || route.open
+            : who !== 'nobody' && route.allowed.includes(who);
+
+        if (route.forTheApp && edition === '1.0') {
+          // A route of edition 2.0 is not there in edition 1.0, whoever
+          // asks (ADR-005 R3).
+          expect(answer).toEqual({
+            status: 404,
+            type: PROBLEM_TYPES.notFound,
+          });
+        } else if (who === 'nobody' && !route.open) {
+          expect(answer).toEqual({
+            status: 401,
+            type: PROBLEM_TYPES.notSignedIn,
+          });
+        } else if (who !== 'nobody' && !mayCall) {
+          expect(answer).toEqual({
+            status: 403,
+            type: PROBLEM_TYPES.notPermitted,
+          });
+        } else {
+          // Past the access rule: whatever the answer to a request about
+          // nothing is, it is not a refusal of the caller.
+          expect(answer.type).not.toBe(PROBLEM_TYPES.notSignedIn);
+          expect(answer.type).not.toBe(PROBLEM_TYPES.notPermitted);
+          expect(answer.status).not.toBe(403);
+        }
+      });
+    });
+  },
+);

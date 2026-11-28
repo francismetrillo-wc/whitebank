@@ -1,0 +1,22 @@
+{
+  "name": "@whitebank/sim-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What the simulated services outside lending share: a small HTTP server, a one-call failure control and a file store. Plain JavaScript on Node's standard library.",
+  "exports": {
+    ".": "./src/index.js",
+    "./testing": "./src/testing.js"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.18.0",
+    "globals": "^17.0.0",
+    "vitest": "^5"
+  }
+}

@@ -1,0 +1,259 @@
+// @ts-check
+import { describe, expect, it } from "vitest";
+import {
+  AMOUNTS_CENTAVOS,
+  anyFailureSet,
+  applicationOf,
+  arrived,
+  CONSENTS,
+  failureWords,
+  firstName,
+  formatPesos,
+  formatWhen,
+  formatWholePesos,
+  lastFour,
+  newKey,
+  nextCallWords,
+  notificationWords,
+  statusSentence,
+  statusWords,
+  TENORS_MONTHS,
+  unseen,
+} from "../src/logic.js";
+
+/**
+ * The page's own logic.
+ *
+ * Spec: openspec/changes/add-borrower-journey/specs/simulated-borrower-app.
+ */
+describe("amounts are shown exactly, from whole centavos", () => {
+  it.each([
+    [4_235_075, "₱42,350.75"],
+    [15_000_000, "₱150,000.00"],
+    [19_235_075, "₱192,350.75"],
+    [812_040, "₱8,120.40"],
+    [805_000, "₱8,050.00"],
+    [525_333, "₱5,253.33"],
+    [5, "₱0.05"],
+    [0, "₱0.00"],
+    [100_000_000_000, "₱1,000,000,000.00"],
+    [-150, "-₱1.50"],
+  ])("%i centavos is %s", (centavos, text) => {
+    expect(formatPesos(centavos)).toBe(text);
+  });
+
+  it("an amount that is not a whole number of centavos is not shown as one", () => {
+    expect(formatPesos(100.5)).toBe("₱-");
+    expect(formatPesos(Number.NaN)).toBe("₱-");
+    expect(formatPesos(2 ** 53)).toBe("₱-");
+  });
+
+  it("a choice is written without centavos when it has none", () => {
+    expect(formatWholePesos(15_000_000)).toBe("₱150,000");
+    expect(formatWholePesos(4_235_075)).toBe("₱42,350.75");
+  });
+
+  it("an account is shown by its last four characters", () => {
+    expect(lastFour("SAV-10004821")).toBe("4821");
+    expect(lastFour("SAV-10007356")).toBe("7356");
+  });
+});
+
+describe("the choices the Apply screen offers", () => {
+  it("include F1's and F2's amounts and tenors, and one amount above what the product allows", () => {
+    expect(AMOUNTS_CENTAVOS).toContain(15_000_000);
+    expect(AMOUNTS_CENTAVOS).toContain(20_000_000);
+    expect(AMOUNTS_CENTAVOS).toContain(5_000_000);
+    expect(AMOUNTS_CENTAVOS).toContain(60_000_000);
+    expect(TENORS_MONTHS).toEqual([12, 24, 36]);
+  });
+
+  it("send what was chosen, and each consent as ticked or not: an unticked box is a plain no", () => {
+    expect(
+      applicationOf({
+        requestedAmountCentavos: 15_000_000,
+        requestedTenorMonths: 24,
+        consentCreditBureau: true,
+        consentTerms: false,
+        somethingElse: "not sent",
+      }),
+    ).toEqual({
+      requestedAmountCentavos: 15_000_000,
+      requestedTenorMonths: 24,
+      consentCreditBureau: true,
+      consentDataProcessing: false,
+      consentTerms: false,
+    });
+  });
+
+  it("ask for the three consents lending records", () => {
+    expect(CONSENTS.map(([name]) => name)).toEqual([
+      "consentCreditBureau",
+      "consentDataProcessing",
+      "consentTerms",
+    ]);
+  });
+});
+
+describe("what the loan application card says", () => {
+  it.each([
+    ["RECEIVED", "Received"],
+    ["OFFER_READY", "Offer ready"],
+    ["SIGNED", "Signed"],
+    ["RELEASED", "Released"],
+    ["NOT_APPROVED", "Not approved"],
+  ])("%s reads %s, with a sentence", (status, words) => {
+    expect(statusWords(status)).toBe(words);
+    expect(statusSentence(status)).not.toBe("");
+  });
+
+  it("gives no reason, score or code for an application that was not approved", () => {
+    expect(statusSentence("NOT_APPROVED")).toBe(
+      "We are not able to offer you this loan.",
+    );
+    expect(statusSentence("NOT_APPROVED")).not.toMatch(/score|reason|code|because/i);
+  });
+
+  it("shows a status it does not know as it is", () => {
+    expect(statusWords("SOMETHING_NEW")).toBe("SOMETHING_NEW");
+    expect(statusSentence("SOMETHING_NEW")).toBe("");
+  });
+
+  it("greets a customer by first name", () => {
+    expect(firstName("Maria Santos")).toBe("Maria");
+    expect(firstName("  Joel Reyes ")).toBe("Joel");
+  });
+});
+
+describe("notifications", () => {
+  const received = (/** @type {string} */ id) => ({
+    id,
+    kind: "RECEIVED",
+    reference: "APP-000001",
+    amountCentavos: 15_000_000,
+  });
+
+  it("an application received reads 'Application received', with its reference", () => {
+    expect(notificationWords(received("a"))).toEqual({
+      title: "Application received",
+      text: "APP-000001, for ₱150,000.00.",
+    });
+  });
+
+  it("the count is of those not yet seen", () => {
+    const all = [received("a"), received("b"), received("c")];
+
+    expect(unseen(all, [])).toHaveLength(3);
+    expect(unseen(all, ["a", "c"]).map((one) => one.id)).toEqual(["b"]);
+    expect(unseen(all, ["a", "b", "c"])).toEqual([]);
+  });
+
+  it("only what arrived since the last look is announced, and the first look announces nothing", () => {
+    const before = [received("a")];
+    const now = [received("b"), received("a")];
+
+    expect(arrived(null, now)).toEqual([]);
+    expect(arrived(before, now).map((one) => one.id)).toEqual(["b"]);
+    expect(arrived(now, now)).toEqual([]);
+  });
+});
+
+describe("the safe-retry key", () => {
+  it("is made anew each time, and is one lending accepts: printable ASCII, 1 to 100 characters", () => {
+    const first = newKey();
+    const second = newKey();
+
+    expect(first).not.toBe(second);
+    for (const key of [first, second]) {
+      expect(key).toMatch(/^[\x20-\x7E]{1,100}$/);
+    }
+  });
+
+  it("is built from what it is given", () => {
+    expect(newKey(() => "fixed")).toBe("app-fixed");
+  });
+});
+
+describe("a failure is reported as it failed", () => {
+  it("an outage names the service, says 503, that nothing was done and that trying again is possible", () => {
+    const words = failureWords({
+      status: 503,
+      body: { service: "customer profile service" },
+    });
+
+    expect(words.title).toBe("The customer profile service is unavailable (503)");
+    expect(words.lines).toEqual(["Nothing was done.", "You can try again."]);
+  });
+
+  it("a timeout names the service, says 504 and that trying again is safe", () => {
+    const words = failureWords({
+      status: 504,
+      body: { service: "customer profile service" },
+    });
+
+    expect(words.title).toBe("The customer profile service did not answer (504)");
+    expect(words.lines.join(" ")).toMatch(/safe to try again/);
+  });
+
+  it("the loan service itself unavailable reads the same way", () => {
+    expect(
+      failureWords({ status: 503, body: { service: "loan service" } }).title,
+    ).toBe("The loan service is unavailable (503)");
+  });
+
+  it("no answer at all says the loan service did not answer, and that trying again is safe", () => {
+    const words = failureWords(null);
+
+    expect(words.title).toBe("The loan service did not answer");
+    expect(words.lines.join(" ")).toMatch(/safe to try again/);
+  });
+
+  it("a refusal by lending is shown in lending's own words, with what it says of each field", () => {
+    const words = failureWords({
+      status: 422,
+      body: {
+        error: "The amount or the tenor is outside what this product allows.",
+        errors: [
+          {
+            field: "requestedAmountCentavos",
+            messages: ["The amount must be at most ₱500,000.00."],
+          },
+        ],
+      },
+    });
+
+    expect(words.title).toBe(
+      "The amount or the tenor is outside what this product allows.",
+    );
+    expect(words.lines).toEqual(["The amount must be at most ₱500,000.00."]);
+  });
+
+  it("another failure of a service says which, and its status", () => {
+    expect(
+      failureWords({ status: 502, body: { service: "lending system" } }).title,
+    ).toBe("The lending system failed (502)");
+  });
+});
+
+describe("the simulation", () => {
+  it("a failure is set when any service will not answer normally", () => {
+    expect(anyFailureSet([{ nextCall: "OK" }, { nextCall: "OK" }])).toBe(false);
+    expect(anyFailureSet([{ nextCall: "OK" }, { nextCall: "TIMEOUT" }])).toBe(true);
+    expect(anyFailureSet([])).toBe(false);
+  });
+
+  it("says how a service will answer its next call", () => {
+    expect(nextCallWords("OK")).toBe("Answers normally");
+    expect(nextCallWords("OUTAGE")).toBe("Next call: outage (503)");
+    expect(nextCallWords("TIMEOUT")).toBe("Next call: timeout (no answer, 504)");
+  });
+});
+
+describe("a time", () => {
+  it("is shown as the Philippines reads it", () => {
+    expect(formatWhen("2026-12-01T02:00:00.000Z")).toBe("1 Dec 2026, 10:00 AM");
+    // Late in the evening in UTC is already the next day in Manila.
+    expect(formatWhen("2026-12-31T16:30:00.000Z")).toBe("1 Jan 2027, 12:30 AM");
+    expect(formatWhen("not a time")).toBe("not a time");
+  });
+});

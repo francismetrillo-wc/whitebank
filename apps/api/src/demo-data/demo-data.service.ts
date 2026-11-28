@@ -9,7 +9,13 @@ import { Repository } from 'typeorm';
 import { ApplicantEntity } from '../applications/applicant.entity';
 import { ProductEntity } from '../applications/product.entity';
 import { hashPassword } from '../auth/password';
+import {
+  CHANNEL_FULL_NAME,
+  CHANNEL_ROLE,
+  CHANNEL_USERNAME,
+} from '../auth/staff';
 import { UserEntity } from '../auth/user.entity';
+import { Edition } from '../config/edition';
 import type { EnvironmentVariables } from '../config/env.validation';
 import { DEMO_APPLICANTS } from './demo-applicants';
 import { DEMO_PRODUCT } from './demo-product';
@@ -32,10 +38,12 @@ export class DemoDataService implements OnApplicationBootstrap {
     @InjectRepository(ApplicantEntity)
     private readonly applicants: Repository<ApplicantEntity>,
     private readonly config: ConfigService<EnvironmentVariables, true>,
+    private readonly edition: Edition,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     await this.seedUsers();
+    if (this.edition.hasBorrowerJourney) await this.seedChannelIdentity();
     await this.seedProduct();
     await this.seedApplicants();
   }
@@ -51,6 +59,24 @@ export class DemoDataService implements OnApplicationBootstrap {
     );
     await this.users.upsert(users, ['username']);
     this.logger.log(`Seeded ${users.length} demo staff users`);
+  }
+
+  /**
+   * The borrower's app, as lending knows it: one identity, not staff, with
+   * no password, so it cannot sign in (ADR-005 R5). Edition 2.0 only.
+   */
+  async seedChannelIdentity(): Promise<void> {
+    await this.users.upsert(
+      {
+        username: CHANNEL_USERNAME,
+        fullName: CHANNEL_FULL_NAME,
+        role: CHANNEL_ROLE,
+        authorityLimitCentavos: null,
+        passwordHash: null,
+      },
+      ['username'],
+    );
+    this.logger.log("Seeded the channel identity of the borrower's app");
   }
 
   async seedProduct(): Promise<void> {

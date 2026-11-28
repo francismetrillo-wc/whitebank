@@ -51,6 +51,15 @@ export class ApplicantEntity {
   })
   monthlyObligationsCentavos!: number;
 
+  /** The core's own reference for this customer, for example CUS-0001. */
+  @Column({
+    name: 'core_customer_reference',
+    type: 'text',
+    nullable: true,
+    unique: true,
+  })
+  coreCustomerReference!: string | null;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 }

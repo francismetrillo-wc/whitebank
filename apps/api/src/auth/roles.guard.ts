@@ -6,7 +6,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { allowedRoles, isPublicRoute } from './access.decorators';
 import { notPermitted } from './auth.problems';
-import type { AuthenticatedRequest, StaffRole } from './staff';
+import type { AuthenticatedRequest, Role } from './staff';
 
 /**
  * Second global guard: may this role do this? Runs after the authentication
@@ -39,8 +39,8 @@ export class RolesGuard implements CanActivate {
 
 /** The whole decision, kept as a pure function so it can be tested exhaustively. */
 export function isRoleAllowed(
-  allowed: readonly StaffRole[] | undefined,
-  role: StaffRole | undefined,
+  allowed: readonly Role[] | undefined,
+  role: Role | undefined,
 ): boolean {
   return allowed !== undefined && role !== undefined && allowed.includes(role);
 }

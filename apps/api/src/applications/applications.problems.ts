@@ -67,3 +67,48 @@ export const unknownProduct = () =>
       },
     ],
   );
+
+/** The app named a customer that no applicant is. */
+export const unknownCustomer = () =>
+  new ProblemException(
+    422,
+    PROBLEM_TYPES.unknownApplicant,
+    'Unknown applicant',
+    'There is no applicant with this customer reference.',
+    [
+      {
+        field: 'customerReference',
+        messages: ['There is no applicant with this customer reference.'],
+      },
+    ],
+  );
+
+export const customerNotFound = () =>
+  new ProblemException(
+    404,
+    PROBLEM_TYPES.notFound,
+    'Not found',
+    'There is no customer with this reference.',
+  );
+
+/**
+ * The app sent a safe-retry key that was already used for another
+ * customer's application. A key is one request's, for one customer: to
+ * answer with what it first made would hand one customer's application to
+ * another. The refusal says nothing about that application.
+ */
+export const safeRetryKeyReused = () =>
+  new ProblemException(
+    409,
+    PROBLEM_TYPES.safeRetryKeyReused,
+    'Safe-retry key already used',
+    'This safe-retry key was already used for another customer. Send a new key.',
+    [
+      {
+        field: 'Idempotency-Key',
+        messages: [
+          'This safe-retry key was already used for another customer. Send a new key.',
+        ],
+      },
+    ],
+  );

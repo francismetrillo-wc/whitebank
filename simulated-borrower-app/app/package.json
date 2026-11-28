@@ -1,0 +1,20 @@
+{
+  "name": "@whitebank/sim-borrower-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A simulated borrower's app: a web page in plain HTML, CSS and JavaScript that stands for the WhiteBank app as a borrower sees it. Not a real banking app.",
+  "scripts": {
+    "start": "node serve.js",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.18.0",
+    "globals": "^17.0.0",
+    "jsdom": "^31.0.1",
+    "vitest": "^5"
+  }
+}

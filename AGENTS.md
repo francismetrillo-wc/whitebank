@@ -18,7 +18,10 @@ are in `docs/adr/`; cite the rule when one applies, for example `ADR-001 R4`.
 | Interface to an external service (a port) | `packages/contracts/src/` |
 | Simulated external service (an adapter) | `apps/api/src/simulators/` |
 | Staff console page or component | `apps/backoffice/src/` |
-| Browser or whole-system test | `qa/tests/` |
+| Browser or whole-system test | `qa/tests/` (`*.v2.spec.ts` for edition 2.0) |
+| What only edition 2.0 does | behind `Edition` in `apps/api/src/config/edition.ts`: the one place that reads `EDITION` (ADR-005 R2) |
+| A simulated system outside lending (edition 2.0) | `simulated-services/<name>/`, built on `simulated-services/kit/` |
+| The borrower's app (a web page) and its loan microservice | `simulated-borrower-app/app/`, `simulated-borrower-app/loan-service/` |
 | Error format, request validation pipeline | `apps/api/src/common/`, `apps/api/src/app.setup.ts` |
 | Environment variable | `apps/api/src/config/env.validation.ts` and the matching `.env.example` |
 | Behaviour spec | `openspec/specs/<capability>/spec.md` (flat: one folder per capability) |
@@ -67,6 +70,9 @@ built-in `/code-review`.
 - `docs/qa/automation-test-report.md` is written by `pnpm qa` and is never edited by hand.
 - A failing test is never skipped, retried or weakened to get a pass.
 - Synthetic data only. Never log secrets, tokens or personal data.
+- Edition 1.0 does not change (ADR-005 R4). The API is edition 1.0 unless `EDITION=2.0`; a route of edition 2.0 answers 404 there; a test of edition 1.0 is edited only to take in something new, never to expect something else. New fields in a lending answer (an application, an applicant) are returned in edition 2.0 only. The one addition to edition 1.0 is that its health answer states its edition, which is how the two systems are told apart.
+- The loan microservice and the borrower's page hold no lending rule and no credential a browser can reach (ADR-005 R9). Lending never records a fact about another system on a caller's word.
+- `simulated-services/` and `simulated-borrower-app/` are plain JavaScript on Node's standard library, with no runtime dependency outside the workspace. That is on purpose: they are not lending. Do not add a framework to them.
 - Stay on the reference stack majors: Node 22, NestJS 11, TypeScript 5, TypeORM 0.3, ESLint 9, Next.js 16, React 19, Tailwind 4, pnpm 9. The registry's default versions are newer, so always install with an explicit version range.
 - Before writing Next.js code, read the relevant guide in `apps/backoffice/node_modules/next/dist/docs/` (see `apps/backoffice/AGENTS.md`).
 

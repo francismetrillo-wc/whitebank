@@ -4,8 +4,9 @@
  * The boundary between the lending workflow and the outside world.
  *
  * Every external service the workflow depends on (credit bureau, KYC and AML
- * screening, core banking, disbursement) is reached through a port interface
- * declared in this package. The lending modules import only these interfaces.
+ * screening, core banking, disbursement and, in edition 2.0, a fraud check,
+ * a customer profile service and an e-signature service) is reached through
+ * a port interface declared in this package. The lending modules import only these interfaces.
  * The adapters that implement them live in apps/api, and in this release every
  * adapter is a simulator: no real provider is ever called.
  *
@@ -160,11 +161,52 @@ export interface LoanAccount {
   readonly schedule: readonly RepaymentInstalment[];
 }
 
+/** The terms a loan is quoted for. No key and no date: a quote opens nothing (ADR-005 R10). */
+export interface LoanQuoteRequest {
+  readonly principalCentavos: number;
+  readonly tenorMonths: number;
+  /** Add-on interest a month, in basis points. */
+  readonly monthlyRateBp: number;
+}
+
+/**
+ * What a loan on given terms would cost, as the core calculates it and by
+ * the arithmetic it opens accounts with. Amounts only: an instalment's date
+ * depends on the day the account is opened. Lending stores what is returned
+ * here and calculates none of it (ADR-001 R5).
+ */
+export interface LoanQuote {
+  readonly provider: ProviderInfo;
+  readonly principalCentavos: number;
+  readonly tenorMonths: number;
+  readonly monthlyRateBp: number;
+  readonly interestCentavos: number;
+  /** The principal plus the interest. */
+  readonly totalRepayableCentavos: number;
+  /** As many as months. */
+  readonly instalments: number;
+  /** Every instalment but the last. */
+  readonly regularInstalmentCentavos: number;
+  /** The last instalment, which takes what remains. */
+  readonly lastInstalmentCentavos: number;
+}
+
 export interface CoreBankingPort {
   openLoanAccount(request: OpenLoanAccountRequest): Promise<LoanAccount>;
 }
 
 export const CORE_BANKING_PORT = 'CoreBankingPort';
+
+/**
+ * The core's quote, as a port of its own, so that nothing written against
+ * CoreBankingPort changes. One adapter stands behind both. Edition 2.0
+ * asks it when it prepares an offer.
+ */
+export interface LoanQuotePort {
+  quoteLoan(request: LoanQuoteRequest): Promise<LoanQuote>;
+}
+
+export const LOAN_QUOTE_PORT = 'LoanQuotePort';
 
 // ------------------------------------------------------------ disbursement
 
@@ -175,6 +217,11 @@ export interface ReleaseFundsRequest {
   /** The loan account the funds belong to, as the core named it. */
   readonly accountReference: string;
   readonly amountCentavos: number;
+  /**
+   * The borrower's deposit account the funds go to. Edition 2.0 names it;
+   * edition 1.0 names none, and the provider then credits nothing.
+   */
+  readonly receivingAccountReference?: string;
 }
 
 /** What a disbursement provider did, and when. */
@@ -193,6 +240,8 @@ export interface DisbursementReceipt {
    * 2026-12-01T02:00:00.000Z. Lending keeps it to the millisecond.
    */
   readonly releasedAt: string;
+  /** The deposit account the funds went to, when the request named one. */
+  readonly receivingAccountReference?: string | null;
 }
 
 export interface DisbursementPort {
@@ -200,3 +249,78 @@ export interface DisbursementPort {
 }
 
 export const DISBURSEMENT_PORT = 'DisbursementPort';
+
+// ------------------------------------------------- fraud check (edition 2.0)
+
+export interface FraudCheckResult {
+  readonly provider: ProviderInfo;
+  /** True when the provider raises a flag on the person. */
+  readonly flagged: boolean;
+}
+
+export interface FraudCheckPort {
+  check(subject: SubjectIdentity): Promise<FraudCheckResult>;
+}
+
+export const FRAUD_CHECK_PORT = 'FraudCheckPort';
+
+// -------------------------------------------- customer profile (edition 2.0)
+
+/** What the bank's own systems hold about a customer, outside lending. */
+export interface CustomerProfile {
+  readonly provider: ProviderInfo;
+  /** The core's reference for the customer, for example CUS-0001. */
+  readonly customerReference: string;
+  /** Integer centavos. */
+  readonly monthlyIncomeCentavos: number;
+  /** Integer centavos. */
+  readonly monthlyObligationsCentavos: number;
+  /** The deposit account a loan's funds would go to. Null when there is none. */
+  readonly account: { readonly accountReference: string } | null;
+}
+
+export interface CustomerProfilePort {
+  getProfile(customerReference: string): Promise<CustomerProfile>;
+}
+
+export const CUSTOMER_PROFILE_PORT = 'CustomerProfilePort';
+
+// ------------------------------------------------- e-signature (edition 2.0)
+
+/** A request to prepare an agreement for one signer. */
+export interface PrepareEnvelopeRequest {
+  /**
+   * One key for an application's agreement, the same on every attempt. A
+   * provider that has already prepared an envelope under it returns that
+   * envelope and prepares no other.
+   */
+  readonly idempotencyKey: string;
+  /** Lending's own reference for the application, for example APP-000123. */
+  readonly applicationReference: string;
+  /** The core's reference for the customer who is to sign. */
+  readonly signerReference: string;
+  readonly signerName: string;
+}
+
+/** An agreement at the e-signature provider, and whether it is signed. */
+export interface Envelope {
+  readonly provider: ProviderInfo;
+  /** The provider's own reference, for example ENV-000123. */
+  readonly envelopeReference: string;
+  /** Who it was prepared for. */
+  readonly signerReference: string;
+  readonly signed: boolean;
+  /** Who signed. Null until signed. */
+  readonly signedByReference: string | null;
+  /** ISO 8601 in UTC. Null until signed. */
+  readonly signedAt: string | null;
+  /** The provider's reference for the signature, for example SIG-000123. Null until signed. */
+  readonly signatureReference: string | null;
+}
+
+export interface ESignaturePort {
+  prepare(request: PrepareEnvelopeRequest): Promise<Envelope>;
+  getEnvelope(envelopeReference: string): Promise<Envelope>;
+}
+
+export const ESIGNATURE_PORT = 'ESignaturePort';

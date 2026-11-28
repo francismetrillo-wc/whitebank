@@ -2,3 +2,6 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'qa'
+  # The systems around lending, simulated as processes of their own (ADR-005).
+  - 'simulated-services/*'
+  - 'simulated-borrower-app/*'

@@ -1,7 +1,22 @@
 # One file for both ways of running the system.
 #
 #   pnpm db:up              PostgreSQL only; run the API and the staff console with `pnpm dev`
-#   docker compose up --build   everything in containers: http://localhost:3000
+#   docker compose up --build   everything in containers
+#
+# "Everything" is two systems, side by side, from the same code (ADR-005):
+#
+#   Edition 1.0   staff console http://localhost:3000   API http://localhost:3001
+#                 a loan from a staff member's form to a booked loan
+#   Edition 2.0   staff console http://localhost:4000   API http://localhost:4001
+#                 the same, with the borrower's journey through systems
+#                 simulated outside lending:
+#                   borrower's app (simulated)   http://localhost:4002
+#                   loan microservice            http://localhost:4003
+#                   customer profile service     http://localhost:4004
+#                   fraud check                  http://localhost:4005
+#                   e-signature service          http://localhost:4006
+#
+# Each system has its own database, and nothing is shared between them.
 #
 # All values here are local development defaults. Nothing in this file is a secret.
 #
@@ -77,5 +92,163 @@ services:
       api:
         condition: service_healthy
 
+  # ------------------------------------------------------------ edition 2.0
+  # A second system beside the first: its own database, its own API and its
+  # own staff console, and the systems around lending, each a process of its
+  # own. None of them calls a real provider (ADR-005 R6).
+
+  db-v2:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: whitebank
+      POSTGRES_PASSWORD: whitebank
+      POSTGRES_DB: whitebank_v2
+    ports:
+      - '127.0.0.1:${DB_V2_PORT:-5442}:5432'
+    volumes:
+      - db-v2-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U whitebank -d whitebank_v2']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  customer-profile:
+    image: whitebank-simulated
+    build: &simulated
+      context: .
+      dockerfile: docker/simulated/Dockerfile
+    command: ['node', 'simulated-services/customer-profile/src/main.js']
+    environment:
+      PORT: '4004'
+      # Balances and transactions are kept here, so a restart keeps them.
+      DATA_DIR: /data
+    ports:
+      - '127.0.0.1:4004:4004'
+    volumes:
+      - customer-profile-data:/data
+    healthcheck: &simulated-health
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:' + process.env.PORT + '/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  fraud-check:
+    image: whitebank-simulated
+    build: *simulated
+    command: ['node', 'simulated-services/fraud-check/src/main.js']
+    environment:
+      PORT: '4005'
+    ports:
+      - '127.0.0.1:4005:4005'
+    healthcheck: *simulated-health
+
+  e-signature:
+    image: whitebank-simulated
+    build: *simulated
+    command: ['node', 'simulated-services/e-signature/src/main.js']
+    environment:
+      PORT: '4006'
+      # Envelopes and signatures are kept here, so a restart keeps them.
+      DATA_DIR: /data
+    ports:
+      - '127.0.0.1:4006:4006'
+    volumes:
+      - e-signature-data:/data
+    healthcheck: *simulated-health
+
+  api-v2:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://whitebank:whitebank@db-v2:5432/whitebank_v2
+      PORT: '4001'
+      APP_ENV: local
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-whitebank-demo}
+      RATE_LIMIT_PER_MINUTE: '600'
+      PROVIDER_TIMEOUT_MS: '3000'
+      # What makes this the second system (docs/adr/005).
+      EDITION: '2.0'
+      CUSTOMER_PROFILE_URL: http://customer-profile:4004
+      FRAUD_CHECK_URL: http://fraud-check:4005
+      ESIGNATURE_URL: http://e-signature:4006
+      # The credential of the borrower's app's backend. A local default, like
+      # the demo password: set your own for any shared copy.
+      CHANNEL_API_KEY: ${CHANNEL_API_KEY:-local-channel-key-0123456789abcdefghij}
+    ports:
+      - '127.0.0.1:4001:4001'
+    depends_on:
+      db-v2:
+        condition: service_healthy
+      customer-profile:
+        condition: service_healthy
+      fraud-check:
+        condition: service_healthy
+      e-signature:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://localhost:4001/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  backoffice-v2:
+    build:
+      context: .
+      dockerfile: apps/backoffice/Dockerfile
+    environment:
+      API_INTERNAL_URL: http://api-v2:4001
+      DEMO_PASSWORD_HINT: ${DEMO_PASSWORD:-whitebank-demo}
+      SESSION_COOKIE_SECURE: 'false'
+      PORT: '4000'
+      HOSTNAME: 0.0.0.0
+    ports:
+      - '127.0.0.1:4000:4000'
+    depends_on:
+      api-v2:
+        condition: service_healthy
+
+  # The borrower's app's own backend. It holds the channel credential, so
+  # that none is in a browser, and no lending rule (ADR-005 R9).
+  loan-service:
+    image: whitebank-simulated
+    build: *simulated
+    command: ['node', 'simulated-borrower-app/loan-service/src/main.js']
+    environment:
+      PORT: '4003'
+      LENDING_URL: http://api-v2:4001
+      CUSTOMER_PROFILE_URL: http://customer-profile:4004
+      ESIGNATURE_URL: http://e-signature:4006
+      CHANNEL_API_KEY: ${CHANNEL_API_KEY:-local-channel-key-0123456789abcdefghij}
+      # The only page allowed to call this service from a browser.
+      APP_ORIGIN: http://localhost:4002
+    ports:
+      - '127.0.0.1:4003:4003'
+    depends_on:
+      api-v2:
+        condition: service_healthy
+    healthcheck: *simulated-health
+
+  # The borrower's app: a web page that stands for it. Not a mobile app, and
+  # not a real banking app.
+  borrower-app:
+    image: whitebank-simulated
+    build: *simulated
+    command: ['node', 'simulated-borrower-app/app/serve.js']
+    environment:
+      PORT: '4002'
+      # Where the browser finds the loan microservice.
+      LOAN_SERVICE_PUBLIC_URL: http://localhost:4003
+    ports:
+      - '127.0.0.1:4002:4002'
+    depends_on:
+      loan-service:
+        condition: service_healthy
+    healthcheck: *simulated-health
+
 volumes:
   db-data:
+  db-v2-data:
+  customer-profile-data:
+  e-signature-data:

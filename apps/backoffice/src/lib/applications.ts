@@ -28,8 +28,53 @@ export const APPLICATION_STATUSES = [
   "BOOKING_PENDING_CHECK",
   "BOOKING_FAILED",
   "BOOKED",
+  // Edition 2.0 only: the borrower has accepted and signed the offer.
+  "READY_FOR_BOOKING",
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+/**
+ * How an application reached lending. The API returns it in edition 2.0
+ * only; in edition 1.0 an application carries none and the console shows
+ * none.
+ */
+export const CHANNELS = ["STAFF_ASSISTED", "WHITEBANK_APP"] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/**
+ * The role of whoever made a history entry, in words. The borrower's app
+ * is named as what it is, so that nobody reads it as a member of staff.
+ */
+export function actorRoleLabel(role: StaffRole | "CHANNEL_APP"): string {
+  return role === "CHANNEL_APP" ? "Borrower's app, not staff" : roleLabel(role);
+}
+
+const CHANNEL_LABELS: Record<Channel, string> = {
+  STAFF_ASSISTED: "Staff-assisted",
+  // The borrower's app in this build is a web page that stands for it.
+  WHITEBANK_APP: "WhiteBank app (simulated)",
+};
+
+/** A channel the console does not know yet is shown as it is, not hidden. */
+export function channelLabel(channel: string): string {
+  return CHANNEL_LABELS[channel as Channel] ?? channel;
+}
+
+/**
+ * Who brought the application to lending, and when. One the borrower's app
+ * sent was never created by a staff member, and says so.
+ */
+export function arrivalSentence(application: {
+  channel?: string;
+  applicant: { fullName: string };
+  createdBy: { fullName: string };
+  createdAt: string;
+}): string {
+  const when = formatDateTime(application.createdAt);
+  return application.channel === "WHITEBANK_APP"
+    ? `Sent by the ${channelLabel(application.channel)} on ${application.applicant.fullName}'s behalf on ${when}.`
+    : `Created by ${application.createdBy.fullName} on ${when}.`;
+}
 
 export interface Product {
   code: string;
@@ -58,7 +103,15 @@ export interface Applicant {
 export interface HistoryEntry {
   sequence: number;
   action: string;
-  actor: { id: string | null; name: string; role: StaffRole | null };
+  /**
+   * Who acted. The role is a staff role or, in edition 2.0, that of the
+   * borrower's app, which is not staff.
+   */
+  actor: {
+    id: string | null;
+    name: string;
+    role: StaffRole | "CHANNEL_APP" | null;
+  };
   fromStatus: string | null;
   toStatus: string;
   summary: string;
@@ -72,6 +125,8 @@ export interface ApplicationSummary {
   id: string;
   reference: string;
   status: ApplicationStatus;
+  /** Edition 2.0 only. */
+  channel?: Channel;
   applicant: { id: string; reference: string; fullName: string };
   product: { code: string; name: string };
   requestedAmountCentavos: number | null;
@@ -84,6 +139,8 @@ export interface Application {
   id: string;
   reference: string;
   status: ApplicationStatus;
+  /** Edition 2.0 only. */
+  channel?: Channel;
   applicant: Applicant;
   product: Product;
   requestedAmountCentavos: number | null;
@@ -136,6 +193,7 @@ const STATUS_LABELS: Record<ApplicationStatus, string> = {
   BOOKING_PENDING_CHECK: "Awaiting booking check",
   BOOKING_FAILED: "Booking failed",
   BOOKED: "Booked",
+  READY_FOR_BOOKING: "Ready for booking",
 };
 
 /** A status the console does not know yet is shown as it is, not hidden. */
@@ -182,7 +240,7 @@ export function describeHistoryEntry(entry: HistoryEntry): {
 } {
   return {
     who: entry.actor.name,
-    role: entry.actor.role ? roleLabel(entry.actor.role) : null,
+    role: entry.actor.role ? actorRoleLabel(entry.actor.role) : null,
     summary: entry.summary,
     when: formatDateTime(entry.occurredAt),
     simulated: entry.simulated === true,

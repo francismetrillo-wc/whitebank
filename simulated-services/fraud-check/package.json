@@ -1,0 +1,22 @@
+{
+  "name": "@whitebank/sim-fraud-check",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A simulated fraud check. Runs on its own, outside lending. Calls no real provider.",
+  "main": "./src/service.js",
+  "scripts": {
+    "start": "node src/main.js",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@whitebank/sim-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "eslint": "^9.18.0",
+    "globals": "^17.0.0",
+    "vitest": "^5"
+  }
+}

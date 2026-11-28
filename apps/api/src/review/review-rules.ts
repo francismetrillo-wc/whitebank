@@ -1,5 +1,5 @@
 import type { ApplicationStatus } from '../applications/application.types';
-import type { StaffRole } from '../auth/staff';
+import type { Role } from '../auth/staff';
 import { formatCentavos } from '../common/centavos';
 import type { FieldError } from '../common/problem-details';
 
@@ -154,7 +154,7 @@ export const awaitsApproval = (status: ApplicationStatus): boolean =>
 export function reviewFor(
   viewer: {
     id: string;
-    role: StaffRole;
+    role: Role;
     authorityLimitCentavos: number | null;
   },
   application: {

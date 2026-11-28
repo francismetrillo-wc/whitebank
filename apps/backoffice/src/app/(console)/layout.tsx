@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ConsoleNav } from "@/components/console-nav";
+import { EditionMark } from "@/components/edition-mark";
 import { SignedInOnly } from "@/components/signed-in-only";
 import {
   SignedInUser,
@@ -34,6 +35,10 @@ export default function ConsoleLayout({
             <Badge variant="outline" title="No real provider is ever called">
               Simulated services
             </Badge>
+            {/* The API's to say, so it waits for the API. Nothing in edition 1.0. */}
+            <Suspense fallback={null}>
+              <EditionMark />
+            </Suspense>
             {/* Depends on who is signed in, so it waits for the session. */}
             <Suspense fallback={null}>
               <ConsoleNav />

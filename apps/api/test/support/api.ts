@@ -44,6 +44,11 @@ export interface StartOptions {
     | { provide: Type | string; useClass: Type }
     | { provide: Type | string; useValue: unknown }
   )[];
+  /**
+   * Configuration for this one API, over what the test run sets: how an
+   * API is started as edition 2.0 (test/support/edition-two.ts).
+   */
+  env?: Record<string, string>;
 }
 
 /**
@@ -66,7 +71,7 @@ export async function startApi(options: StartOptions = {}): Promise<TestApi> {
   // The configuration as the API validates it at start-up. Everything in
   // the API reads it with `get`, and reads the waiting time each time it
   // asks a service.
-  const env = validateEnv({ ...process.env });
+  const env = validateEnv({ ...process.env, ...options.env });
   const wait = { usualMs: env.PROVIDER_TIMEOUT_MS, shortened: 0 };
   builder.overrideProvider(ConfigService).useValue({
     get: (key: keyof EnvironmentVariables) =>

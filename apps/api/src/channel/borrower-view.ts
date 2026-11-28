@@ -1,0 +1,88 @@
+import type { ApplicationEntity } from '../applications/application.entity';
+import type {
+  ApplicationStatus,
+  Channel,
+} from '../applications/application.types';
+
+/**
+ * Where an application stands, as its borrower is told. Five words, and
+ * never why: a score, a reason or a rule is staff's to see.
+ */
+export const BORROWER_STATUSES = [
+  'RECEIVED',
+  'OFFER_READY',
+  'SIGNED',
+  'RELEASED',
+  'NOT_APPROVED',
+] as const;
+export type BorrowerStatus = (typeof BORROWER_STATUSES)[number];
+
+/**
+ * The borrower's status for an application. An approved application reads
+ * as received until its offer is prepared, and as an offer ready from then
+ * until the borrower has accepted and signed.
+ */
+export function borrowerStatusOf(
+  status: Exclude<ApplicationStatus, 'DRAFT'>,
+  offerAwaitsBorrower: boolean,
+): BorrowerStatus {
+  switch (status) {
+    case 'SUBMITTED':
+    case 'REFERRED':
+    case 'RECOMMENDED':
+    case 'ESCALATED':
+      return 'RECEIVED';
+    case 'AUTO_APPROVED':
+    case 'APPROVED':
+      return offerAwaitsBorrower ? 'OFFER_READY' : 'RECEIVED';
+    case 'READY_FOR_BOOKING':
+    case 'BOOKING_PENDING_CHECK':
+    case 'BOOKING_FAILED':
+      return 'SIGNED';
+    case 'BOOKED':
+      return 'RELEASED';
+    case 'DECLINED':
+      return 'NOT_APPROVED';
+  }
+}
+
+/**
+ * An application as the borrower's app is told of it. It carries no
+ * decision, score, reason code, rule, recommendation or staff member's
+ * name: this type has no field one could travel in.
+ */
+export interface BorrowerApplicationView {
+  id: string;
+  reference: string;
+  channel: Channel;
+  borrowerStatus: BorrowerStatus;
+  requestedAmountCentavos: number;
+  requestedTenorMonths: number;
+  /** ISO 8601, UTC. */
+  submittedAt: string;
+}
+
+/** The borrower's view of an application that is past a draft. */
+export function toBorrowerView(
+  application: ApplicationEntity,
+  offerAwaitsBorrower = false,
+): BorrowerApplicationView {
+  if (
+    application.status === 'DRAFT' ||
+    application.requestedAmountCentavos === null ||
+    application.requestedTenorMonths === null ||
+    application.submittedAt === null
+  ) {
+    // A draft is staff's unfinished work and is never shown to a borrower.
+    throw new Error('A draft has no borrower view.');
+  }
+  return {
+    id: application.id,
+    reference: application.reference,
+    channel: application.channel,
+    borrowerStatus: borrowerStatusOf(application.status, offerAwaitsBorrower),
+    requestedAmountCentavos: application.requestedAmountCentavos,
+    requestedTenorMonths: application.requestedTenorMonths,
+    submittedAt: application.submittedAt.toISOString(),
+  };
+}

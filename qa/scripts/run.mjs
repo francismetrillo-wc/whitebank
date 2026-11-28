@@ -67,6 +67,26 @@ const steps = [
       ["--filter", "@whitebank/backoffice", "exec", "vitest", "run", "--reporter=json", `--outputFile=${resultFile("console-unit")}`],
     ],
   },
+  // Edition 2.0: the systems simulated outside lending (ADR-005), each a
+  // package of its own, each tested through its own HTTP interface.
+  ...[
+    ["sim-kit", "@whitebank/sim-kit", "Outside services: shared kit", "The server, the one-call failure control and the file store every simulated service is built from"],
+    ["sim-customer-profile", "@whitebank/sim-customer-profile", "Outside services: customer profile", "Profiles, accounts, and a credit made once for each key"],
+    ["sim-fraud-check", "@whitebank/sim-fraud-check", "Outside services: fraud check", "The simulated fraud check answers, and can be made to fail once"],
+    ["sim-e-signature", "@whitebank/sim-e-signature", "Outside services: e-signature", "An envelope prepared once for each key, signed once, by its own signer only"],
+    ["sim-loan-service", "@whitebank/sim-loan-service", "Borrower's app: loan microservice", "It relays to lending and decides nothing, and reports a service that fails as it failed"],
+    ["sim-borrower-app", "@whitebank/sim-borrower-app", "Borrower's app: the page", "The page's own logic, what it is served, and that no credential is in it"],
+  ].map(([id, name, layer, proves]) => ({
+    id,
+    kind: "jest",
+    layer,
+    tool: "Vitest",
+    proves,
+    command: [
+      "pnpm",
+      ["--filter", name, "exec", "vitest", "run", "--reporter=json", `--outputFile=${resultFile(id)}`],
+    ],
+  })),
   {
     id: "database",
     kind: "setup",
@@ -98,7 +118,7 @@ const steps = [
     layer: "System",
     tool: "Playwright, Chromium",
     needs: "stack",
-    proves: "The whole system works the way a reviewer runs it: a browser and HTTP calls against the Docker Compose stack",
+    proves: "Both systems work the way a reviewer runs them: a browser and HTTP calls against the Docker Compose stack, edition 1.0 and edition 2.0 with the borrower's app",
     command: ["pnpm", ["--filter", "@whitebank/qa", "exec", "playwright", "test"]],
     result: resultFile("playwright"),
   },

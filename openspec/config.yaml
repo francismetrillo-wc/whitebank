@@ -7,6 +7,10 @@ context: |
   Agent guide: AGENTS.md. Binding decisions: docs/adr/ (cite rules as ADR-n Rm).
   Layout: apps/api (rules, permissions, state changes, simulators), apps/backoffice (staff console),
   packages/contracts (port interfaces for the external services).
+  Two editions from one codebase (ADR-005): 1.0 as above; 2.0 adds the borrower's journey through
+  systems simulated outside lending (simulated-borrower-app/, simulated-services/, plain JavaScript).
+  Edition 1.0 never changes. A requirement describes both editions unless a later one says it
+  applies in its place in edition 2.0.
   Every external service is a simulator behind a port. No real provider is ever called. Synthetic data only.
   Staff roles: loan officer, approver, loan operations, loan operations supervisor.
 

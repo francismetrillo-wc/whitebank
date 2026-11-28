@@ -16,9 +16,21 @@ booking: a loan account with an exact repayment schedule, one disbursement,
 and no duplicates whatever is repeated or fails. `openspec/` shows what is
 specified and what is built.
 
+**Two editions, side by side.** One command starts two systems from the
+same code. **Edition 1.0** is everything above: a loan from a staff
+member's form to a booked loan. **Edition 2.0** adds the borrower's side of
+the same journey, through the systems around lending, each simulated as a
+process of its own: a borrower's app (a web page that stands for it), the
+app's loan microservice and a customer profile service, with a fraud check
+and an e-signature service that the next parts of the change put to use.
+Edition 1.0 is unchanged by it and stays at its own address. See [Edition 2.0](#edition-20-the-borrowers-journey) and
+[ADR-005](docs/adr/005-two-editions-and-outside-simulated-services.md).
+
 **Everything external is simulated.** The credit bureau, KYC and AML
-screening, core banking and disbursement are simulators inside this
-repository. No real provider is ever called, and all data is synthetic.
+screening, core banking and disbursement are simulators inside the lending
+API; the systems edition 2.0 adds are simulators that run beside it. All of
+them are in this repository. No real provider is ever called, and all data
+is synthetic.
 
 ## Run it
 
@@ -28,20 +40,30 @@ Requires Docker.
 docker compose up --build
 ```
 
-| What | Where |
-|---|---|
-| Staff console | http://localhost:3000 |
-| API health | http://localhost:3001/api/health |
-| API reference (local run only) | http://localhost:3001/api/docs |
+| Edition | What | Where |
+|---|---|---|
+| 1.0 | Staff console | http://localhost:3000 |
+| 1.0 | API health | http://localhost:3001/api/health |
+| 1.0 | API reference (local run only) | http://localhost:3001/api/docs |
+| 2.0 | Staff console | http://localhost:4000 |
+| 2.0 | API health | http://localhost:4001/api/health |
+| 2.0 | API reference (local run only) | http://localhost:4001/api/docs |
+| 2.0 | Borrower's app (simulated) | http://localhost:4002 |
+| 2.0 | Loan microservice | http://localhost:4003/health |
+| 2.0 | Customer profile service | http://localhost:4004/health |
+| 2.0 | Fraud check | http://localhost:4005/health |
+| 2.0 | E-signature service | http://localhost:4006/health |
 
-The API applies pending database migrations and seeds the demo data when it
-starts. Ports 3000, 3001 and 5432 have to be free; if PostgreSQL already
-uses 5432 on your machine, start with `DB_PORT=5433 docker compose up
---build`.
+Each API applies pending database migrations and seeds the demo data when
+it starts. The two systems share nothing: each has its own PostgreSQL. The
+ports above, 5432 and 5442 have to be free; if PostgreSQL already uses 5432
+on your machine, start with `DB_PORT=5433 docker compose up --build`
+(`DB_V2_PORT` does the same for the second database).
 
 **Starting again.** Applications and their histories are permanent: nothing
 in the system deletes them, and the database refuses to. To go back to the
-seeded data alone, remove the database with the containers and start again:
+seeded data alone, in both systems and in the simulated services that keep
+state, remove the volumes with the containers and start again:
 
 ```bash
 docker compose down -v
@@ -361,14 +383,76 @@ application (referred, no score, `R-BUREAU-UNAVAILABLE`), then open it and
 choose **Run the decision again** (approved, 742). The booking's is
 described above.
 
+### Edition 2.0: the borrower's journey
+
+The PRD's flows begin in the borrower's app and pass through other systems.
+Edition 2.0 shows that, without building any of those systems for real:
+each is a small simulation that runs on its own, in plain JavaScript on
+Node's standard library, and none calls a real provider. The brief is
+"strictly web only", so the borrower's app here is **a web page that stands
+for it**, and says so on every screen.
+
+```
+borrower's app (page) --> loan microservice --> lending API (edition 2.0)
+   :4002                    :4003   |              :4001
+                                    +--> customer profile service :4004
+```
+
+The fraud check (:4005) and the e-signature service (:4006) run too, and
+answer on their own addresses, but nothing asks them yet: the decision in
+edition 2.0 is still policy v1, and an approved application is not yet
+offered to the borrower for signature. Those are the next parts of this
+change (`openspec/changes/add-borrower-journey/tasks.md`, groups 5 to 7).
+
+- **The borrower's app** (http://localhost:4002) opens with Maria Santos
+  signed in; "Signed in as" switches to the other seeded customers. The
+  sign-in is simulated: nobody types a password, and that is stated, not
+  hidden. It shows the customer's savings account and loan application,
+  an Apply screen (an amount, a tenor, three consents), and notifications.
+- **The loan microservice** is the page's only backend. It holds the
+  credential that lets the app reach lending, so none is ever in a
+  browser, and **it holds no lending rule**: it sends what the borrower
+  chose, with the income and obligations the customer profile service
+  holds, and relays lending's answer in lending's words. An amount above
+  the product's limit is sent, and refused by lending.
+- **Lending** receives the application as "WhiteBank app (simulated)", an
+  identity that is not staff and may do nothing else. It checks it by the
+  rules that check a staff member's, records the three consents with their
+  time, the version of the terms and **the channel**, and decides it at
+  once. The staff console at http://localhost:4000 shows the channel in
+  the applications list and on the application.
+- **A safe-retry key** travels with every application from the app. Apply
+  twice after no answer and there is still one application.
+
+**Making one of them fail.** Open **Simulation** in the borrower's app. The
+loan microservice, the customer profile service and the e-signature
+service can each be set to fail their **next call only**: an outage
+answers 503 at once and does nothing; a timeout does the work and gives no
+answer, so the caller gives up and reports 504. While one is set the page
+says so and stops refreshing by itself, so that the refresh does not use
+the failure up. To see it: set the customer profile service to an outage,
+apply as Maria Santos (the page says which service was unavailable, and
+nothing is created), then press Apply again. Every simulated service also
+has the same control on its own address (`GET` and `PUT /control`).
+
+Open the page at `http://localhost:4002`, as written: the loan
+microservice allows that origin and no other, so the same page opened as
+`http://127.0.0.1:4002` cannot reach it.
+
+**What is simulated, plainly.** The borrower's sign-in; every figure and
+account; that the services trust each other without authentication (every
+port is published on this machine only). Edition 1.0 has none of this: its
+answers, its console and its tests are as they were, and the routes of
+edition 2.0 answer 404 there.
+
 ### What this release does not do
 
 It is one personal loan, from application to booking. Left out on purpose:
 
-- **The borrower's side.** No borrower application or portal, no acceptance
-  of an offer and no e-signature: the loan officer captures the application
-  and the approved terms are final. No capability of this slice needs an
-  e-signature service, so no simulator was written for one.
+- **The borrower's side, for real.** Edition 1.0 has none: the loan
+  officer captures the application. Edition 2.0 simulates what is described
+  above, so far the application, the dashboard and the notifications; it
+  is not a borrower-facing product, and there is no mobile app.
 - **Documents.** No uploads, no bank-statement analysis, no generated loan
   documents.
 - **After booking.** No repayments, collections, restructuring or closure,
@@ -388,8 +472,15 @@ each change's design note under `openspec/changes/archive/`.
 
 ## API
 
-Every route needs a session except sign-in and the health check. Money is
+Every route needs a session except sign-in and the health check. "Any
+signed-in user" below means any staff member. Money is
 integer centavos in every request and response (`...Centavos`).
+
+The two routes under `/api/channel` exist in edition 2.0 only, and are for
+the borrower's app and nobody else: its backend sends the channel
+credential as a bearer token, not a session, and no staff role may call
+them ([ADR-005](docs/adr/005-two-editions-and-outside-simulated-services.md)).
+In edition 1.0 they answer 404 to everyone.
 
 | Route | Who | What it does |
 |---|---|---|
@@ -420,6 +511,8 @@ integer centavos in every request and response (`...Centavos`).
 | `GET /api/bookings` | loan operations, loan operations supervisor | Applications approved or further along towards being booked, the latest change first (at most 200) |
 | `GET /api/simulation` | any signed-in user | How each simulated service will answer its next call |
 | `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU`, `SCREENING`, `CORE_BANKING` or `DISBURSEMENT` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
+| `POST /api/channel/applications` | the borrower's app, in edition 2.0 only | Receives a complete application for a customer, on the customer's behalf: created, submitted and decided in one request. Needs an `Idempotency-Key` header; a repeat creates nothing |
+| `GET /api/channel/customers/:customerReference/applications` | the borrower's app, in edition 2.0 only | Where a customer's applications stand, from every channel, newest first: no decision, score, reason or staff name |
 
 A refusal is an RFC 9457 problem document (`application/problem+json`) with a
 stable `type`, and an `errors` list when it concerns particular fields.
@@ -431,6 +524,7 @@ stable `type`, and an `errors` list when it concerns particular fields.
 | 401 | `/problems/invalid-credentials` | Wrong username or password |
 | 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
 | 403 | `/problems/above-authority` | The amount is above the approver's authority limit, with both amounts stated |
+| 409 | `/problems/safe-retry-key-reused` | Edition 2.0: the borrower's app sent a safe-retry key that was already used for another customer |
 | 403 | `/problems/maker-checker` | The caller made the recommendation, or submitted the booking, and so cannot act on it |
 | 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name, or an application that is not this role's to see |
 | 409 | `/problems/wrong-state` | The application is not in a status that allows this: no longer a draft, already decided, not referred, not awaiting approval, not awaiting this booking act, or just changed by another request |
@@ -453,10 +547,13 @@ pnpm db:up     # PostgreSQL in Docker: whitebank_dev and whitebank_test
 pnpm dev       # API on :3001, staff console on :3000
 ```
 
+`pnpm dev` runs edition 1.0. Edition 2.0 needs the outside services beside
+it, and is run with `docker compose up --build`.
+
 | Command | What it does |
 |---|---|
-| `pnpm lint` | ESLint for the API and the console, type-check for the contracts |
-| `pnpm test` | Unit tests: Jest for the API, Vitest for the console |
+| `pnpm lint` | ESLint for the API, the console and the simulated outside systems; type-check for the contracts |
+| `pnpm test` | Unit tests: Jest for the API, Vitest for the console and for the simulated outside systems |
 | `pnpm test:e2e` | HTTP-level API tests against a real PostgreSQL (needs `pnpm db:up`) |
 | `pnpm build` | Builds every package in dependency order |
 | `pnpm qa` | The full QA pass: everything above, then a browser driving the Docker Compose stack. Writes the test report |
@@ -483,12 +580,16 @@ Where the tests for each thing are:
 | The case history of every state change | `apps/api/test/case-history.e2e-spec.ts`, and with each feature's tests |
 | What the database itself refuses; migrations undone and applied again | `apps/api/test/lending-schema.e2e-spec.ts`, `apps/api/test/migrations.e2e-spec.ts` |
 | The staff console: its wording, forms and server actions | `apps/backoffice/src/**/*.test.ts` and `*.test.tsx` |
+| Edition 2.0: the app's identity, an application from the app by the same rules, the safe-retry key, what the app is told, and that edition 1.0 has none of it | `apps/api/test/channel.e2e-spec.ts`, `apps/api/test/access-matrix.e2e-spec.ts` (every route in both editions) |
+| The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
+| The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 
-`pnpm qa` is the full pass on top of that. It runs five layers in order:
-static checks, API unit tests, console unit tests, HTTP-level API tests
-against a real PostgreSQL, and system tests in which Playwright drives a
-browser (at desktop and phone size) against the containers a reviewer would
-run. It then writes `docs/qa/automation-test-report.md` from the result
+`pnpm qa` is the full pass on top of that. It runs its layers in order:
+static checks, API unit tests, console unit tests, the tests of each
+simulated outside system, HTTP-level API tests against a real PostgreSQL,
+and system tests in which Playwright drives a browser (at desktop and phone
+size) against the containers a reviewer would run: the console of edition
+1.0, and the borrower's app with the console of edition 2.0. It then writes `docs/qa/automation-test-report.md` from the result
 files the test runners produced. That report is generated, never edited.
 Its header says which code it covered and when.
 
@@ -515,6 +616,12 @@ apps/
   backoffice/   Next.js 16: the staff console
 packages/
   contracts/    Port interfaces for the external services (types only)
+simulated-borrower-app/   Edition 2.0, outside lending, plain JavaScript:
+  app/          the borrower's app as a web page (HTML, CSS, JavaScript)
+  loan-service/ its own backend, the loan microservice
+simulated-services/       Edition 2.0, outside lending, plain JavaScript:
+  kit/          what they share: HTTP server, failure control, file store
+  customer-profile/  fraud-check/  e-signature/
 qa/             QA automation: browser and whole-system tests, and the report generator
 openspec/       Behaviour specs and change proposals
 docs/adr/       Binding decisions, with numbered rules
@@ -541,6 +648,12 @@ if one is missing or invalid.
 | `DEMO_PASSWORD` | API | Password of every seeded user (required, at least 8 characters, stored only hashed) |
 | `RATE_LIMIT_PER_MINUTE` | API | Requests one client may make per minute (default 600) |
 | `PROVIDER_TIMEOUT_MS` | API | How long an external service is waited for before it is treated as not answering, in milliseconds (default 3000) |
+| `EDITION` | API | `1.0` or `2.0` (default `1.0`). `2.0` switches on the borrower's journey and requires the four below |
+| `CUSTOMER_PROFILE_URL`, `FRAUD_CHECK_URL`, `ESIGNATURE_URL` | API, edition 2.0 | Where the simulated outside services answer. Services of this repository, never a real provider |
+| `CHANNEL_API_KEY` | API and loan microservice, edition 2.0 | The credential the borrower's app's backend sends to lending: at least 32 letters, digits, `-` or `_`. A local default is in `docker-compose.yml`; set your own for any shared copy |
+| `LENDING_URL`, `APP_ORIGIN` | Loan microservice | Where lending is, and the one page allowed to call the service from a browser |
+| `LOAN_SERVICE_PUBLIC_URL` | Borrower's app | Where the browser finds the loan microservice (default `http://localhost:4003`) |
+| `DATA_DIR` | Customer profile and e-signature services | Where the service keeps its one state file. Unset, it keeps its state in memory |
 | `API_INTERNAL_URL` | Console | Address of the API as seen from the Next.js server |
 | `DEMO_PASSWORD_HINT` | Console | Optional, local only: when set, the sign-in page lists the seeded users and shows this password |
 | `SESSION_COOKIE_SECURE` | Console | The session cookie is HTTPS-only unless this is `false`; set to `false` only for the plain-HTTP local run |
@@ -551,6 +664,10 @@ if one is missing or invalid.
 Node 22, NestJS 11, TypeScript 5, TypeORM 0.3 on PostgreSQL 16, Jest.
 Next.js 16, React 19, Tailwind CSS 4, shadcn/ui on Radix, Vitest, ESLint 9.
 pnpm 9 workspaces, Turborepo, GitHub Actions, OpenSpec.
+
+The simulated outside systems of edition 2.0 are deliberately outside this
+stack: plain JavaScript on Node 22's standard library, with no runtime
+dependency and no build. They stand for systems that are not lending.
 
 ## How this repository is worked on
 

@@ -1,11 +1,11 @@
 # Automation test report
 
-**Result: PASSED.** All 1958 automated tests passed, and the static checks are clean.
+**Result: PASSED.** All 2485 automated tests passed, and the static checks are clean.
 
 | | |
 |---|---|
-| Run at | November 28, 2026 at 8:28 PM (Philippine time) |
-| Code under test | branch `fix/checked-submit-in-a-browser`, commit `da0ef13`, no uncommitted changes |
+| Run at | November 29, 2026 at 12:28 AM (Philippine time) |
+| Code under test | branch `feat/borrower-journey`, commit `3f41ed5`, no uncommitted changes |
 | System under test | The Docker Compose stack built from this code: PostgreSQL, the API and the staff console |
 | Toolchain | Node 22.23.5, pnpm 9.15.9, Playwright 1.65.1 |
 | Command | `pnpm qa` |
@@ -15,11 +15,17 @@
 | Layer | What it proves | Tool | Tests | Result |
 |---|---|---|---|---|
 | Static checks | Lint and type checks pass for every package | ESLint, TypeScript | n/a | passed |
-| API unit | Rules and helpers behave correctly in isolation | Jest | 618 | 618 passed |
-| Console unit | The console's own logic: formatting and its API client | Vitest | 556 | 556 passed |
-| API over HTTP | Real requests against a real PostgreSQL get the right answer | Jest, supertest | 709 | 709 passed |
-| System | The whole system works the way a reviewer runs it: a browser and HTTP calls against the Docker Compose stack | Playwright, Chromium | 75 | 75 passed |
-| **Total** | | | **1958** | **1958 passed, 0 failed, 0 skipped** |
+| API unit | Rules and helpers behave correctly in isolation | Jest | 654 | 654 passed |
+| Console unit | The console's own logic: formatting and its API client | Vitest | 566 | 566 passed |
+| Outside services: shared kit | The server, the one-call failure control and the file store every simulated service is built from | Vitest | 20 | 20 passed |
+| Outside services: customer profile | Profiles, accounts, and a credit made once for each key | Vitest | 32 | 32 passed |
+| Outside services: fraud check | The simulated fraud check answers, and can be made to fail once | Vitest | 11 | 11 passed |
+| Outside services: e-signature | An envelope prepared once for each key, signed once, by its own signer only | Vitest | 23 | 23 passed |
+| Borrower's app: loan microservice | It relays to lending and decides nothing, and reports a service that fails as it failed | Vitest | 25 | 25 passed |
+| Borrower's app: the page | The page's own logic, what it is served, and that no credential is in it | Vitest | 67 | 67 passed |
+| API over HTTP | Real requests against a real PostgreSQL get the right answer | Jest, supertest | 980 | 980 passed |
+| System | Both systems work the way a reviewer runs them: a browser and HTTP calls against the Docker Compose stack, edition 1.0 and edition 2.0 with the borrower's app | Playwright, Chromium | 107 | 107 passed |
+| **Total** | | | **2485** | **2485 passed, 0 failed, 0 skipped** |
 
 ## Every test
 
@@ -27,27 +33,23 @@
 
 | Result | Test | File |
 |---|---|---|
-| PASS | findShapeProblems › accepts an ordinary request body | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › accepts the plain value undefined | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › accepts the plain value null | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › accepts the plain value 0 | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › accepts the plain value 42 | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › accepts the plain value true | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › accepts the plain value "" | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › accepts the plain value "paolo.tan" | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › the NUL character › is refused in a field, naming the field | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › the NUL character › is refused in a nested field, with a dotted path and the list position | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › the NUL character › is refused in a single named value, such as a route parameter | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › the NUL character › is refused in a field name, without repeating the name | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › the NUL character › names the whole value when the problem is at its top level | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › nesting › is accepted up to the limit | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › nesting › is refused one level past the limit | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › nesting › is refused at a depth that would exhaust the stack of a recursive walk | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | findShapeProblems › reports a limited number of problems however many there are | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | RequestShapePipe › passes a sound value through unchanged | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | RequestShapePipe › refuses an unsound body as a validation failure listing the field | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | RequestShapePipe › names a route parameter by its name | `apps/api/src/common/request-shape.pipe.spec.ts` |
-| PASS | RequestShapePipe › leaves alone what the API itself attached to the request | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | isRoleAllowed › refuses every role when a route declares nothing | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › refuses every role when a route declares an empty list | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › allows exactly the roles a route declares | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › does not treat the supervisor as a kind of loan operations user | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | isRoleAllowed › refuses a request that has no user | `apps/api/src/auth/roles.guard.spec.ts` |
+| PASS | the moves of edition 2.0 (ADR-005 R2) › an approval goes only to ready for booking, and only a ready application to its booking | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | the moves of edition 2.0 (ADR-005 R2) › everything else is the table of edition 1.0 | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | the moves of edition 2.0 (ADR-005 R2) › edition 1.0 never reaches ready for booking, and it leads nowhere there | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | the moves of edition 2.0 (ADR-005 R2) › each edition asks for its own table | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | the moves of edition 2.0 (ADR-005 R2) › refuses a move that is not in the table of edition 2.0 | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | the channel identity is not staff (ADR-005 R5) › "any staff member" does not list it | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | the channel identity is not staff (ADR-005 R5) › is admitted only where the route names it, and no staff role is admitted there | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | the summary of an arrival › names the app, the customer, the terms, the consents and the terms version | `apps/api/src/applications/edition-two-moves.spec.ts` |
+| PASS | password hashing › accepts the password it was made from | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › refuses any other password | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › never stores the password, and salts each hash differently | `apps/api/src/auth/password.spec.ts` |
+| PASS | password hashing › refuses a stored value that is not one of its own hashes | `apps/api/src/auth/password.spec.ts` |
 | PASS | validateEnv › applies defaults for the optional variables | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › refuses a waiting time of "0" for external services | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › refuses a waiting time of "-1" for external services | `apps/api/src/config/env.validation.spec.ts` |
@@ -62,9 +64,28 @@
 | PASS | validateEnv › refuses an environment name it does not know | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › refuses a PORT that is not a valid port number | `apps/api/src/config/env.validation.spec.ts` |
 | PASS | validateEnv › refuses a rate limit of zero | `apps/api/src/config/env.validation.spec.ts` |
-| PASS | PolicyRegistry › decides new applications with v1 and can find v1 by its version | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
-| PASS | PolicyRegistry › has no answer for a version that never existed | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
-| PASS | PolicyRegistry › keeps an old version callable when a newer one becomes current | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › is 1.0 when none is given, and needs nothing of edition 2.0 | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › is 2.0 when stated, with the three addresses and a credential of 32 characters | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start with the edition "3.0", naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start with the edition "2", naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start with the edition "two", naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start with the edition "", naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start as edition 2.0 without CUSTOMER_PROFILE_URL, naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start as edition 2.0 without FRAUD_CHECK_URL, naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start as edition 2.0 without ESIGNATURE_URL, naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses to start as edition 2.0 with a credential of 31 characters, or none, naming it | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | validateEnv › the edition (ADR-005 R1) › refuses a credential that a bearer token could not carry | `apps/api/src/config/env.validation.spec.ts` |
+| PASS | assertEmptyBody › accepts nothing | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › accepts null | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › accepts an empty object | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses one field, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses two fields, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a field that is empty, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a list, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a list of things, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a sentence, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses a number, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
+| PASS | assertEmptyBody › refuses false, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
 | PASS | the strong applicant these tests start from › scores 742, grade A, and is approved with nothing to explain | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
 | PASS | the strong applicant these tests start from › shows how the score is made up | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
 | PASS | the strong applicant these tests start from › lists every rule with its result and what it looked at | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
@@ -154,15 +175,95 @@
 | PASS | debt to income › shows 0 of 6000000 as 0.00%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
 | PASS | debt to income › shows 3900001 of 7800000 as 50.00%, rounded down | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
 | PASS | debt to income › stays exact for the largest amounts a request may carry | `apps/api/src/decisioning/policy/policy-v1.spec.ts` |
-| PASS | isRoleAllowed › refuses every role when a route declares nothing | `apps/api/src/auth/roles.guard.spec.ts` |
-| PASS | isRoleAllowed › refuses every role when a route declares an empty list | `apps/api/src/auth/roles.guard.spec.ts` |
-| PASS | isRoleAllowed › allows exactly the roles a route declares | `apps/api/src/auth/roles.guard.spec.ts` |
-| PASS | isRoleAllowed › does not treat the supervisor as a kind of loan operations user | `apps/api/src/auth/roles.guard.spec.ts` |
-| PASS | isRoleAllowed › refuses a request that has no user | `apps/api/src/auth/roles.guard.spec.ts` |
-| PASS | password hashing › accepts the password it was made from | `apps/api/src/auth/password.spec.ts` |
-| PASS | password hashing › refuses any other password | `apps/api/src/auth/password.spec.ts` |
-| PASS | password hashing › never stores the password, and salts each hash differently | `apps/api/src/auth/password.spec.ts` |
-| PASS | password hashing › refuses a stored value that is not one of its own hashes | `apps/api/src/auth/password.spec.ts` |
+| PASS | moves between statuses › allows DRAFT to SUBMITTED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows SUBMITTED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows REFERRED to RECOMMENDED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows RECOMMENDED to ESCALATED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows ESCALATED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows AUTO_APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_FAILED to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › allows BOOKING_FAILED to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › refuses every other move | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › has an entry for every status, so none can be forgotten | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets an approval go only to booking, nothing leave a decline, and nothing skip the decision | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets nothing be booked without a check, a failed booking fail again, and nothing leave a booked loan | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | moves between statuses › lets nothing reach an approver without a recommendation, and no person approve without one | `apps/api/src/applications/application.types.spec.ts` |
+| PASS | PolicyRegistry › decides new applications with v1 and can find v1 by its version | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | PolicyRegistry › has no answer for a version that never existed | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | PolicyRegistry › keeps an old version callable when a newer one becomes current | `apps/api/src/decisioning/policy/policy-registry.spec.ts` |
+| PASS | toProblemDetails › gives a refusal its own stable type and title | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › lists the fields a business refusal is about | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › leaves the field list out of a refusal that is not about a field | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › maps an HTTP exception to a plain problem with the standard title | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › lists each invalid field on a validation failure | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › keeps the 4xx status of an error raised by middleware, without its message | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › does not trust a 5xx status claimed by a foreign error | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | toProblemDetails › never sends the message of an unexpected error to the caller | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | flattenValidationErrors › uses a dotted path for nested fields | `apps/api/src/common/problem-details.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › approves Maria Santos: 742, grade A | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Joel Reyes: 612, grade C, a thin file, and recommends ₱100,000.00 | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › declines Ramon Cruz on a sanctions match, without a score | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Nico Villareal: 615, grade C, for debt at 43% of income | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Rafael Gomez: 707, grade B, for the amount alone, and recommends the limit | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | the seeded applicants under policy v1, on 1 December 2026 › gives every decline and referral among them at least one reason with its sentence | `apps/api/src/simulators/seeded-applicants.spec.ts` |
+| PASS | philippineDate › is the date in the Philippines, which is eight hours ahead of UTC | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-11-30T15:59:59.999Z is 2026-11-30 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-11-30T16:00:00.000Z is 2026-12-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-12-01T02:00:00.000Z is 2026-12-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | philippineDate › 2026-12-31T16:00:00.000Z is 2027-01-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2005-12-02 to 2026-12-01 is 20 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2005-12-01 to 2026-12-01 is 21 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1961-12-01 to 2026-12-01 is 65 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1960-12-01 to 2026-12-01 is 66 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1960-12-02 to 2026-12-01 is 65 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2026-12-01 to 2026-12-01 is 0 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2025-12-02 to 2026-12-01 is 0 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2025-12-01 to 2026-12-01 is 1 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2016-12-01 to 2026-12-01 is 10 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2006-01-01 to 2026-12-01 is 20 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 1995-03-14 to 2026-12-01 is 31 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2019-06-01 to 2026-12-01 is 7 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2023-09-01 to 2026-12-01 is 3 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2018-04-01 to 2026-12-01 is 8 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › from 2012-03-01 to 2026-12-01 is 14 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › counts a 29 February birthday from 1 March in a year without one | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › is never negative, even for a date in the future | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | wholeYearsBetween › refuses anything that is not an ISO date | `apps/api/src/decisioning/policy/calendar.spec.ts` |
+| PASS | whether a replayed result is the stored one › is, when every part is the same | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is, when the same content comes back with its keys in another order, as it does from the database | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another policy version | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another outcome | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another answer to whether it is complete | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a score one point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no score | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another grade | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with other points for one part | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one part missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another result for one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another value looked at by one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one rule missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another reason code | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with other words for one reason | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with one reason missing | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with the reasons in another order | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a recommended amount one centavo higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with another recommended tenor | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no recommended terms | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with a rate one basis point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
+| PASS | whether a replayed result is the stored one › is not, with no pricing | `apps/api/src/decisioning/decision.service.spec.ts` |
 | PASS | checkRecommendedTerms › allows 2000000 centavos over 6 months | `apps/api/src/review/review-rules.spec.ts` |
 | PASS | checkRecommendedTerms › allows 2000000 centavos over 36 months | `apps/api/src/review/review-rules.spec.ts` |
 | PASS | checkRecommendedTerms › allows 20000000 centavos over 36 months | `apps/api/src/review/review-rules.spec.ts` |
@@ -347,6 +448,89 @@
 | PASS | booking rules › amounts too large to add exactly › agrees when the parts add up to the largest amount there is | `apps/api/src/booking/booking-rules.spec.ts` |
 | PASS | booking rules › amounts too large to add exactly › does not agree when the parts add up to more than can be held exactly: the sum cannot wrap round to the principal | `apps/api/src/booking/booking-rules.spec.ts` |
 | PASS | booking rules › amounts too large to add exactly › does not agree when the principal plus the interest is more than can be held exactly | `apps/api/src/booking/booking-rules.spec.ts` |
+| PASS | findShapeProblems › accepts an ordinary request body | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value undefined | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value null | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value 0 | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value 42 | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value true | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value "" | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › accepts the plain value "paolo.tan" | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a field, naming the field | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a nested field, with a dotted path and the list position | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a single named value, such as a route parameter | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › is refused in a field name, without repeating the name | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › the NUL character › names the whole value when the problem is at its top level | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › nesting › is accepted up to the limit | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › nesting › is refused one level past the limit | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › nesting › is refused at a depth that would exhaust the stack of a recursive walk | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | findShapeProblems › reports a limited number of problems however many there are | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › passes a sound value through unchanged | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › refuses an unsound body as a validation failure listing the field | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › names a route parameter by its name | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | RequestShapePipe › leaves alone what the API itself attached to the request | `apps/api/src/common/request-shape.pipe.spec.ts` |
+| PASS | centavos › accepts a whole number of centavos | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a number too large to be exact | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › reads a bigint column, which arrives as text, back as a number | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › refuses a stored value that a number cannot hold exactly | `apps/api/src/common/centavos.spec.ts` |
+| PASS | centavos › passes null through when writing, and checks everything else | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 0 centavos as ₱0.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 5 centavos as ₱0.05 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 99 centavos as ₱0.99 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 100 centavos as ₱1.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 1999999 centavos as ₱19,999.99 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 2000000 centavos as ₱20,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 15000000 centavos as ₱150,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 50000001 centavos as ₱500,000.01 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 100000000 centavos as ₱1,000,000.00 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats 123456789012 centavos as ₱1,234,567,890.12 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › formats -250 centavos as -₱2.50 | `apps/api/src/common/centavos.spec.ts` |
+| PASS | formatCentavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
+| PASS | HealthController › reports ok, and that external services are simulated, when the database answers | `apps/api/src/health/health.controller.spec.ts` |
+| PASS | HealthController › answers 503 when the database does not answer | `apps/api/src/health/health.controller.spec.ts` |
+| PASS | applySentValues › leaves alone what was not sent | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › clears a number sent as null | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › treats a consent sent as null as not given | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › accepts zero obligations as a value, not as "not sent" | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | applySentValues › does not change the values it was given | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › lists only the values that differ, with old and new | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › finds nothing when a save changes nothing | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | diffFields › records a value being cleared and a value being entered | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with the amount in pesos and the tenor in months | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with nothing entered yet | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes a creation with only one of the two entered | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › describes each changed value with what it was and what it became | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › says "not entered" for an empty value and yes or no for a consent | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | history summaries › records the consents and the terms version at submission | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 1 as APP-000001 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 42 as APP-000042 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | formatReference › formats 999999 as APP-999999 | `apps/api/src/applications/application-history.spec.ts` |
+| PASS | the borrower status of an application › SUBMITTED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › REFERRED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › RECOMMENDED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › ESCALATED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › AUTO_APPROVED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › APPROVED with no offer awaiting the borrower reads RECEIVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › READY_FOR_BOOKING with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › BOOKING_PENDING_CHECK with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › BOOKING_FAILED with no offer awaiting the borrower reads SIGNED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › BOOKED with no offer awaiting the borrower reads RELEASED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › DECLINED with no offer awaiting the borrower reads NOT_APPROVED | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › AUTO_APPROVED with an offer awaiting the borrower reads OFFER_READY | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › APPROVED with an offer awaiting the borrower reads OFFER_READY | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › an offer changes nothing for any other status | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower status of an application › has an answer for every status past a draft, and only the five words | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower view › carries the reference, the channel, what was asked for, where it stands and when it was submitted, and nothing else | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | the borrower view › refuses a draft: a draft is never shown to a borrower | `apps/api/src/channel/borrower-view.spec.ts` |
+| PASS | booking summaries › says what was submitted for booking | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says whose booking was checked | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says a retry was asked for | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › says what was booked and what was disbursed | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says core banking did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says the disbursement service did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says core banking’s answer did not agree, that no funds were requested, and does not promise that a retry helps | `apps/api/src/booking/booking-summaries.spec.ts` |
+| PASS | booking summaries › a failed booking › says the disbursement service’s answer did not agree, without saying that no funds were requested | `apps/api/src/booking/booking-summaries.spec.ts` |
 | PASS | isCalendarDate › accepts 2026-12-01 | `apps/api/src/common/calendar-date.spec.ts` |
 | PASS | isCalendarDate › accepts 2028-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
 | PASS | isCalendarDate › accepts 2000-02-29 | `apps/api/src/common/calendar-date.spec.ts` |
@@ -404,15 +588,6 @@
 | PASS | isUtcInstant › refuses undefined | `apps/api/src/common/calendar-date.spec.ts` |
 | PASS | isUtcInstant › refuses a date object | `apps/api/src/common/calendar-date.spec.ts` |
 | PASS | isUtcInstant › refuses a symbol | `apps/api/src/common/calendar-date.spec.ts` |
-| PASS | toProblemDetails › gives a refusal its own stable type and title | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › lists the fields a business refusal is about | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › leaves the field list out of a refusal that is not about a field | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › maps an HTTP exception to a plain problem with the standard title | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › lists each invalid field on a validation failure | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › keeps the 4xx status of an error raised by middleware, without its message | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › does not trust a 5xx status claimed by a foreign error | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | toProblemDetails › never sends the message of an unexpected error to the caller | `apps/api/src/common/problem-details.spec.ts` |
-| PASS | flattenValidationErrors › uses a dotted path for nested fields | `apps/api/src/common/problem-details.spec.ts` |
 | PASS | checkProductLimits › amount of ₱19,999.99, one centavo below the minimum | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | checkProductLimits › amount of ₱20,000.00, the minimum | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | checkProductLimits › amount of ₱150,000.00 | `apps/api/src/applications/application-rules.spec.ts` |
@@ -444,139 +619,6 @@
 | PASS | missingForSubmission › lists every item of an empty draft, in the order of the form | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | missingForSubmission › lists exactly what is missing and nothing else | `apps/api/src/applications/application-rules.spec.ts` |
 | PASS | missingForSubmission › says how to answer when there are no obligations | `apps/api/src/applications/application-rules.spec.ts` |
-| PASS | assertEmptyBody › accepts nothing | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › accepts null | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › accepts an empty object | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses one field, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses two fields, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a field that is empty, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a list, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a list of things, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a sentence, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses a number, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | assertEmptyBody › refuses false, naming what should not be there | `apps/api/src/common/empty-body.spec.ts` |
-| PASS | moves between statuses › allows DRAFT to SUBMITTED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows SUBMITTED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows SUBMITTED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows SUBMITTED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to AUTO_APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows REFERRED to RECOMMENDED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows RECOMMENDED to ESCALATED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows ESCALATED to APPROVED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows ESCALATED to DECLINED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows ESCALATED to REFERRED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows AUTO_APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows APPROVED to BOOKING_PENDING_CHECK | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_PENDING_CHECK to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_FAILED to BOOKED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › allows BOOKING_FAILED to BOOKING_FAILED | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › refuses every other move | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › has an entry for every status, so none can be forgotten | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › lets an approval go only to booking, nothing leave a decline, and nothing skip the decision | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › lets nothing be booked without a check, a failed booking fail again, and nothing leave a booked loan | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | moves between statuses › lets nothing reach an approver without a recommendation, and no person approve without one | `apps/api/src/applications/application.types.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › approves Maria Santos: 742, grade A | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Joel Reyes: 612, grade C, a thin file, and recommends ₱100,000.00 | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › declines Ramon Cruz on a sanctions match, without a score | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Nico Villareal: 615, grade C, for debt at 43% of income | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › refers Rafael Gomez: 707, grade B, for the amount alone, and recommends the limit | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | the seeded applicants under policy v1, on 1 December 2026 › gives every decline and referral among them at least one reason with its sentence | `apps/api/src/simulators/seeded-applicants.spec.ts` |
-| PASS | philippineDate › is the date in the Philippines, which is eight hours ahead of UTC | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | philippineDate › 2026-11-30T15:59:59.999Z is 2026-11-30 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | philippineDate › 2026-11-30T16:00:00.000Z is 2026-12-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | philippineDate › 2026-12-01T02:00:00.000Z is 2026-12-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | philippineDate › 2026-12-31T16:00:00.000Z is 2027-01-01 in the Philippines | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2005-12-02 to 2026-12-01 is 20 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2005-12-01 to 2026-12-01 is 21 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 1961-12-01 to 2026-12-01 is 65 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 1960-12-01 to 2026-12-01 is 66 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 1960-12-02 to 2026-12-01 is 65 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2026-12-01 to 2026-12-01 is 0 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2025-12-02 to 2026-12-01 is 0 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2025-12-01 to 2026-12-01 is 1 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2016-12-01 to 2026-12-01 is 10 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2006-01-01 to 2026-12-01 is 20 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 1995-03-14 to 2026-12-01 is 31 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2019-06-01 to 2026-12-01 is 7 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2023-09-01 to 2026-12-01 is 3 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2018-04-01 to 2026-12-01 is 8 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › from 2012-03-01 to 2026-12-01 is 14 whole years | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › counts a 29 February birthday from 1 March in a year without one | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › is never negative, even for a date in the future | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | wholeYearsBetween › refuses anything that is not an ISO date | `apps/api/src/decisioning/policy/calendar.spec.ts` |
-| PASS | centavos › accepts a whole number of centavos | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › refuses a number too large to be exact | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › reads a bigint column, which arrives as text, back as a number | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › refuses a stored value that a number cannot hold exactly | `apps/api/src/common/centavos.spec.ts` |
-| PASS | centavos › passes null through when writing, and checks everything else | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 0 centavos as ₱0.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 5 centavos as ₱0.05 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 99 centavos as ₱0.99 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 100 centavos as ₱1.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 1999999 centavos as ₱19,999.99 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 2000000 centavos as ₱20,000.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 15000000 centavos as ₱150,000.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 50000001 centavos as ₱500,000.01 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 100000000 centavos as ₱1,000,000.00 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats 123456789012 centavos as ₱1,234,567,890.12 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › formats -250 centavos as -₱2.50 | `apps/api/src/common/centavos.spec.ts` |
-| PASS | formatCentavos › refuses a fraction of a centavo instead of rounding it | `apps/api/src/common/centavos.spec.ts` |
-| PASS | applySentValues › leaves alone what was not sent | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › clears a number sent as null | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › treats a consent sent as null as not given | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › accepts zero obligations as a value, not as "not sent" | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | applySentValues › does not change the values it was given | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | diffFields › lists only the values that differ, with old and new | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | diffFields › finds nothing when a save changes nothing | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | diffFields › records a value being cleared and a value being entered | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes a creation with the amount in pesos and the tenor in months | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes a creation with nothing entered yet | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes a creation with only one of the two entered | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › describes each changed value with what it was and what it became | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › says "not entered" for an empty value and yes or no for a consent | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | history summaries › records the consents and the terms version at submission | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | formatReference › formats 1 as APP-000001 | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | formatReference › formats 42 as APP-000042 | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | formatReference › formats 999999 as APP-999999 | `apps/api/src/applications/application-history.spec.ts` |
-| PASS | booking summaries › says what was submitted for booking | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › says whose booking was checked | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › says a retry was asked for | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › says what was booked and what was disbursed | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says core banking did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says the disbursement service did not answer, and that a retry is safe | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says core banking’s answer did not agree, that no funds were requested, and does not promise that a retry helps | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | booking summaries › a failed booking › says the disbursement service’s answer did not agree, without saying that no funds were requested | `apps/api/src/booking/booking-summaries.spec.ts` |
-| PASS | whether a replayed result is the stored one › is, when every part is the same | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is, when the same content comes back with its keys in another order, as it does from the database | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another policy version | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another outcome | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another answer to whether it is complete | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with a score one point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with no score | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another grade | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with other points for one part | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with one part missing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another result for one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another value looked at by one rule | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with one rule missing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another reason code | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with other words for one reason | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with one reason missing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with the reasons in another order | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with a recommended amount one centavo higher | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with another recommended tenor | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with no recommended terms | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with a rate one basis point higher | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | whether a replayed result is the stored one › is not, with no pricing | `apps/api/src/decisioning/decision.service.spec.ts` |
-| PASS | HealthController › reports ok, and that external services are simulated, when the database answers | `apps/api/src/health/health.controller.spec.ts` |
-| PASS | HealthController › answers 503 when the database does not answer | `apps/api/src/health/health.controller.spec.ts` |
 | PASS | the simulated credit bureau › Maria Santos: a FULL file, bureau score 748, 6 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
 | PASS | the simulated credit bureau › Joel Reyes: a THIN file, bureau score null, 1 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
 | PASS | the simulated credit bureau › Ramon Cruz: a FULL file, bureau score 655, 4 trade lines, nothing adverse | `apps/api/src/simulators/simulated-services.spec.ts` |
@@ -662,6 +704,13 @@
 | PASS | ApplicationForm, a draft › shows the draft as stored | `apps/backoffice/src/components/application-form.test.tsx` |
 | PASS | ApplicationForm, a draft › tells the action which button was pressed | `apps/backoffice/src/components/application-form.test.tsx` |
 | PASS | ApplicationForm, a draft › holds back Submit application, too, when a value is malformed | `apps/backoffice/src/components/application-form.test.tsx` |
+| PASS | the applications list › shows each application's channel in edition 2.0 | `apps/backoffice/src/components/applications-table.test.tsx` |
+| PASS | the applications list › has no channel column in edition 1.0, where an application carries none | `apps/backoffice/src/components/applications-table.test.tsx` |
+| PASS | an application's page › says an application from the app was sent by it on the customer's behalf | `apps/backoffice/src/components/applications-table.test.tsx` |
+| PASS | an application's page › says a staff member's application was created by that staff member, in either edition | `apps/backoffice/src/components/applications-table.test.tsx` |
+| PASS | an application's page › puts the channels into words, and shows one it does not know as it is | `apps/backoffice/src/components/applications-table.test.tsx` |
+| PASS | an application's page › names the borrower's app in the case history as what it is, not as staff | `apps/backoffice/src/components/applications-table.test.tsx` |
+| PASS | an application's page › puts the status of edition 2.0 into words | `apps/backoffice/src/components/applications-table.test.tsx` |
 | PASS | BookingCard › draws nothing for an application that has no booking and nothing to say about one | `apps/backoffice/src/components/booking-card.test.tsx` |
 | PASS | BookingCard › offers a loan operations user Submit for booking on an approved application | `apps/backoffice/src/components/booking-card.test.tsx` |
 | PASS | BookingCard › tells a supervisor that an approved application is waiting to be submitted, and offers nothing | `apps/backoffice/src/components/booking-card.test.tsx` |
@@ -873,6 +922,9 @@
 | PASS | replayNotice › says the record was not found | `apps/backoffice/src/lib/decisions.test.ts` |
 | PASS | replayNotice › says the service did not answer, and does not claim a result | `apps/backoffice/src/lib/decisions.test.ts` |
 | PASS | scoreText › gives the score and grade, or says there is none | `apps/backoffice/src/lib/decisions.test.ts` |
+| PASS | the edition mark in the header › reads 'Edition 2.0' in an edition 2.0 system | `apps/backoffice/src/lib/edition.test.ts` |
+| PASS | the edition mark in the header › is absent in an edition 1.0 system | `apps/backoffice/src/lib/edition.test.ts` |
+| PASS | the edition mark in the header › is absent when the API does not state an edition, or cannot be reached | `apps/backoffice/src/lib/edition.test.ts` |
 | PASS | formatCentavos › formats whole pesos with two decimals and thousands separators | `apps/backoffice/src/lib/format.test.ts` |
 | PASS | formatCentavos › keeps every centavo | `apps/backoffice/src/lib/format.test.ts` |
 | PASS | formatCentavos › formats negative amounts with a leading minus sign | `apps/backoffice/src/lib/format.test.ts` |
@@ -1207,6 +1259,214 @@
 | PASS | setNextCallAction › says it does not know what happened when the API cannot be reached | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
 | PASS | setNextCallAction › lets the redirect to sign-in through when the session has ended | `apps/backoffice/src/app/(console)/simulation/actions.test.ts` |
 
+### Outside services: shared kit
+
+| Result | Test | File |
+|---|---|---|
+| PASS | a simulated service › answers in JSON and says where the answer came from | `simulated-services/kit/test/kit.test.js` |
+| PASS | a simulated service › answers its health with status 200 and its name | `simulated-services/kit/test/kit.test.js` |
+| PASS | a simulated service › refuses a route it does not have with 404, and a wrong method with 405 | `simulated-services/kit/test/kit.test.js` |
+| PASS | a simulated service › refuses a body that is not JSON, or is over 10 kB, with 400, and does nothing | `simulated-services/kit/test/kit.test.js` |
+| PASS | a simulated service › answers a refusal a route makes with that status | `simulated-services/kit/test/kit.test.js` |
+| PASS | a simulated service › allows only the origin it was told to | `simulated-services/kit/test/kit.test.js` |
+| PASS | the failure control › answers normally to begin with | `simulated-services/kit/test/kit.test.js` |
+| PASS | the failure control › an outage answers 503 at once, does nothing, and is used up by one call | `simulated-services/kit/test/kit.test.js` |
+| PASS | the failure control › a timeout does the work, gives no answer, and is used up by one call | `simulated-services/kit/test/kit.test.js` |
+| PASS | the failure control › is not used up by health or by the control itself | `simulated-services/kit/test/kit.test.js` |
+| PASS | the failure control › is not used up by a call to a route that does not exist | `simulated-services/kit/test/kit.test.js` |
+| PASS | the failure control › can be set back | `simulated-services/kit/test/kit.test.js` |
+| PASS | the failure control › refuses a setting that is not one of the three, and keeps the one it had | `simulated-services/kit/test/kit.test.js` |
+| PASS | the file store › keeps its state across a restart, and starts from the first state in an empty directory | `simulated-services/kit/test/kit.test.js` |
+| PASS | the file store › starts from a file that was put there | `simulated-services/kit/test/kit.test.js` |
+| PASS | the file store › refuses to start over a state file that cannot be read, and names it | `simulated-services/kit/test/kit.test.js` |
+| PASS | the file store › lives in memory when it is given no directory | `simulated-services/kit/test/kit.test.js` |
+| PASS | values › a key is 1 to 100 printable ASCII characters | `simulated-services/kit/test/kit.test.js` |
+| PASS | values › an amount is a whole number of centavos above zero | `simulated-services/kit/test/kit.test.js` |
+| PASS | values › a reference is a prefix and six digits | `simulated-services/kit/test/kit.test.js` |
+
+### Outside services: customer profile
+
+| Result | Test | File |
+|---|---|---|
+| PASS | the simulated customer profile service › returns Maria Santos's profile, and says it is simulated | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the simulated customer profile service › holds the five customers with the name, income and obligations lending has on file for each | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the simulated customer profile service › lists the customers, each with its reference and name, in the order of their references | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the simulated customer profile service › answers an unknown customer with 404 | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the simulated customer profile service › refuses a route it does not have, a DELETE, a body that is not JSON and one of 11 kB | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › raises the balance and adds a transaction | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › is made once for a key: a repeat, even for another amount, returns the first and credits nothing | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › is made once when four with one key arrive at the same moment | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › to an unknown account is refused with 404, and no balance changes | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › with an amount of zero is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › with a negative amount is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › with a fraction of a centavo is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › with an amount written as text is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › with no key is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › with a key of 101 characters is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a credit › with no description is refused with 400, and the balance stays | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key constructor credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key __proto__ credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key toString credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key hasOwnProperty credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the key valueOf credits once, like any other key | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the customer constructor and the account undefined are not found | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the customer __proto__ and the account undefined are not found | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › the customer toString and the account undefined are not found | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | a key is a caller's text, whatever it spells › survives a restart with such a key in its file | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the failure control of the customer profile service › an outage is used up by one call | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the failure control of the customer profile service › an outage credits nothing, and the same key then credits | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the failure control of the customer profile service › a timeout credits and does not answer, and the same key then credits nothing more | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the state of the customer profile service › survives a restart: the balance, and the key that made it | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the state of the customer profile service › is the first state in an empty data directory | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the state of the customer profile service › reads a state file written when credits were kept under their keys | `simulated-services/customer-profile/test/customer-profile.test.js` |
+| PASS | the state of the customer profile service › can be started on data a test wrote: a customer with no account | `simulated-services/customer-profile/test/customer-profile.test.js` |
+
+### Outside services: fraud check
+
+| Result | Test | File |
+|---|---|---|
+| PASS | the simulated fraud check › finds Maria Santos clear, and says it is simulated | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › finds Joel Reyes clear, and says it is simulated | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › finds Ramon Cruz clear, and says it is simulated | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › finds Nico Villareal clear, and says it is simulated | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › finds Rafael Gomez clear, and says it is simulated | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › refuses a check without the reference of a subject, with 400 | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › answers its health with its name | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › an outage set at its control is not used by health or by the control, and fails one check | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › a failure can be set back | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › refuses an unknown setting with 400, and keeps the one it had | `simulated-services/fraud-check/test/fraud-check.test.js` |
+| PASS | the simulated fraud check › a timeout gives no answer | `simulated-services/fraud-check/test/fraud-check.test.js` |
+
+### Outside services: e-signature
+
+| Result | Test | File |
+|---|---|---|
+| PASS | the simulated e-signature service › prepares an envelope, which reads as not signed, and says it is simulated | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › returns the same envelope for the same key, also when two arrive together | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › records the signer's signature, with a reference and a time | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › signs once: a second signing returns the first signature | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › refuses another signer with 422, and the envelope stays unsigned | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › answers an unknown envelope with 404, read or signed | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › refuses an envelope with no key with 400, and makes none | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › refuses an envelope with no signer with 400, and makes none | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › refuses an envelope with no signer's name with 400, and makes none | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › refuses an envelope with no application with 400, and makes none | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the simulated e-signature service › refuses a signature that names no signer with 400 | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key constructor prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key __proto__ prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key toString prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the key hasOwnProperty prepares one envelope, like any other key | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the envelope constructor is not found, read or signed | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the envelope __proto__ is not found, read or signed | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › the envelope toString is not found, read or signed | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | a key or a reference is a caller's text, whatever it spells › never returns the key an envelope was prepared under | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the failure control of the e-signature service › a timeout prepares the envelope and does not answer; the same key then returns it, the only one | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the failure control of the e-signature service › an outage prepares nothing | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the state of the e-signature service › survives a restart: a signed envelope reads as signed, with the same reference and time | `simulated-services/e-signature/test/e-signature.test.js` |
+| PASS | the state of the e-signature service › reads a state file written when envelopes were kept under their references | `simulated-services/e-signature/test/e-signature.test.js` |
+
+### Borrower's app: loan microservice
+
+| Result | Test | File |
+|---|---|---|
+| PASS | the loan microservice › lists the customers the page may act as, from the profile service | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice › gives the dashboard: the account from the profile service, the applications from lending, and what to tell the customer | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice › answers the dashboard of a customer the profile service does not know with 404 | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice › sends an application to lending for the customer, as the channel identity, with the page's key | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice › takes the income and obligations from the profile service, never from the page | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice › relays a repeat as lending answers it: 200 | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice decides nothing › sends an amount lending refuses, and relays the refusal with its status and its sentence | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice decides nothing › sends an application with a consent refused or missing: that is lending's to refuse | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice decides nothing › holds no amount, tenor or consent rule: its source names no limit and compares no amount | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice decides nothing › allows the page's origin and no other | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the loan microservice decides nothing › never gives the channel credential to the page | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | a service that fails is reported as it failed › the customer profile service unavailable: 503 naming it, nothing sent to lending, and the next try goes through | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | a service that fails is reported as it failed › the customer profile service silent: 504 naming it | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | a service that fails is reported as it failed › lending not reachable: 503 naming lending | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | a service that fails is reported as it failed › lending does not answer in time: 504 naming lending | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | a service that fails is reported as it failed › lending fails in a way of its own: 502 naming lending | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | a service that fails is reported as it failed › the loan service itself unavailable: 503, and nothing is sent to lending | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | a service that fails is reported as it failed › the loan service did the work and did not answer: the same key is sent again, so lending can tell | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the simulation controls the page uses › shows the loan service, the customer profile service and the e-signature service, and not the fraud check | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the simulation controls the page uses › sets a failure at another service, which that service then shows and uses | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the simulation controls the page uses › reading the simulation, and setting it, uses no failure up | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the simulation controls the page uses › sets a failure back | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | the simulation controls the page uses › refuses a service it does not control with 404, and a setting that is not one of the three with 400 | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | notifications › are worked out from the applications, newest first, each with an id that does not change | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+| PASS | notifications › a stand-in refusal is a refusal the kit knows how to make | `simulated-borrower-app/loan-service/test/loan-service.test.js` |
+
+### Borrower's app: the page
+
+| Result | Test | File |
+|---|---|---|
+| PASS | amounts are shown exactly, from whole centavos › 4235075 centavos is ₱42,350.75 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 15000000 centavos is ₱150,000.00 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 19235075 centavos is ₱192,350.75 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 812040 centavos is ₱8,120.40 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 805000 centavos is ₱8,050.00 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 525333 centavos is ₱5,253.33 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 5 centavos is ₱0.05 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 0 centavos is ₱0.00 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › 100000000000 centavos is ₱1,000,000,000.00 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › -150 centavos is -₱1.50 | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › an amount that is not a whole number of centavos is not shown as one | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › a choice is written without centavos when it has none | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | amounts are shown exactly, from whole centavos › an account is shown by its last four characters | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the choices the Apply screen offers › include F1's and F2's amounts and tenors, and one amount above what the product allows | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the choices the Apply screen offers › send what was chosen, and each consent as ticked or not: an unticked box is a plain no | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the choices the Apply screen offers › ask for the three consents lending records | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › RECEIVED reads Received, with a sentence | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › OFFER_READY reads Offer ready, with a sentence | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › SIGNED reads Signed, with a sentence | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › RELEASED reads Released, with a sentence | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › NOT_APPROVED reads Not approved, with a sentence | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › gives no reason, score or code for an application that was not approved | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › shows a status it does not know as it is | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | what the loan application card says › greets a customer by first name | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | notifications › an application received reads 'Application received', with its reference | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | notifications › the count is of those not yet seen | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | notifications › only what arrived since the last look is announced, and the first look announces nothing | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the safe-retry key › is made anew each time, and is one lending accepts: printable ASCII, 1 to 100 characters | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the safe-retry key › is built from what it is given | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | a failure is reported as it failed › an outage names the service, says 503, that nothing was done and that trying again is possible | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | a failure is reported as it failed › a timeout names the service, says 504 and that trying again is safe | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | a failure is reported as it failed › the loan service itself unavailable reads the same way | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | a failure is reported as it failed › no answer at all says the loan service did not answer, and that trying again is safe | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | a failure is reported as it failed › a refusal by lending is shown in lending's own words, with what it says of each field | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | a failure is reported as it failed › another failure of a service says which, and its status | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the simulation › a failure is set when any service will not answer normally | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the simulation › says how a service will answer its next call | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | a time › is shown as the Philippines reads it | `simulated-borrower-app/app/test/logic.test.js` |
+| PASS | the borrower's page, as served › serves the page, which says that it is a simulation and not a real banking app | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves /styles.css | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves /app.js | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves /logic.js | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves /api.js | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves /views.js | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves /config.js | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves /health | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › serves nothing else: not its own server, its tests or a path outside it | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › may connect to the loan microservice and to nothing else | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › is told one address, the loan microservice's, and no credential | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the borrower's page, as served › holds no credential and no address of lending in anything a browser can fetch | `simulated-borrower-app/app/test/serve.test.js` |
+| PASS | the dashboard › before Maria Santos applies: her savings account with ₱42,350.75, no loan application, and the way to apply | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › shows the latest application, what was asked for, and where it stands | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that is RECEIVED reads Received | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that is SIGNED reads Signed | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that is RELEASED reads Released | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › an application that was not approved says so, with no reason, score or code | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › lists the account's latest transactions, each with what it was and its amount | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the dashboard › puts what a service sent into the page as text, never as markup | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › offers the amounts, the tenors and the three consents, each a control with a name | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › cannot be sent until an amount and a tenor are chosen, and can be sent without a consent: that is lending's to refuse | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › records a choice and a consent in what will be sent | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › sends once when the form is submitted, and not while a request is on its way | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the Apply screen › shows a refusal on the screen, as an alert, and keeps what was chosen | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › received: says so, with the reference, and not a word about the outcome | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › notifications: newest first as given, or that there are none | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › simulation: each service with how it will answer, and the three things that can be set | `simulated-borrower-app/app/test/views.test.js` |
+| PASS | the other screens › no problem box when nothing failed | `simulated-borrower-app/app/test/views.test.js` |
+
 ### API over HTTP
 
 | Result | Test | File |
@@ -1492,61 +1752,6 @@
 | PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › saves a submission and its entry together: when the entry cannot be stored, no booking is made and the application stays approved | `apps/api/test/booking-access.e2e-spec.ts` |
 | PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › booking acts are recorded › saves a failure and its entries together: when the entry for the failure cannot be stored, neither the check nor the failure is | `apps/api/test/booking-access.e2e-spec.ts` |
 | PASS | Booking: access, the list and the history (HTTP, real PostgreSQL) › takes a booking act by its route | `apps/api/test/booking-access.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › creates a draft holding exactly what the loan officer entered | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › accepts a partial draft: an applicant and a product, nothing else | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › gives a second application for the same applicant a different, later reference | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › refuses an applicant that does not exist | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › refuses a product that does not exist | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is a fraction of a centavo | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is text | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is a negative number | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of 24.5 | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of -1 | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of -1 | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses obligations of -1 | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of zero as soon as it is entered | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses to change a draft’s income to zero, and keeps the income it had | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses obligations of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of 1201 months as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a consent that is not true or false | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an applicant id that is not an id | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a field the request does not define, such as a status | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses ₱19,999.99, one centavo below the minimum, and states the limit | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses ₱500,000.01, one centavo above the maximum | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a tenor of 5 months | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a tenor of 37 months | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › treats an amount or a tenor of zero as outside the limits, not as malformed | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › treats the largest well-formed amount and tenor as a matter for the limits | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › reports both when the amount and the tenor are both wrong | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › accepts the limits themselves | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a change that breaks a limit, and changes nothing | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › applies the limits in force when the application is submitted | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › checks the limits in force on a real change, and not on a save that changes nothing | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › lets a loan officer complete a partial draft | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › changes only what is sent | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › clears a value sent as null | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › does not let the applicant be changed | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › refuses to change an application that has been submitted | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › submits a complete draft, recording who, when and the terms version | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › records no submitter, time or terms version on a draft, whatever is ticked | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › accepts obligations of zero as a complete answer | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › refuses an incomplete draft, listing exactly what is missing | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › lists every item of an empty draft | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › refuses a second submission and keeps the first one’s time | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › lets exactly one of several simultaneous submissions succeed, every time | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › reading › lists applications newest first, with what the list shows | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › reading › returns a draft unchanged after signing out and in again | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › reading › answers 404 for an application that does not exist, whatever is asked of it | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › reading › refuses an application id that is not an id | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses an approver who tries to create an application | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses loan operations changing or submitting a draft, and leaves it alone | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses marco (loan operations) the list, and answers a draft as not found | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses ella (loan operations) the list, and answers a draft as not found | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses rina (approver) the list, and answers an application not yet recommended as not found | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses ben (approver) the list, and answers an application not yet recommended as not found | `apps/api/test/applications.e2e-spec.ts` |
-| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › asks a caller with no session to sign in | `apps/api/test/applications.e2e-spec.ts` |
 | PASS | Lending tables (real PostgreSQL) › exist once the API has started | `apps/api/test/lending-schema.e2e-spec.ts` |
 | PASS | Lending tables (real PostgreSQL) › applications › accept a well-formed draft and a well-formed submitted application | `apps/api/test/lending-schema.e2e-spec.ts` |
 | PASS | Lending tables (real PostgreSQL) › applications › refuse a status that is not known | `apps/api/test/lending-schema.e2e-spec.ts` |
@@ -1656,6 +1861,116 @@
 | PASS | Lending tables (real PostgreSQL) › products and applicants › refuse an applicant with an income of zero | `apps/api/test/lending-schema.e2e-spec.ts` |
 | PASS | Lending tables (real PostgreSQL) › products and applicants › refuse an applicant with negative obligations | `apps/api/test/lending-schema.e2e-spec.ts` |
 | PASS | Lending tables (real PostgreSQL) › store every record with the tenant identifier | `apps/api/test/lending-schema.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity › acts when a request carries the channel credential as bearer token | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity › is refused with 401 when the credential differs in its last character, or is missing | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity › cannot sign in: with the demo password or with the credential it is refused as an unknown username is | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity › is one user, with the same id, after the system starts a second time | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity › has no password: the database refuses to give it one, or to take a staff member’s away | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity is not staff › is refused with 403 on every staff route, those open to any staff member included | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity is not staff › refuses paolo with 403 on the channel routes, and creates nothing | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity is not staff › refuses rina with 403 on the channel routes, and creates nothing | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity is not staff › refuses marco with 403 on the channel routes, and creates nothing | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › the channel identity is not staff › refuses ella with 403 on the channel routes, and creates nothing | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › applicants are linked to core customers › each applicant carries its core customer reference | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › applicants are linked to core customers › the database refuses a second applicant for one customer | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application arrives from the app › Maria Santos applies: created, submitted by the app with the time and the terms version, and decided | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application arrives from the app › Joel Reyes applies and is referred, as he is when a loan officer submits for him | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application arrives from the app › a decision that cannot run is a server failure, leaves the application submitted, and the same key then finds it | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › an amount above the product’s limit is refused with 422, naming the amount | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › a tenor outside the limits is refused with 422, naming the tenor | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › a missing consent is refused with 422, naming that consent | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › an amount of 150000.5 is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › a tenor of "24" is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › no declared income is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › obligations of -1 is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › a consent that is not yes or no is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › no customer is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › a field the route does not know is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › a channel of its own choosing is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an application from the app meets the same rules › an unknown customer is refused with 422 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a repeat returns the first application: one application, one decision, no new history entry | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a repeat for the same customer with other content still returns the first, as it was made | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a key already used for another customer is refused with 409, and tells nothing of that customer’s application | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › two customers sending one key at the same moment: one application is made, and the other customer is refused | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › four requests with one key at the same moment make one application, with one decision | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › another key makes another application | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a request without a key is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a key of 101 characters is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a key holding the character "é" is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › a key of 100 characters, with a space in it, is accepted | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › a repeated safe-retry key creates nothing › the database refuses a second application with one key | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › every application records its channel › a loan officer’s application is staff-assisted, in the list and when opened | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › every application records its channel › the list shows both channels | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › every application records its channel › the channel, and the key, cannot be changed | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › every application records its channel › a loan officer cannot set the channel: the request is refused with 400 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › every application records its channel › the database refuses a channel it does not know, a key on a staff member’s application, and an app’s without one | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › what the app is told about a customer’s applications › the borrower status follows the application, and the newest comes first | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › what the app is told about a customer’s applications › nothing of the decision is told: no score, grade, code, rule, recommendation or staff member’s name | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › what the app is told about a customer’s applications › a staff member’s submitted application is listed, and a draft is not | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › what the app is told about a customer’s applications › another customer’s applications are not listed | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › what the app is told about a customer’s applications › an unknown customer has no list: 404 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an arrival is recorded › as one entry, by the app under its name and role, followed by the decision | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › an arrival is recorded › an application and its entry are saved together | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | The channel: an application from the app (HTTP, real PostgreSQL) › GET /api/health states the edition 2.0 | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | Edition 1.0 has none of the channel (HTTP, real PostgreSQL) › GET /api/health states the edition 1.0 when none is given | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | Edition 1.0 has none of the channel (HTTP, real PostgreSQL) › answers every channel route with 404, whoever calls and whatever the request carries | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | Edition 1.0 has none of the channel (HTTP, real PostgreSQL) › has no channel identity: five users, none of them the app | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | Edition 1.0 has none of the channel (HTTP, real PostgreSQL) › returns applicants and applications as it always did, and stores every application as staff-assisted | `apps/api/test/channel.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › creates a draft holding exactly what the loan officer entered | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › accepts a partial draft: an applicant and a product, nothing else | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › gives a second application for the same applicant a different, later reference | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › refuses an applicant that does not exist | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › creating a draft › refuses a product that does not exist | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is a fraction of a centavo | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is text | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount that is a negative number | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of 24.5 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of -1 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of -1 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses obligations of -1 | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of zero as soon as it is entered | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses to change a draft’s income to zero, and keeps the income it had | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a declared income of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an amount of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses obligations of 100000000001 centavos as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a tenor of 1201 months as too large to be real | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a consent that is not true or false | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses an applicant id that is not an id | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › values must be well formed (400) › refuses a field the request does not define, such as a status | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses ₱19,999.99, one centavo below the minimum, and states the limit | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses ₱500,000.01, one centavo above the maximum | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a tenor of 5 months | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a tenor of 37 months | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › treats an amount or a tenor of zero as outside the limits, not as malformed | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › treats the largest well-formed amount and tenor as a matter for the limits | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › reports both when the amount and the tenor are both wrong | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › accepts the limits themselves | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › refuses a change that breaks a limit, and changes nothing | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › applies the limits in force when the application is submitted | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › amounts and tenors stay within the product’s limits (422) › checks the limits in force on a real change, and not on a save that changes nothing | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › lets a loan officer complete a partial draft | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › changes only what is sent | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › clears a value sent as null | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › does not let the applicant be changed | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › changing a draft › refuses to change an application that has been submitted | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › submits a complete draft, recording who, when and the terms version | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › records no submitter, time or terms version on a draft, whatever is ticked | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › accepts obligations of zero as a complete answer | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › refuses an incomplete draft, listing exactly what is missing | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › lists every item of an empty draft | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › refuses a second submission and keeps the first one’s time | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › submitting › lets exactly one of several simultaneous submissions succeed, every time | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › lists applications newest first, with what the list shows | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › returns a draft unchanged after signing out and in again | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › answers 404 for an application that does not exist, whatever is asked of it | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › reading › refuses an application id that is not an id | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses an approver who tries to create an application | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses loan operations changing or submitting a draft, and leaves it alone | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses marco (loan operations) the list, and answers a draft as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses ella (loan operations) the list, and answers a draft as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses rina (approver) the list, and answers an application not yet recommended as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › refuses ben (approver) the list, and answers an application not yet recommended as not found | `apps/api/test/applications.e2e-spec.ts` |
+| PASS | Loan applications (HTTP, real PostgreSQL) › only loan officers capture applications › asks a caller with no session to sign in | `apps/api/test/applications.e2e-spec.ts` |
 | PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › opens an account and returns its schedule, labelled as simulated | `apps/api/test/booking-simulators.e2e-spec.ts` |
 | PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › opens a different account for a different key, each with a reference of LN- and six digits | `apps/api/test/booking-simulators.e2e-spec.ts` |
 | PASS | Simulated core banking and disbursement (real PostgreSQL) › simulated core banking › keeps what it opened in a table of its own, with the tenant identifier | `apps/api/test/booking-simulators.e2e-spec.ts` |
@@ -1689,6 +2004,385 @@
 | PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › is used up by one call: the call after an outage is answered | `apps/api/test/booking-simulators.e2e-spec.ts` |
 | PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › at core banking is used up by a call for a key already used: that call fails although the account exists, and the next returns it | `apps/api/test/booking-simulators.e2e-spec.ts` |
 | PASS | Simulated core banking and disbursement (real PostgreSQL) › an armed failure › at one service leaves the other alone | `apps/api/test/booking-simulators.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › reads a table that covers the whole API, and every role | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/health › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/health › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/health › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/health › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/health › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/health › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/products › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/products › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/products › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/products › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/products › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/products › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applicants › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applicants › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applicants › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applicants › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applicants › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applicants › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as paolo (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as rina (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as ben (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as marco (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as ella (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as nobody (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/approvals › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/approvals › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/approvals › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/approvals › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/approvals › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/approvals › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as paolo (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as rina (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ben (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as marco (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ella (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as nobody (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as paolo (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as rina (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ben (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as marco (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ella (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as nobody (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as paolo (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as rina (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ben (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as marco (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ella (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as nobody (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/bookings › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/bookings › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/bookings › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/bookings › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/bookings › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/bookings › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/simulation › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/simulation › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/simulation › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/simulation › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/simulation › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/simulation › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as paolo (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as rina (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as ben (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as marco (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as ella (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as nobody (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as paolo (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as rina (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as ben (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as marco (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as ella (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 1.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as nobody (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › reads a table that covers the whole API, and every role | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as app (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as app (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/auth/me › as app (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/health › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/health › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/health › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/health › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/health › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/health › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/health › as app (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/products › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/products › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/products › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/products › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/products › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/products › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/products › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applicants › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applicants › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applicants › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applicants › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applicants › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applicants › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applicants › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as paolo (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as rina (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as ben (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as marco (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as ella (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as nobody (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id › as app (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as app (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as app (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as app (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as app (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as app (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/approvals › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/approvals › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/approvals › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/approvals › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/approvals › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/approvals › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/approvals › as app (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as paolo (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as rina (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ben (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as marco (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ella (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as nobody (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as app (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as paolo (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as rina (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ben (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as marco (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ella (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as nobody (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as app (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as paolo (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as rina (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ben (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as marco (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ella (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as nobody (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as app (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as app (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/bookings › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/bookings › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/bookings › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/bookings › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/bookings › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/bookings › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/bookings › as app (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/simulation › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/simulation › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/simulation › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/simulation › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/simulation › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/simulation › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/simulation › as app (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as app (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as paolo (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as rina (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as ben (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as marco (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as ella (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as nobody (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › POST /api/channel/applications › as app (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as paolo (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as rina (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as ben (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as marco (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as ella (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as nobody (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
+| PASS | Access: every route, as every role, in edition 2.0 (HTTP, real PostgreSQL) › GET /api/channel/customers/:customerReference/applications › as app (the README says: the borrower's app, in edition 2.0 only) | `apps/api/test/access-matrix.e2e-spec.ts` |
 | PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › records the creation: who, what, the status after, and when | `apps/api/test/case-history.e2e-spec.ts` |
 | PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › records a change with each old and new value, and nothing else | `apps/api/test/case-history.e2e-spec.ts` |
 | PASS | Case history (HTTP, real PostgreSQL) › every change is recorded › records nothing for a save that changes nothing | `apps/api/test/case-history.e2e-spec.ts` |
@@ -1705,169 +2399,6 @@
 | PASS | Migrations can be undone and applied again (real PostgreSQL) › gives an application approved before the review existed its approved terms, from its decision | `apps/api/test/migrations.e2e-spec.ts` |
 | PASS | Migrations can be undone and applied again (real PostgreSQL) › undoes booking with booked loans in place: each application is approved again, and booking can be done again | `apps/api/test/migrations.e2e-spec.ts` |
 | PASS | Migrations can be undone and applied again (real PostgreSQL) › undoes the decision records and everything after, keeps the application, and applies it all again | `apps/api/test/migrations.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › reads a table that covers the whole API, and every role | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-in › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/auth/sign-out › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/auth/me › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as paolo (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as rina (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as ben (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as marco (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as ella (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/health › as nobody (the README says: anyone) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/products › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applicants › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as paolo (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as rina (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as ben (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as marco (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as ella (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id › as nobody (the README says: loan officer; approver, once it has been recommended; loan operations and loan operations supervisor, once it is approved) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PATCH /api/applications/:id › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/submit › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decision › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/applications/:id/decisions › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/decisions/:id/replay › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as paolo (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as rina (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ben (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as marco (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as ella (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/recommendation › as nobody (the README says: loan officer) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/approve › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/decline › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/return › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/escalate › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as paolo (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as rina (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as ben (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as marco (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as ella (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/approvals › as nobody (the README says: approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as paolo (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as rina (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ben (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as marco (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as ella (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/review/reason-codes › as nobody (the README says: loan officer, approver) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as paolo (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as rina (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ben (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as marco (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as ella (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking › as nobody (the README says: loan operations) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as paolo (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as rina (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ben (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as marco (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as ella (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/check › as nobody (the README says: loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › POST /api/applications/:id/booking/retry › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as paolo (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as rina (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as ben (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as marco (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as ella (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/bookings › as nobody (the README says: loan operations, loan operations supervisor) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › GET /api/simulation › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as paolo (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as rina (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ben (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as marco (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as ella (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
-| PASS | Access: every route, as every role (HTTP, real PostgreSQL) › PUT /api/simulation/:service › as nobody (the README says: any signed-in user) | `apps/api/test/access-matrix.e2e-spec.ts` |
 | PASS | Staff access (HTTP, real PostgreSQL) › seeded staff users › lets every seeded user sign in, with their name, role and limit | `apps/api/test/staff-access.e2e-spec.ts` |
 | PASS | Staff access (HTTP, real PostgreSQL) › seeded staff users › still has the same five users, with the same ids, after starting a second time | `apps/api/test/staff-access.e2e-spec.ts` |
 | PASS | Staff access (HTTP, real PostgreSQL) › seeded staff users › never puts password data in a response | `apps/api/test/staff-access.e2e-spec.ts` |
@@ -1882,13 +2413,6 @@
 | PASS | Staff access (HTTP, real PostgreSQL) › sessions › returns the signed-in user | `apps/api/test/staff-access.e2e-spec.ts` |
 | PASS | Staff access (HTTP, real PostgreSQL) › sessions › ends the session on sign-out | `apps/api/test/staff-access.e2e-spec.ts` |
 | PASS | Staff access (HTTP, real PostgreSQL) › sessions › refuses a session that has expired | `apps/api/test/staff-access.e2e-spec.ts` |
-| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the Personal Loan product › is the only product, with its limits in centavos and months | `apps/api/test/catalogue.e2e-spec.ts` |
-| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the Personal Loan product › cannot be read by loan operations | `apps/api/test/catalogue.e2e-spec.ts` |
-| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › are the five seeded ones, in reference order | `apps/api/test/catalogue.e2e-spec.ts` |
-| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › carry what is on file for each of them | `apps/api/test/catalogue.e2e-spec.ts` |
-| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › cannot be listed by an approver | `apps/api/test/catalogue.e2e-spec.ts` |
-| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › puts the seeded values back when it starts again | `apps/api/test/catalogue.e2e-spec.ts` |
-| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › still has one product and five applicants, with the same ids, after starting a second time | `apps/api/test/catalogue.e2e-spec.ts` |
 | PASS | Access is denied by default (HTTP, real PostgreSQL) › refuses a route with no access rule, even for a signed-in approver | `apps/api/test/access-rules.e2e-spec.ts` |
 | PASS | Access is denied by default (HTTP, real PostgreSQL) › refuses a loan officer on a route for approvers only | `apps/api/test/access-rules.e2e-spec.ts` |
 | PASS | Access is denied by default (HTTP, real PostgreSQL) › lets an approver through on a route for approvers only | `apps/api/test/access-rules.e2e-spec.ts` |
@@ -1899,6 +2423,13 @@
 | PASS | Access is denied by default (HTTP, real PostgreSQL) › a mistaken @Public() cannot open a route › ignores @Public() on a controller class: its restricted route stays restricted | `apps/api/test/access-rules.e2e-spec.ts` |
 | PASS | Access is denied by default (HTTP, real PostgreSQL) › a mistaken @Public() cannot open a route › ignores @Public() on a controller class: its undeclared route is refused | `apps/api/test/access-rules.e2e-spec.ts` |
 | PASS | Access is denied by default (HTTP, real PostgreSQL) › keeps the health check open without a session | `apps/api/test/access-rules.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the Personal Loan product › is the only product, with its limits in centavos and months | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the Personal Loan product › cannot be read by loan operations | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › are the five seeded ones, in reference order | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › carry what is on file for each of them | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › the applicants › cannot be listed by an approver | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › puts the seeded values back when it starts again | `apps/api/test/catalogue.e2e-spec.ts` |
+| PASS | Seeded product and applicants (HTTP, real PostgreSQL) › still has one product and five applicants, with the same ids, after starting a second time | `apps/api/test/catalogue.e2e-spec.ts` |
 | PASS | API reference (HTTP, real PostgreSQL) › is served in the local environment, and describes the sign-in route | `apps/api/test/api-docs.e2e-spec.ts` |
 | PASS | API reference (HTTP, real PostgreSQL) › does not exist in the demo environment | `apps/api/test/api-docs.e2e-spec.ts` |
 | PASS | API reference (HTTP, real PostgreSQL) › does not exist in the test environment | `apps/api/test/api-docs.e2e-spec.ts` |
@@ -1906,8 +2437,9 @@
 | PASS | Session lifetime (HTTP, real PostgreSQL) › accepts the session until the last millisecond before it expires | `apps/api/test/session-lifetime.e2e-spec.ts` |
 | PASS | Session lifetime (HTTP, real PostgreSQL) › refuses the session from the moment it expires | `apps/api/test/session-lifetime.e2e-spec.ts` |
 | PASS | Session lifetime (HTTP, real PostgreSQL) › removes expired sessions the next time anyone signs in | `apps/api/test/session-lifetime.e2e-spec.ts` |
-| PASS | API foundation (HTTP, real PostgreSQL) › GET /api/health reports ok when the database is reachable | `apps/api/test/health.e2e-spec.ts` |
-| PASS | API foundation (HTTP, real PostgreSQL) › answers an unknown route with an RFC 9457 problem document | `apps/api/test/health.e2e-spec.ts` |
+| PASS | API start-up configuration › refuses to start with an environment name it does not know | `apps/api/test/configuration.e2e-spec.ts` |
+| PASS | API start-up configuration › refuses to start with an empty DATABASE_URL | `apps/api/test/configuration.e2e-spec.ts` |
+| PASS | Rate limiting (HTTP, real PostgreSQL) › refuses the sixth health check in a minute when the limit is five | `apps/api/test/rate-limit.e2e-spec.ts` |
 | PASS | README (API section) › lists exactly the routes the API serves | `apps/api/test/readme.e2e-spec.ts` |
 | PASS | README (API section) › names every refusal type the API can answer with | `apps/api/test/readme.e2e-spec.ts` |
 | PASS | README (API section) › names every reason code a decision can give | `apps/api/test/readme.e2e-spec.ts` |
@@ -1915,11 +2447,10 @@
 | PASS | Requests refused before a route is reached (HTTP) › answers a field containing the NUL character with a 400 naming the field, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
 | PASS | Requests refused before a route is reached (HTTP) › answers a body nested thousands of levels deep with a 400, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
 | PASS | Requests refused before a route is reached (HTTP) › answers a body over the size limit with a 413 problem document, not a server error | `apps/api/test/request-errors.e2e-spec.ts` |
+| PASS | API foundation (HTTP, real PostgreSQL) › GET /api/health reports ok when the database is reachable | `apps/api/test/health.e2e-spec.ts` |
+| PASS | API foundation (HTTP, real PostgreSQL) › answers an unknown route with an RFC 9457 problem document | `apps/api/test/health.e2e-spec.ts` |
 | PASS | Database schema management (real PostgreSQL) › never lets the ORM alter tables from entity classes: synchronize is off | `apps/api/test/database.e2e-spec.ts` |
 | PASS | Database schema management (real PostgreSQL) › runs the migration runner when the API starts | `apps/api/test/database.e2e-spec.ts` |
-| PASS | Rate limiting (HTTP, real PostgreSQL) › refuses the sixth health check in a minute when the limit is five | `apps/api/test/rate-limit.e2e-spec.ts` |
-| PASS | API start-up configuration › refuses to start with an environment name it does not know | `apps/api/test/configuration.e2e-spec.ts` |
-| PASS | API start-up configuration › refuses to start with an empty DATABASE_URL | `apps/api/test/configuration.e2e-spec.ts` |
 
 ### System
 
@@ -2000,6 +2531,38 @@
 | PASS | [phone] Staff console: system status › shows when the status was checked, as a date and time | `qa/tests/system-status.ui.spec.ts` |
 | PASS | [desktop] Staff console: system status › fits the screen without scrolling sideways | `qa/tests/system-status.ui.spec.ts` |
 | PASS | [phone] Staff console: system status › fits the screen without scrolling sideways | `qa/tests/system-status.ui.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › says what it is, with Maria Santos signed in, and fits the screen on every screen | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › says what it is, with Maria Santos signed in, and fits the screen on every screen | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › calls only the loan microservice, and holds no credential | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › calls only the loan microservice, and holds no credential | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › switches to Joel Reyes, shows his account and none of Maria Santos's applications, and remembers him | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › switches to Joel Reyes, shows his account and none of Maria Santos's applications, and remembers him | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › Maria Santos applies: the page says only that it was received, and the application is in the staff console, from the app | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › Maria Santos applies: the page says only that it was received, and the application is in the staff console, from the app | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › a staff member's application reads as staff-assisted in the console of edition 2.0 | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › a staff member's application reads as staff-assisted in the console of edition 2.0 | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › an amount outside the limits is refused in lending's words, and nothing is created | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › an amount outside the limits is refused in lending's words, and nothing is created | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › a consent not given is lending's to refuse: the page sends the application and shows the refusal | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › a consent not given is lending's to refuse: the page sends the application and shows the refusal | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › applying again after the loan service gave no answer makes one application, and a new visit makes another | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › applying again after the loan service gave no answer makes one application, and a new visit makes another | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › tells the customer when the application is received, and counts what is not yet seen | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › tells the customer when the application is received, and counts what is not yet seen | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › reports the customer profile service as unavailable (503), creates nothing, and succeeds on the next try | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › reports the customer profile service as unavailable (503), creates nothing, and succeeds on the next try | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › reports the customer profile service as not answering (504) | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › reports the customer profile service as not answering (504) | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › reports the loan service itself as unavailable (503), and creates nothing | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › reports the loan service itself as unavailable (503), and creates nothing | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated) › the simulation screen shows three services, sets a failure and sets it back, and the page does not use a failure up by refreshing | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated) › the simulation screen shows three services, sets a failure and sets it back, and the page does not use a failure up by refreshing | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] The borrower's app (simulated): a keyboard and a screen reader › the page asks for news every three seconds without taking the focus, and names the unseen count on the bell | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] The borrower's app (simulated): a keyboard and a screen reader › the page asks for news every three seconds without taking the focus, and names the unseen count on the bell | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] One command starts both systems › each system states its edition, every service answers its health, and the page is served | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] One command starts both systems › each system states its edition, every service answers its health, and the page is served | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-desktop] One command starts both systems › the two systems share no application, and edition 1.0 shows no edition and no channel | `qa/tests/borrower-app.v2.spec.ts` |
+| PASS | [v2-phone] One command starts both systems › the two systems share no application, and edition 1.0 shows no edition and no channel | `qa/tests/borrower-app.v2.spec.ts` |
 
 ## How to reproduce
 

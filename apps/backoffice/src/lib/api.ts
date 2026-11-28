@@ -15,6 +15,8 @@ import { ApiProblem, toProblem } from "./problems";
 export interface ApiHealth {
   status: "ok";
   environment: string;
+  /** Which build the API is: 1.0, or 2.0 with the borrower's journey. */
+  edition?: string;
   database: "up";
   externalServices: string;
   checkedAt: string;

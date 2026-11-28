@@ -151,6 +151,19 @@ export function updatedSummary(changes: FieldChange[]): string {
 
 export const SUBMITTED_SUMMARY = `Submitted the application. Consent recorded for the credit bureau check, data processing, and terms and conditions version ${TERMS_VERSION}.`;
 
+/**
+ * The one entry for an application that arrived from the borrower's app:
+ * it was never a draft, so its creation and its submission are one act, by
+ * the app on the customer's behalf.
+ */
+export function receivedSummary(
+  channelName: string,
+  applicantName: string,
+  terms: RequestedTerms,
+): string {
+  return `Received from the ${channelName} on ${applicantName}'s behalf: ${describeTerms(terms)}, with all three consents, terms version ${TERMS_VERSION}.`;
+}
+
 /** APP-000001. The number comes from a database sequence. */
 export function formatReference(sequenceNumber: number): string {
   return `APP-${String(sequenceNumber).padStart(6, '0')}`;

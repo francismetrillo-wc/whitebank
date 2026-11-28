@@ -43,6 +43,8 @@ every control.
   403 not permitted, 404 not visible to this role, 409 wrong state or
   duplicate, 422 business rule not met, 429 rate limited.
   (Amended 2026-11-28 by change `add-staff-sign-in`: 400 and 429 added.)
+  (Amended 2026-11-28 by change `add-borrower-journey`: 503 service
+  unavailable, for the one case ADR-005 R11 states.)
 - R7: Anything that must never happen twice (one booking per application, one
   account per booking, one disbursement per idempotency key) is a unique
   constraint in the database, not only an application check.

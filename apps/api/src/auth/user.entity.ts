@@ -6,7 +6,7 @@ import {
 } from 'typeorm';
 import { centavosTransformer } from '../common/centavos';
 import { DEFAULT_TENANT_ID } from '../common/tenant';
-import type { StaffRole } from './staff';
+import type { Role } from './staff';
 
 @Entity('users')
 export class UserEntity {
@@ -23,7 +23,7 @@ export class UserEntity {
   fullName!: string;
 
   @Column({ type: 'text' })
-  role!: StaffRole;
+  role!: Role;
 
   /** Approvers only. A database constraint keeps it null for every other role. */
   @Column({
@@ -34,8 +34,9 @@ export class UserEntity {
   })
   authorityLimitCentavos!: number | null;
 
-  @Column({ name: 'password_hash', type: 'text' })
-  passwordHash!: string;
+  /** Null for the channel identity, which has no password and cannot sign in. */
+  @Column({ name: 'password_hash', type: 'text', nullable: true })
+  passwordHash!: string | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
