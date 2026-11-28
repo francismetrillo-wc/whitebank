@@ -37,12 +37,6 @@ export interface StartOptions {
   /** Replaces the API's clock, for tests about time. */
   clock?: Clock;
   /**
-   * How long this API waits for an external service, in milliseconds,
-   * in place of the short time the tests otherwise run with. For a test
-   * that keeps a call to a service waiting on purpose.
-   */
-  providerTimeoutMs?: number;
-  /**
    * Replaces a provider: a part of the API with a class that fails, or the
    * adapter behind a port with a stand-in. A port is named by its token.
    */
@@ -53,8 +47,15 @@ export interface StartOptions {
 }
 
 /**
- * Starts the real application against the test database, configured exactly
- * as main.ts configures it.
+ * How long each API started here waits for an external service: its usual
+ * wait, and how many uses of `withShortWait` are shortening it just now.
+ */
+const waits = new WeakMap<TestApi, { usualMs: number; shortened: number }>();
+
+/**
+ * Starts the real application against the test database, configured as
+ * main.ts configures it, with one difference: how long it waits for an
+ * external service can be changed while it runs.
  */
 export async function startApi(options: StartOptions = {}): Promise<TestApi> {
   const builder = Test.createTestingModule({
@@ -62,16 +63,19 @@ export async function startApi(options: StartOptions = {}): Promise<TestApi> {
     controllers: options.controllers ?? [],
   });
   if (options.clock) builder.overrideProvider(Clock).useValue(options.clock);
-  if (options.providerTimeoutMs !== undefined) {
-    // The configuration as the API validates it at start-up, with the one
-    // value changed. Everything in the API reads it with `get`.
-    const env = validateEnv({ ...process.env });
-    const waitMs = options.providerTimeoutMs;
-    builder.overrideProvider(ConfigService).useValue({
-      get: (key: keyof EnvironmentVariables) =>
-        key === 'PROVIDER_TIMEOUT_MS' ? waitMs : env[key],
-    });
-  }
+  // The configuration as the API validates it at start-up. Everything in
+  // the API reads it with `get`, and reads the waiting time each time it
+  // asks a service.
+  const env = validateEnv({ ...process.env });
+  const wait = { usualMs: env.PROVIDER_TIMEOUT_MS, shortened: 0 };
+  builder.overrideProvider(ConfigService).useValue({
+    get: (key: keyof EnvironmentVariables) =>
+      key !== 'PROVIDER_TIMEOUT_MS'
+        ? env[key]
+        : wait.shortened > 0
+          ? SHORT_WAIT_MS
+          : wait.usualMs,
+  });
   for (const override of options.overrides ?? []) {
     const replaced = builder.overrideProvider(override.provide);
     if ('useClass' in override) replaced.useClass(override.useClass);
@@ -81,7 +85,42 @@ export async function startApi(options: StartOptions = {}): Promise<TestApi> {
   const app = (await builder.compile()).createNestApplication<TestApi>();
   configureApp(app);
   await app.init();
+  waits.set(app, wait);
   return app;
+}
+
+/**
+ * How long a request that is meant to time out is waited for, in
+ * milliseconds: two seconds. In some of those requests another service has
+ * to answer within the same time (the screening service while the bureau
+ * times out, the core before the disbursement does), so it is ten times
+ * the fifth of a second that once proved too short on a busy machine. It
+ * is still short enough for such a test to be quick.
+ */
+export const SHORT_WAIT_MS = 2_000;
+
+/**
+ * Runs `run` while the API waits only a short time for an external service,
+ * and puts the usual waiting time back afterwards, whatever happens and
+ * also when two uses overlap. For the one request of a test that is meant
+ * to time out: a simulated timeout never answers, so that request ends
+ * when the waiting time does.
+ *
+ * Everything else runs with the usual waiting time (test/setup-env.ts),
+ * which is long, so that an answer that comes is not taken for none.
+ */
+export async function withShortWait<T>(
+  app: TestApi,
+  run: () => PromiseLike<T>,
+): Promise<T> {
+  const wait = waits.get(app);
+  if (!wait) throw new Error('This API was not started with startApi.');
+  wait.shortened += 1;
+  try {
+    return await run();
+  } finally {
+    wait.shortened -= 1;
+  }
 }
 
 /** A clock a test can set. */
@@ -258,8 +297,12 @@ export async function readApplication(
  * piece after another, which is a different scenario and sometimes a
  * different, legitimate result.
  *
- * If the code under test stops taking the lock, nothing waits; this gives
- * up waiting after a few seconds and returns what the work did.
+ * Not every piece waits for this transaction itself. With a row lock, the
+ * first to arrive does, and each later one waits for its place in the queue
+ * behind an earlier one, so the count follows that chain.
+ *
+ * If the code under test stops taking the lock, nothing waits: the work
+ * simply finishes, and this returns what it did.
  */
 export async function whileHolding<T>(
   app: TestApi,
@@ -276,12 +319,31 @@ export async function whileHolding<T>(
       'SELECT pg_backend_pid() AS pid',
     )) as { pid: number }[];
     const started = Promise.all(work.map((start) => start()));
-    for (let waited = 0; waited < 5_000; waited += 10) {
+    let finished = false;
+    const finish = () => {
+      finished = true;
+    };
+    void started.then(finish, finish);
+    // Until every piece is waiting, or all of it has finished without
+    // waiting. The limit is for a fault in the test itself, not for a slow
+    // machine.
+    for (let waited = 0; !finished; waited += 10) {
+      if (waited > 20_000) {
+        throw new Error('The work neither waited for the lock nor finished.');
+      }
       // Only what is waiting for this lock counts, whatever else the
-      // database is doing.
+      // database is doing: what this transaction blocks, and what that
+      // blocks in turn.
       const rows = await dataSource.query<{ waiting: number }[]>(
-        `SELECT count(*)::int AS waiting FROM pg_stat_activity
-         WHERE $1 = ANY (pg_blocking_pids(pid))`,
+        `WITH RECURSIVE blocked AS (
+           SELECT pid FROM pg_stat_activity
+           WHERE $1 = ANY (pg_blocking_pids(pid))
+           UNION
+           SELECT behind.pid
+           FROM pg_stat_activity behind
+           JOIN blocked ON blocked.pid = ANY (pg_blocking_pids(behind.pid))
+         )
+         SELECT count(*)::int AS waiting FROM blocked`,
         [pid],
       );
       if (rows[0].waiting >= work.length) break;

@@ -20,6 +20,7 @@ import {
   createApplication,
   seededApplicants,
   setNextCall,
+  SHORT_WAIT_MS,
   signInEveryone,
   STAFF,
   type StaffName,
@@ -27,6 +28,7 @@ import {
   submitApplication,
   type TestApi,
   TestClock,
+  withShortWait,
 } from './support/api';
 
 /**
@@ -227,13 +229,13 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
     });
   });
 
-  it('treats a timeout as unavailable, after the waiting time and not much later', async () => {
-    const waitMs = Number(process.env.PROVIDER_TIMEOUT_MS);
+  it('treats a timeout as unavailable once the waiting time is over, and waits no longer', async () => {
+    const usualWaitMs = Number(process.env.PROVIDER_TIMEOUT_MS);
     const application = await draft('Maria Santos', 15_000_000, 24);
     await setNextCall(app, tokens.paolo, 'CREDIT_BUREAU', 'TIMEOUT');
 
     const started = Date.now();
-    const decided = await submit(application);
+    const decided = await withShortWait(app, () => submit(application));
     const took = Date.now() - started;
 
     expect(decided.decision?.inputs.bureau).toEqual({
@@ -242,13 +244,14 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
     });
     expect(codes(decided)).toEqual(['R-BUREAU-UNAVAILABLE']);
     // It waited the whole waiting time (a timer may fire a moment early)...
-    expect(took).toBeGreaterThanOrEqual(waitMs - 10);
+    expect(took).toBeGreaterThanOrEqual(SHORT_WAIT_MS - 10);
     // ...and then stopped waiting. The simulator itself never answers, so
     // without the waiting time this request would not end at all. It ended
-    // in less than the default waiting time of 3 seconds, so the wait was
-    // the one configured for these tests and not the default.
-    expect(waitMs).toBeLessThan(1_000);
-    expect(took).toBeLessThan(3_000);
+    // well before the waiting time these tests usually run with, so the
+    // wait that ended it was the one set for this request. (The bound is
+    // loose on purpose: a tighter one would fail on a slow machine.)
+    expect(SHORT_WAIT_MS * 5).toBeLessThanOrEqual(usualWaitMs);
+    expect(took).toBeLessThan(usualWaitMs);
     // The switch is used up by a timeout as well.
     expect(await settings()).toContainEqual({
       service: 'CREDIT_BUREAU',
@@ -260,7 +263,7 @@ describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () =>
     const application = await draft('Ramon Cruz', 5_000_000, 12);
     await setNextCall(app, tokens.paolo, 'CREDIT_BUREAU', 'TIMEOUT');
 
-    const decided = await submit(application);
+    const decided = await withShortWait(app, () => submit(application));
 
     // The screening service answered, and its answer was used.
     expect(decided.status).toBe('DECLINED');

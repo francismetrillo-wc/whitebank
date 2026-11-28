@@ -27,6 +27,7 @@ import {
   SteeredCoreBanking,
   type TestApi,
   TestClock,
+  withShortWait,
 } from './support/api';
 import {
   bookingHelpers,
@@ -138,11 +139,9 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
       disbursement?: DisbursementThatChangesItsAnswer;
     },
     run: (broken: TestApi) => Promise<void>,
-    providerTimeoutMs?: number,
   ) => {
     const broken = await startApi({
       clock,
-      providerTimeoutMs,
       overrides: [
         ...(ports.core
           ? [{ provide: CORE_BANKING_PORT, useValue: ports.core }]
@@ -1007,7 +1006,9 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
       const waiting = await pending();
       await setNextCall(app, tokens.ella, 'CORE_BANKING', 'TIMEOUT');
 
-      const afterCheck = await answered(check(waiting.id));
+      const afterCheck = await withShortWait(app, () =>
+        answered(check(waiting.id)),
+      );
 
       expect(afterCheck.status).toBe('BOOKING_FAILED');
       expect(afterCheck.booking!.lastFailure).toMatchObject({
@@ -1037,7 +1038,9 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
       await setNextCall(app, tokens.ella, 'DISBURSEMENT', 'TIMEOUT');
       clock.set(new Date('2026-12-01T03:00:00.000Z'));
 
-      const afterCheck = await answered(check(waiting.id));
+      const afterCheck = await withShortWait(app, () =>
+        answered(check(waiting.id)),
+      );
 
       expect(afterCheck.status).toBe('BOOKING_FAILED');
       expect(afterCheck.booking!.lastFailure).toMatchObject({
@@ -1134,7 +1137,7 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
     it('keeps the dates of an account already opened when it is retried on a later day', async () => {
       const waiting = await pending();
       await setNextCall(app, tokens.ella, 'CORE_BANKING', 'TIMEOUT');
-      await answered(check(waiting.id));
+      await withShortWait(app, () => answered(check(waiting.id)));
 
       await onTheNextDay(async (ella) => {
         const response = await http()
@@ -1328,96 +1331,85 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
 
   describe('a result is stored only while the application still awaits it', () => {
     // These two tests keep one call waiting at the core while another
-    // request finishes, so their API waits long enough for it: ten
-    // seconds, where the other tests wait a fifth of one.
-    const LONG_WAIT = 10_000;
+    // request finishes. The waiting time the tests run with is long enough
+    // for that (test/setup-env.ts).
 
     it('refuses a check that succeeds after another has failed, and a retry then completes the booking', async () => {
       const waiting = await pending();
       const core = new SteeredCoreBanking();
 
-      await withPorts(
-        { core },
-        async (broken) => {
-          // The first check is kept waiting at the core; the second fails at once.
-          core.next('HOLD', 'FAIL');
-          const first = Promise.resolve(
-            check(waiting.id, 'ella', undefined, broken),
-          );
-          await core.holding();
+      await withPorts({ core }, async (broken) => {
+        // The first check is kept waiting at the core; the second fails at once.
+        core.next('HOLD', 'FAIL');
+        const first = Promise.resolve(
+          check(waiting.id, 'ella', undefined, broken),
+        );
+        await core.holding();
 
-          const second = await check(waiting.id, 'ella', undefined, broken);
+        const second = await check(waiting.id, 'ella', undefined, broken);
 
-          expect(second.status).toBe(200);
-          expect((second.body as ApplicationView).status).toBe(
-            'BOOKING_FAILED',
-          );
+        expect(second.status).toBe(200);
+        expect((second.body as ApplicationView).status).toBe('BOOKING_FAILED');
 
-          // Now the core opens the account for the first, and the funds go out.
-          const entries = await count('case_history', waiting.id);
-          core.release();
-          expectProblem(await first, 409, '/problems/wrong-state');
-          // A refused act leaves no entry, also when it is refused this late.
-          expect(await count('case_history', waiting.id)).toBe(entries);
+        // Now the core opens the account for the first, and the funds go out.
+        const entries = await count('case_history', waiting.id);
+        core.release();
+        expectProblem(await first, 409, '/problems/wrong-state');
+        // A refused act leaves no entry, also when it is refused this late.
+        expect(await count('case_history', waiting.id)).toBe(entries);
 
-          expect(await statusOf(waiting.id)).toBe('BOOKING_FAILED');
-          const afterBoth = await opened(waiting.id, 'ella');
-          expect(afterBoth.booking!.attempts).toBe(1);
-          await expectNoLoan(waiting.id);
-          expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
-          const atTheCore = await one<{ account_reference: string }>(
-            'SELECT account_reference FROM simulated_core_accounts',
-          );
+        expect(await statusOf(waiting.id)).toBe('BOOKING_FAILED');
+        const afterBoth = await opened(waiting.id, 'ella');
+        expect(afterBoth.booking!.attempts).toBe(1);
+        await expectNoLoan(waiting.id);
+        expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
+        const atTheCore = await one<{ account_reference: string }>(
+          'SELECT account_reference FROM simulated_core_accounts',
+        );
 
-          // A retry completes it, under the account already opened.
-          const retried = await answered(
-            retry(waiting.id, 'ella', undefined, broken),
-          );
+        // A retry completes it, under the account already opened.
+        const retried = await answered(
+          retry(waiting.id, 'ella', undefined, broken),
+        );
 
-          expect(retried.status).toBe('BOOKED');
-          expect(retried.loanAccount!.accountReference).toBe(
-            atTheCore.account_reference,
-          );
-          expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
-        },
-        LONG_WAIT,
-      );
+        expect(retried.status).toBe('BOOKED');
+        expect(retried.loanAccount!.accountReference).toBe(
+          atTheCore.account_reference,
+        );
+        expect([await coreAccounts(), await releases()]).toEqual([1, 1]);
+      });
     });
 
     it('books the loan for a retry that succeeds after another has failed', async () => {
       const failedOne = await failed();
       const core = new SteeredCoreBanking();
 
-      await withPorts(
-        { core },
-        async (broken) => {
-          core.next('HOLD', 'FAIL');
-          const first = Promise.resolve(
-            retry(failedOne.id, 'ella', undefined, broken),
-          );
-          await core.holding();
+      await withPorts({ core }, async (broken) => {
+        core.next('HOLD', 'FAIL');
+        const first = Promise.resolve(
+          retry(failedOne.id, 'ella', undefined, broken),
+        );
+        await core.holding();
 
-          const second = await answered(
-            retry(failedOne.id, 'marco', undefined, broken),
-          );
+        const second = await answered(
+          retry(failedOne.id, 'marco', undefined, broken),
+        );
 
-          expect(second.status).toBe('BOOKING_FAILED');
-          expect(second.booking!.attempts).toBe(2);
+        expect(second.status).toBe('BOOKING_FAILED');
+        expect(second.booking!.attempts).toBe(2);
 
-          core.release();
-          const firstAnswer = await answered(first);
+        core.release();
+        const firstAnswer = await answered(first);
 
-          expect(firstAnswer.status).toBe('BOOKED');
-          expect(firstAnswer.booking!.attempts).toBe(3);
-          expect([
-            await count('loan_accounts', failedOne.id),
-            await count('disbursements', failedOne.id),
-            await coreAccounts(),
-            await releases(),
-          ]).toEqual([1, 1, 1, 1]);
-        },
-        LONG_WAIT,
-      );
+        expect(firstAnswer.status).toBe('BOOKED');
+        expect(firstAnswer.booking!.attempts).toBe(3);
+        expect([
+          await count('loan_accounts', failedOne.id),
+          await count('disbursements', failedOne.id),
+          await coreAccounts(),
+          await releases(),
+        ]).toEqual([1, 1, 1, 1]);
+      });
     });
   });
 

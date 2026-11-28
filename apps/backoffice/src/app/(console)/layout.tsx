@@ -22,8 +22,13 @@ export default function ConsoleLayout({
     <div className="flex min-h-full flex-1 flex-col">
       <header className="border-b">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="font-semibold tracking-tight">
+          {/* On a narrow screen the name, the marker and the links do not
+              fit on one line: they wrap, so the page never scrolls sideways. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Link
+              href="/"
+              className="font-semibold tracking-tight whitespace-nowrap"
+            >
               WhiteBank Lending
             </Link>
             <Badge variant="outline" title="No real provider is ever called">
