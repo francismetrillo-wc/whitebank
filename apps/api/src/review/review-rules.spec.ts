@@ -17,7 +17,7 @@ import {
   returnedSummary,
 } from './review-summaries';
 
-/** Specs: openspec/changes/add-referral-review/specs/referral-review/spec.md and specs/case-history/spec.md */
+/** Specs: openspec/specs/referral-review/spec.md and openspec/specs/case-history/spec.md */
 
 const PERSONAL_LOAN = {
   minAmountCentavos: 2_000_000,

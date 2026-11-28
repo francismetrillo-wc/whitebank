@@ -40,8 +40,8 @@ class HistoryThatCannotRecordApprovals extends CaseHistoryService {
 }
 
 /**
- * Specs: openspec/changes/add-referral-review/specs/referral-review/spec.md,
- * and the review entries of specs/case-history/spec.md.
+ * Specs: openspec/specs/referral-review/spec.md, and for the entries a
+ * review adds to the history, openspec/specs/case-history/spec.md.
  */
 describe('Referral review (HTTP, real PostgreSQL)', () => {
   // 10:00 on 1 December 2026 in the Philippines.
