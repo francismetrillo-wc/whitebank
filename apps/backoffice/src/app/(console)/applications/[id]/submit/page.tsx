@@ -1,3 +1,4 @@
+import { ConsolePage } from "@/components/console-page";
 import { redirect } from "next/navigation";
 import { Fact } from "@/components/applicant-card";
 import { PageNotice } from "@/components/role-notice";
@@ -23,7 +24,7 @@ import { submitApplicationAction } from "../../actions";
  * here, or goes back. Opening this page submits nothing: only the button
  * does.
  */
-export default async function ConfirmSubmissionPage({
+async function ConfirmSubmissionPage({
   params,
 }: PageProps<"/applications/[id]/submit">) {
   const { id } = await params;
@@ -46,8 +47,8 @@ export default async function ConfirmSubmissionPage({
           Submit {application.reference}?
         </h1>
         <p className="text-sm text-muted-foreground">
-          Check what is about to be submitted. Once submitted, the
-          application can no longer be changed.
+          Check what is about to be submitted. Once submitted, the application
+          can no longer be changed.
         </p>
       </header>
 
@@ -83,5 +84,14 @@ export default async function ConfirmSubmissionPage({
         backHref={applicationPath}
       />
     </main>
+  );
+}
+
+/** The page as it is served: the armed-failure notice, then the page. */
+export default function Page(props: PageProps<"/applications/[id]/submit">) {
+  return (
+    <ConsolePage>
+      <ConfirmSubmissionPage {...props} />
+    </ConsolePage>
   );
 }

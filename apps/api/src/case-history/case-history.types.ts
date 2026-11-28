@@ -8,6 +8,8 @@ export const CASE_ACTIONS = [
   'APPLICATION_CREATED',
   'APPLICATION_UPDATED',
   'APPLICATION_SUBMITTED',
+  'DECISION_MADE',
+  'DECISION_RERUN_REQUESTED',
 ] as const;
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 
@@ -37,6 +39,8 @@ export interface HistoryEntryView {
   toStatus: string;
   summary: string;
   changes: FieldChange[];
+  /** True when the entry rests on a simulated service. */
+  simulated: boolean;
   /** ISO 8601, UTC. */
   occurredAt: string;
 }

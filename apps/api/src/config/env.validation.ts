@@ -52,6 +52,15 @@ export class EnvironmentVariables {
   @IsInt()
   @Min(1)
   RATE_LIMIT_PER_MINUTE: number = 600;
+
+  /**
+   * How long, in milliseconds, an external service is waited for before it
+   * is treated as not answering. The simulators answer at once, so this is
+   * only reached when a timeout is being simulated.
+   */
+  @IsInt()
+  @Min(1)
+  PROVIDER_TIMEOUT_MS: number = 3000;
 }
 
 /**

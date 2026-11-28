@@ -1,0 +1,104 @@
+## ADDED Requirements
+
+### Requirement: Decisions are recorded as the system's
+The system SHALL add an entry to an application's case history for every
+decision made for it. The entry SHALL name the system as the actor, with no
+person, and SHALL state the policy version, the outcome, the score and grade
+where there is one, and each reason in words. It SHALL be marked as
+simulated when the decision used a simulated service. It SHALL be saved
+together with the decision record and the change of status: all three or
+none.
+
+#### Scenario: An approval is recorded
+- **GIVEN** Paolo Tan submits Maria Santos's complete draft on 1 December 2026
+- **WHEN** the application is opened
+- **THEN** its history has, after the submission by Paolo Tan, an entry by System with no role, action `DECISION_MADE`, status `SUBMITTED` before and `AUTO_APPROVED` after, marked simulated
+- **AND** the summary reads "Policy v1 approved the application automatically. Score 742, grade A."
+
+#### Scenario: A referral is recorded with its reasons
+- **GIVEN** Paolo Tan submits Joel Reyes's complete draft on 1 December 2026
+- **WHEN** the application is opened
+- **THEN** the entry's summary reads "Policy v1 referred the application for review. Score 612, grade C. Thin credit bureau file. The score is in the referral band, 600 to 699."
+
+#### Scenario: A decline is recorded with its reasons
+- **GIVEN** Paolo Tan submits Ramon Cruz's complete draft
+- **WHEN** the application is opened
+- **THEN** the entry's summary reads "Policy v1 declined the application. No score was calculated. Sanctions or watchlist match."
+
+#### Scenario: The record, the status and the entry are saved together
+- **GIVEN** Paolo Tan's complete draft for Maria Santos, and a fault that stops history entries being stored for decisions
+- **WHEN** he submits it
+- **THEN** the application has no decision record and its status is `SUBMITTED`
+
+### Requirement: A request to run a decision again is recorded
+When a person asks for a decision to be run, again or for an application
+whose decision did not run, the system SHALL record that request as theirs,
+with the status unchanged, before the entry for the decision that follows,
+and SHALL save both with that decision or not at all. The summary SHALL say
+"again" only when the application already has a decision.
+
+#### Scenario: A decision run again is recorded too
+- **GIVEN** Maria Santos's application, referred because the credit bureau did not answer, and Paolo Tan runs the decision again
+- **WHEN** the application is opened
+- **THEN** the history has two `DECISION_MADE` entries by System, the second with status `REFERRED` before and `AUTO_APPROVED` after
+- **AND** between them an entry by Paolo Tan with action `DECISION_RERUN_REQUESTED`, status `REFERRED` before and after
+
+#### Scenario: A first run asked for by a person is recorded
+- **GIVEN** Maria Santos's application, left `SUBMITTED` because its decision did not run
+- **WHEN** Paolo Tan runs the decision
+- **THEN** the history gains an entry by Paolo Tan with action `DECISION_RERUN_REQUESTED` and the summary "Asked for the decision to be run.", and then the `DECISION_MADE` entry by System
+
+#### Scenario: A refused request to run again is not recorded
+- **GIVEN** Maria Santos's approved application, with its history
+- **WHEN** Paolo Tan asks for its decision to be run again and is refused
+- **THEN** the history has no new entry
+
+## MODIFIED Requirements
+
+### Requirement: Every change to an application is recorded
+The system SHALL add an entry to an application's case history for every
+change to it: when it is created, each time a draft is changed, when it is
+submitted, and each time it is decided. Each entry SHALL state who acted (a
+person's name and role, or the system), what was done, the status before and
+after, a readable summary, and the time. An entry for a changed draft SHALL
+list each changed value with its old and new value.
+
+#### Scenario: Creation is recorded
+- **GIVEN** Paolo Tan creates an application for Maria Santos with amount 15000000 centavos and tenor 24 months
+- **WHEN** the application is opened
+- **THEN** its history has one entry: Paolo Tan, loan officer, action `APPLICATION_CREATED`, no status before, status `DRAFT` after
+- **AND** the summary reads "Created a Personal Loan application for Maria Santos: ₱150,000.00 over 24 months"
+
+#### Scenario: A change is recorded with old and new values
+- **GIVEN** Paolo Tan's draft for Maria Santos at 15000000 centavos over 24 months
+- **WHEN** he changes the amount to 20000000 centavos and the tenor to 36 months
+- **THEN** the history gains an entry with action `APPLICATION_UPDATED`, status `DRAFT` before and after
+- **AND** the entry lists the amount changing from 15000000 to 20000000 and the tenor from 24 to 36, and nothing else
+
+#### Scenario: A save that changes nothing is not recorded
+- **GIVEN** Paolo Tan's draft for Maria Santos at 15000000 centavos over 24 months
+- **WHEN** he saves it again with the same amount and tenor
+- **THEN** the history has no new entry
+
+#### Scenario: Submission is recorded with the consents
+- **GIVEN** Paolo Tan's complete draft for Maria Santos
+- **WHEN** he submits it
+- **THEN** the history gains an entry: Paolo Tan, action `APPLICATION_SUBMITTED`, status `DRAFT` before and `SUBMITTED` after
+- **AND** the summary states that consent was recorded for the credit bureau check, data processing, and terms and conditions version 3.2
+
+### Requirement: History is shown in the order it happened
+The system SHALL return an application's history oldest first, numbered in
+the order the entries were made, to anyone allowed to open the application.
+The staff console SHALL show it on the application page with the name, role,
+summary and time of each entry, and SHALL mark an entry made by the system
+and an entry that rests on a simulated service.
+
+#### Scenario: Entries come back in order
+- **GIVEN** Paolo Tan created an application for Maria Santos, changed its tenor, and submitted it
+- **WHEN** he opens the application
+- **THEN** the history lists `APPLICATION_CREATED`, then `APPLICATION_UPDATED`, then `APPLICATION_SUBMITTED`, then `DECISION_MADE`, each numbered higher than the one before
+
+#### Scenario: The console shows the history
+- **GIVEN** Paolo Tan has created and submitted an application for Maria Santos
+- **WHEN** he opens it in the console
+- **THEN** the page lists the two entries by "Paolo Tan", "Loan officer", and then the decision by "System", marked "Simulated", each with its summary and its time in Philippine time

@@ -7,6 +7,7 @@ import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configureApp, setupApiDocs } from '../src/app.setup';
 import { PROBLEM_TYPES } from '../src/common/problem-details';
+import { REASONS } from '../src/decisioning/policy/reason-codes';
 
 /**
  * The README's API section is checked against the API itself, so the two
@@ -72,5 +73,13 @@ describe('README (API section)', () => {
       if (type === PROBLEM_TYPES.blank) continue;
       expect([type, named.has(type)]).toEqual([type, true]);
     }
+  });
+
+  it('names every reason code a decision can give', () => {
+    const named = new Set(
+      [...readme.matchAll(/`([KDR]-[A-Z-]+)`/g)].map((match) => match[1]),
+    );
+
+    expect([...named].sort()).toEqual(Object.keys(REASONS).sort());
   });
 });

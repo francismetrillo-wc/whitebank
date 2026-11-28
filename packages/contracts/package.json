@@ -2,7 +2,7 @@
   "name": "@whitebank/contracts",
   "version": "0.1.0",
   "private": true,
-  "description": "Port interfaces for the external services the lending workflow depends on. Types only: no framework code and no implementations.",
+  "description": "Port interfaces for the external services the lending workflow depends on. No framework code and no adapters.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "files": [

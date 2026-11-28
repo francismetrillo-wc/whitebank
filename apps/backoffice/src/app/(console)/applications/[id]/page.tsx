@@ -2,6 +2,10 @@ import Link from "next/link";
 import { ApplicantCard, Fact } from "@/components/applicant-card";
 import { ApplicationForm } from "@/components/application-form";
 import { CaseHistory } from "@/components/case-history";
+import { ConsolePage } from "@/components/console-page";
+import { DecisionPanel } from "@/components/decision-panel";
+import { Notice } from "@/components/notice";
+import { PendingButton } from "@/components/pending-button";
 import { PageNotice } from "@/components/role-notice";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -18,21 +22,38 @@ import {
   moneyOrDash,
   tenorOrDash,
 } from "@/lib/applications";
+import {
+  type Decision,
+  describeDecision,
+  outcomeLabel,
+  replayNotice,
+  runDecisionOffer,
+  runNotice,
+} from "@/lib/decisions";
 import { formatDateTime } from "@/lib/format";
-import { getApplication, loadForPage } from "@/lib/lending";
-import { saveDraftAction } from "../actions";
+import {
+  getApplication,
+  listDecisions,
+  loadForPage,
+  replayForPage,
+} from "@/lib/lending";
+import { runDecisionAction, saveDraftAction } from "../actions";
+
+/** One value of a query parameter, however many times it was given. */
+const one = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
 
 /**
- * One application: who it is for, what is asked, its status and its
- * history. A draft is shown as a form. Anything past a draft is shown
- * read-only, with nothing to edit and no submit button.
+ * One application: who it is for, what is asked, its status, its decision
+ * and its history. A draft is shown as a form. Anything past a draft is
+ * shown read-only, with nothing to edit and no submit button.
  */
-export default async function ApplicationPage({
+async function ApplicationPage({
   params,
   searchParams,
 }: PageProps<"/applications/[id]">) {
   const { id } = await params;
-  const { saved, submitted } = await searchParams;
+  const query = await searchParams;
   const loaded = await loadForPage(() => getApplication(id));
   if (loaded.state !== "loaded") {
     return <PageNotice state={loaded.state} what="this application" />;
@@ -40,6 +61,24 @@ export default async function ApplicationPage({
 
   const application = loaded.data;
   const { canEdit } = applicationActions(application.status);
+  const path = `/applications/${application.id}`;
+
+  // The application carries its latest decision. The others are read only
+  // when there are others.
+  const decisions: Decision[] =
+    application.decisionCount > 1
+      ? await listDecisions(application.id)
+      : application.decision
+        ? [application.decision]
+        : [];
+  // A replay stores nothing, so it is asked for as the page is drawn: what
+  // the page says about it is what the API has just answered.
+  const replayId = one(query.replay);
+  const replay = replayId ? await replayForPage(decisions, replayId) : null;
+  const replayed = replay && replayNotice(replay);
+  const ran = runNotice(one(query.run));
+  const offer = runDecisionOffer(application);
+  const submitted = one(query.submitted);
 
   return (
     <main className="flex flex-col gap-6">
@@ -68,11 +107,24 @@ export default async function ApplicationPage({
 
       {submitted === "1" && application.status !== "DRAFT" && (
         <Notice testId="submitted-notice">
-          The application has been submitted. It can no longer be changed.
+          {application.decision
+            ? `The application has been submitted and decided: ${outcomeLabel(application.decision.outcome).toLowerCase()}. It can no longer be changed.`
+            : "The application has been submitted, but its decision did not run. It can no longer be changed."}
         </Notice>
       )}
-      {saved === "1" && application.status === "DRAFT" && (
+      {one(query.submit) === "failed" && (
+        <Notice testId="submit-failed-notice" tone="bad">
+          The lending service failed while the application was being submitted.
+          This page shows the application as it is now.
+        </Notice>
+      )}
+      {one(query.saved) === "1" && application.status === "DRAFT" && (
         <Notice testId="saved-notice">The draft has been saved.</Notice>
+      )}
+      {ran && (
+        <Notice testId="run-notice" tone={ran.tone}>
+          {ran.text}
+        </Notice>
       )}
 
       <ApplicantCard applicant={application.applicant} />
@@ -83,8 +135,7 @@ export default async function ApplicationPage({
             <CardTitle>What is being applied for</CardTitle>
             <CardDescription>
               This is a draft. Save changes at any point, or submit it once it
-              is complete. You will be asked to confirm before it is
-              submitted.
+              is complete. You will be asked to confirm before it is submitted.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -98,6 +149,98 @@ export default async function ApplicationPage({
         </Card>
       ) : (
         <SubmittedValues application={application} />
+      )}
+
+      {!canEdit && (
+        <Card data-testid="decision-card">
+          <CardHeader>
+            <CardTitle>Decision</CardTitle>
+            <CardDescription>
+              Made by the system from the application, the applicant on file and
+              the answers of the simulated screening service and credit bureau.
+              The decision shown is the latest one.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-5">
+            {replayed && (
+              <Notice testId="replay-result" tone={replayed.tone}>
+                {replayed.text}
+              </Notice>
+            )}
+            {application.decision ? (
+              <DecisionPanel
+                decision={application.decision}
+                replayHref={`${path}?replay=${application.decision.id}`}
+              />
+            ) : (
+              <p data-testid="no-decision" className="text-sm">
+                No decision has been made for this application.
+              </p>
+            )}
+            {offer && (
+              <form
+                action={runDecisionAction.bind(null, application.id)}
+                data-testid="run-decision"
+                className="flex flex-col gap-3 rounded-md border p-4"
+              >
+                <p className="text-sm">{offer.explanation}</p>
+                <div>
+                  <PendingButton pendingLabel="Running the decision…">
+                    {offer.label}
+                  </PendingButton>
+                </div>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {decisions.length > 1 && (
+        <Card data-testid="decision-list">
+          <CardHeader>
+            <CardTitle>All decisions</CardTitle>
+            <CardDescription>
+              Every decision made for this application, oldest first. A decision
+              is never replaced: running it again adds another.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ol className="flex flex-col gap-4">
+              {decisions.map((decision) => {
+                const view = describeDecision(decision);
+                return (
+                  <li
+                    key={decision.id}
+                    data-testid="decision-row"
+                    className="flex flex-col gap-1 border-l-2 pl-4 text-sm"
+                  >
+                    <p>
+                      <span className="font-medium">{view.title}</span>
+                      {": "}
+                      {view.outcome}. {view.score}
+                      {view.scored ? "." : ""}
+                    </p>
+                    {view.reasons.length > 0 && (
+                      <p className="text-muted-foreground">
+                        {view.reasons.map((reason) => reason.text).join(" ")}
+                      </p>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      {view.policy} · {view.decidedAt} ·{" "}
+                      <Link
+                        href={`${path}?replay=${decision.id}`}
+                        prefetch={false}
+                        className="underline underline-offset-4"
+                      >
+                        Replay
+                      </Link>
+                    </p>
+                  </li>
+                );
+              })}
+            </ol>
+          </CardContent>
+        </Card>
       )}
 
       <Card>
@@ -128,8 +271,7 @@ function SubmittedValues({ application }: { application: Application }) {
           {application.submittedBy && application.submittedAt
             ? `Submitted by ${application.submittedBy.fullName} on ${formatDateTime(application.submittedAt)}.`
             : "Submitted."}{" "}
-          The automated decision is the next step and is not built yet, so
-          the application waits here.
+          It can no longer be changed.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -172,20 +314,11 @@ function SubmittedValues({ application }: { application: Application }) {
   );
 }
 
-function Notice({
-  testId,
-  children,
-}: {
-  testId: string;
-  children: React.ReactNode;
-}) {
+/** The page as it is served: the armed-failure notice, then the page. */
+export default function Page(props: PageProps<"/applications/[id]">) {
   return (
-    <p
-      role="status"
-      data-testid={testId}
-      className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"
-    >
-      {children}
-    </p>
+    <ConsolePage>
+      <ApplicationPage {...props} />
+    </ConsolePage>
   );
 }

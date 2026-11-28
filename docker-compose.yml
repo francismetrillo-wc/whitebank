@@ -43,6 +43,8 @@ services:
       # The password every seeded demo user signs in with. Local default only.
       DEMO_PASSWORD: ${DEMO_PASSWORD:-whitebank-demo}
       RATE_LIMIT_PER_MINUTE: '600'
+      # How long a (simulated) external service is waited for, in milliseconds.
+      PROVIDER_TIMEOUT_MS: '3000'
     ports:
       - '127.0.0.1:3001:3001'
     depends_on:

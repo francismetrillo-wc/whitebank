@@ -1,12 +1,62 @@
 import type { HistoryEntryView } from '../case-history/case-history.types';
+import type { DecisionView } from '../decisioning/decision.views';
 
 /**
- * The statuses an application can have. This change knows two. Each later
- * change (decision, review, booking) adds its own, here and in the
- * database's CHECK constraint.
+ * The statuses an application can have. Each change that adds a step
+ * (review, booking) adds its statuses here, in ALLOWED_MOVES below, and in
+ * the database's CHECK constraint.
+ *
+ * SUBMITTED is brief: an application is decided as part of being submitted.
+ * One that stays SUBMITTED is one whose decision did not run.
  */
-export const APPLICATION_STATUSES = ['DRAFT', 'SUBMITTED'] as const;
+export const APPLICATION_STATUSES = [
+  'DRAFT',
+  'SUBMITTED',
+  'AUTO_APPROVED',
+  'REFERRED',
+  'DECLINED',
+] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
+
+/**
+ * Every move between statuses that exists. Anything not listed here cannot
+ * happen: each write of a status goes through assertMove.
+ *
+ * REFERRED can move again because a referral made without a service is
+ * decided again once the service is back, and that decision may be any of
+ * the three outcomes.
+ */
+export const ALLOWED_MOVES: Record<
+  ApplicationStatus,
+  readonly ApplicationStatus[]
+> = {
+  DRAFT: ['SUBMITTED'],
+  SUBMITTED: ['AUTO_APPROVED', 'REFERRED', 'DECLINED'],
+  REFERRED: ['AUTO_APPROVED', 'REFERRED', 'DECLINED'],
+  AUTO_APPROVED: [],
+  DECLINED: [],
+};
+
+export function isAllowedMove(
+  from: ApplicationStatus,
+  to: ApplicationStatus,
+): boolean {
+  return ALLOWED_MOVES[from].includes(to);
+}
+
+/**
+ * Stops a move that is not in the table. Reaching this is a programming
+ * error, not a caller's mistake: a service checks that an action is allowed
+ * and refuses it with a 409 long before it gets here.
+ */
+export function assertMove(
+  from: ApplicationStatus,
+  to: ApplicationStatus,
+): void {
+  if (!isAllowedMove(from, to)) {
+    throw new Error(`An application cannot move from ${from} to ${to}.`);
+  }
+}
 
 /**
  * The version of the terms and conditions an applicant consents to. Fixed in
@@ -14,7 +64,13 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
  */
 export const TERMS_VERSION = '3.2';
 
-/** A product, as the API returns it. Money is integer centavos (ADR-001 R1). */
+/** The grades a loan can be priced at. D and E are always declined. */
+export type RatedGrade = 'A' | 'B' | 'C';
+
+/**
+ * A product, as the API returns it. Money is integer centavos and rates are
+ * integer basis points a month (ADR-001 R1, R2).
+ */
 export interface ProductView {
   code: string;
   name: string;
@@ -22,6 +78,9 @@ export interface ProductView {
   maxAmountCentavos: number;
   minTenorMonths: number;
   maxTenorMonths: number;
+  /** The largest amount that may be approved without a person. */
+  autoApprovalLimitCentavos: number;
+  monthlyRateBpByGrade: Record<RatedGrade, number>;
 }
 
 /** A seeded applicant and what is on file for them. */
@@ -78,6 +137,16 @@ export interface ApplicationView {
   updatedAt: string;
   submittedBy: StaffReference | null;
   submittedAt: string | null;
+  /** The latest decision. Null for a draft, or when the decision did not run. */
+  decision: DecisionView | null;
+  /** How many decisions have been made. More than one after a decision is run again. */
+  decisionCount: number;
+  /**
+   * Whether the decision may be run now: it did not run at submission, or
+   * the latest one was a referral made without a service. Decided here, so
+   * that the console never has to work it out.
+   */
+  canRunDecision: boolean;
   /** Oldest first. */
   history: HistoryEntryView[];
 }

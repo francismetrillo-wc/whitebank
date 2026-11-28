@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { bureauOutageReferral, mariaApproval } from "@/test-support/decisions";
 import { ApiProblem } from "./problems";
 
 const callApiAsUser = vi.fn();
@@ -6,8 +7,16 @@ const callApiAsUser = vi.fn();
 vi.mock("server-only", () => ({}));
 vi.mock("./session", () => ({ callApiAsUser }));
 
-const { applicationApiPath, getApplication, listApplications, loadForPage } =
-  await import("./lending");
+const {
+  applicationApiPath,
+  getApplication,
+  listApplications,
+  listDecisions,
+  listSimulatorSettings,
+  loadForPage,
+  replayForPage,
+  simulatorSettingsForNotice,
+} = await import("./lending");
 
 const problem = (status: number, type: string) =>
   new ApiProblem({ type, title: "x", status });
@@ -118,5 +127,138 @@ describe("applicationApiPath", () => {
 
     expect(loaded).toEqual({ state: "not-found" });
     expect(callApiAsUser).not.toHaveBeenCalled();
+  });
+});
+
+describe("listDecisions", () => {
+  it("asks for the records of the application", async () => {
+    callApiAsUser.mockResolvedValue([]);
+    const id = "a7a3e776-f516-411b-afbb-c3db348cadc2";
+
+    await listDecisions(id);
+
+    expect(callApiAsUser).toHaveBeenCalledWith(
+      `/api/applications/${id}/decisions`,
+    );
+  });
+
+  it("builds no path from an address that is not an id", async () => {
+    await expect(listDecisions("../auth/me")).rejects.toBeInstanceOf(
+      ApiProblem,
+    );
+    expect(callApiAsUser).not.toHaveBeenCalled();
+  });
+});
+
+/** Spec: credit-decision, "Console decision view". */
+describe("replayForPage", () => {
+  const decisions = [bureauOutageReferral, mariaApproval];
+  const matching = {
+    recordId: mariaApproval.id,
+    policyVersion: "v1",
+    matches: true,
+  };
+
+  /** Scenario: Replaying in the console. */
+  it("asks the API to replay the record, and hands the page its answer", async () => {
+    callApiAsUser.mockResolvedValue(matching);
+
+    const outcome = await replayForPage(decisions, mariaApproval.id);
+
+    expect(callApiAsUser).toHaveBeenCalledWith(
+      `/api/decisions/${mariaApproval.id}/replay`,
+      { method: "POST" },
+    );
+    expect(outcome).toEqual({
+      state: "replayed",
+      decision: mariaApproval,
+      replay: matching,
+    });
+  });
+
+  /** Scenario: A replay that cannot be made is explained. */
+  it.each([
+    "55555555-5555-4555-8555-555555555555",
+    "not-an-id",
+    "..",
+    `${mariaApproval.id}/../../auth/me`,
+    "",
+  ])(
+    "answers %j as not found without asking the API: it is not one of this application's records",
+    async (recordId) => {
+      expect(await replayForPage(decisions, recordId)).toEqual({
+        state: "not-found",
+      });
+      expect(callApiAsUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it("says not found when the API no longer has the record", async () => {
+    callApiAsUser.mockRejectedValue(problem(404, "/problems/not-found"));
+
+    expect(await replayForPage(decisions, mariaApproval.id)).toEqual({
+      state: "not-found",
+    });
+  });
+
+  it("says the replay could not be made when the API does not answer", async () => {
+    callApiAsUser.mockRejectedValue(new TypeError("fetch failed"));
+
+    expect(await replayForPage(decisions, mariaApproval.id)).toEqual({
+      state: "unavailable",
+    });
+  });
+
+  it.each([
+    ["a refusal for the role", problem(403, "/problems/not-permitted")],
+    ["a server failure", problem(500, "about:blank")],
+    ["the redirect to sign-in", new Error("NEXT_REDIRECT")],
+  ])("passes %s on", async (_label, failure) => {
+    callApiAsUser.mockRejectedValue(failure);
+
+    await expect(replayForPage(decisions, mariaApproval.id)).rejects.toBe(
+      failure,
+    );
+  });
+});
+
+/** Spec: simulated-services, "Console simulation controls". */
+describe("the simulation settings", () => {
+  const armed = [
+    { service: "CREDIT_BUREAU", nextCall: "OUTAGE" },
+    { service: "SCREENING", nextCall: "OK" },
+  ];
+
+  it("are read from the API as the signed-in user", async () => {
+    callApiAsUser.mockResolvedValue(armed);
+
+    expect(await listSimulatorSettings()).toEqual(armed);
+    expect(callApiAsUser).toHaveBeenCalledWith("/api/simulation");
+  });
+
+  it("reach the notice as they are", async () => {
+    callApiAsUser.mockResolvedValue(armed);
+
+    expect(await simulatorSettingsForNotice()).toEqual(armed);
+  });
+
+  it.each([
+    ["a refusal", problem(403, "/problems/not-permitted")],
+    ["a server failure", problem(500, "about:blank")],
+    ["an unreachable API", new TypeError("fetch failed")],
+  ])(
+    "leave the page without a notice, and standing, after %s",
+    async (_label, failure) => {
+      callApiAsUser.mockRejectedValue(failure);
+
+      expect(await simulatorSettingsForNotice()).toEqual([]);
+    },
+  );
+
+  it("do not swallow the redirect to sign-in", async () => {
+    const redirected = new Error("NEXT_REDIRECT");
+    callApiAsUser.mockRejectedValue(redirected);
+
+    await expect(simulatorSettingsForNotice()).rejects.toBe(redirected);
   });
 });

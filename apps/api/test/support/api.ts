@@ -25,8 +25,14 @@ export interface StartOptions {
   controllers?: Type[];
   /** Replaces the API's clock, for tests about time. */
   clock?: Clock;
-  /** Replaces a provider with another class, for tests that need a part of the API to fail. */
-  overrides?: { provide: Type; useClass: Type }[];
+  /**
+   * Replaces a provider: a part of the API with a class that fails, or the
+   * adapter behind a port with a stand-in. A port is named by its token.
+   */
+  overrides?: (
+    | { provide: Type | string; useClass: Type }
+    | { provide: Type | string; useValue: unknown }
+  )[];
 }
 
 /**
@@ -40,7 +46,9 @@ export async function startApi(options: StartOptions = {}): Promise<TestApi> {
   });
   if (options.clock) builder.overrideProvider(Clock).useValue(options.clock);
   for (const override of options.overrides ?? []) {
-    builder.overrideProvider(override.provide).useClass(override.useClass);
+    const replaced = builder.overrideProvider(override.provide);
+    if ('useClass' in override) replaced.useClass(override.useClass);
+    else replaced.useValue(override.useValue);
   }
 
   const app = (await builder.compile()).createNestApplication<TestApi>();
@@ -100,23 +108,59 @@ export async function signInEveryone(
 }
 
 /**
- * Empties the lending tables. The seeded users, applicants and product stay.
+ * Empties the lending tables and sets every simulated service back to
+ * answering normally. The seeded users, applicants and product stay.
  *
- * The history refuses to be emptied, so its guard is switched off for this
- * one statement and back on, inside one transaction. Only the owner of the
- * table can do that, and it cannot happen by accident: it is the single
- * deliberate way to empty the history, and only the tests use it.
+ * The history and the decision records refuse to be emptied, so their
+ * guards are switched off for this one statement and back on, inside one
+ * transaction. Only the owner of the tables can do that, and it cannot
+ * happen by accident: it is the single deliberate way to empty them, and
+ * only the tests use it.
  */
 export async function clearLendingData(app: TestApi): Promise<void> {
+  const guards = [
+    ['case_history', 'case_history_cannot_be_emptied'],
+    ['decision_records', 'decision_records_cannot_be_emptied'],
+  ];
   await app.get(DataSource).transaction(async (manager) => {
+    for (const [table, guard] of guards) {
+      await manager.query(`ALTER TABLE ${table} DISABLE TRIGGER ${guard}`);
+    }
     await manager.query(
-      'ALTER TABLE case_history DISABLE TRIGGER case_history_cannot_be_emptied',
+      'TRUNCATE decision_records, case_history, applications',
     );
-    await manager.query('TRUNCATE case_history, applications');
-    await manager.query(
-      'ALTER TABLE case_history ENABLE TRIGGER case_history_cannot_be_emptied',
-    );
+    for (const [table, guard] of guards) {
+      await manager.query(`ALTER TABLE ${table} ENABLE TRIGGER ${guard}`);
+    }
+    await manager.query(`UPDATE simulator_settings SET next_call = 'OK'`);
   });
+}
+
+/** Sets how a simulated service will answer its next call, over HTTP. */
+export async function setNextCall(
+  app: TestApi,
+  token: string,
+  service: 'CREDIT_BUREAU' | 'SCREENING',
+  nextCall: 'OK' | 'OUTAGE' | 'TIMEOUT',
+): Promise<void> {
+  await request(app.getHttpServer())
+    .put(`/api/simulation/${service}`)
+    .set(bearer(token))
+    .send({ nextCall })
+    .expect(200);
+}
+
+/** Submits an application over HTTP and returns it. Fails the test if refused. */
+export async function submitApplication(
+  app: TestApi,
+  token: string,
+  id: string,
+): Promise<ApplicationView> {
+  const response = await request(app.getHttpServer())
+    .post(`/api/applications/${id}/submit`)
+    .set(bearer(token))
+    .expect(200);
+  return response.body as ApplicationView;
 }
 
 /** The seeded applicants, by full name. */

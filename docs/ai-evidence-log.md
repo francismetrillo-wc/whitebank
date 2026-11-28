@@ -725,6 +725,229 @@ corrected before merging.
 
 ---
 
+## 2026-11-28 · Credit decision: the proposal (change `add-credit-decision`)
+
+**Task.** Specify the third slice before any code: knockouts, scorecard,
+bands and triggers, reason codes, an immutable and replayable decision
+record, two simulated services behind ports, and the failure case.
+
+**Context given.** The approved build plan, the brief's required
+capabilities, the PRD's requirement text, the prototype's decision engine
+and personas, the three main specs already in the repository, both ADRs and
+the code.
+
+**What the AI produced.** A proposal, a design note, four spec files (two
+new capabilities and changes to two existing ones: 103 scenarios) and a task
+list naming each scenario.
+
+**Facts checked against the source documents while writing.** Fifteen PRD
+requirement IDs were checked against the PRD's own wording before being
+cited, and each claim is worded as partial where the build delivers only
+part. The prototype's seeded scores are fixed numbers, not the output of its
+own scoring function, so this build's scorecard is its own. Its points are
+set so that the PRD's two flows come out as the PRD states them: 742 for
+Maria Santos and 612 for Joel Reyes.
+
+**Independent check.** The proposal verifier, a separate agent on Sonnet,
+read-only, was asked above all to redo the arithmetic: every applicant's
+score from the simulated bureau file and the dates, and every boundary.
+
+1. **REJECT.** Every figure recomputed correctly. But the plan had five
+   real gaps: it added history entries made by the system while the
+   existing case-history spec still said every entry names a person and
+   role, and two of that spec's scenarios had become false; two routes had
+   no scenario for an unknown or malformed id; two had none for a caller
+   without a session; the path "decide an application whose decision never
+   ran" was allowed but had no scenario; and the tasks covered console
+   behaviour that no scenario described. It also listed nine cases that can
+   occur and that the rules did not decide.
+2. **APPROVE**, with eight notes, all applied.
+
+**Decided by the AI in closing the undecided cases, for the engineer to
+accept or change.** A decline lists only what caused it. A decision made
+without a service evaluates the knockouts it can and nothing else: no score
+and no triggers. Both services missing gives both codes, the bureau first.
+An error a service should never raise is treated as the service not
+answering. An identity the screening service could not verify refers an
+application that would otherwise be approved (a rule the first draft did
+not have). An applicant the bureau has no file for is a thin file. Grades D
+and E have no rate, because a score below 600 is always declined. Two
+requests to run the same decision add one record.
+
+**Whose decision.** The engineer's, the same day: that the AI may commit and
+merge (see the entry above). Awaiting the engineer: the scorecard's numbers
+and every assumption listed in the proposal.
+
+---
+
+## 2026-11-28 · The engineer asks for the whole build to be finished, and takes QA
+
+**Instruction, typed by the engineer while the credit decision was being
+built.** "I need you to finish everything in terms of code and it must be
+end to end except for QA since I will be the one to do that so basically
+just make sure everything is finished for me to QA it. You have my
+permission to do what you need on this repo."
+
+**What changes.** The remaining slices (referral review, booking, the pages
+for each role) are built one after another without stopping to ask, each
+through the same steps as before: a verified proposal, tests written with
+the code, two independent reviews, CI, then commit and merge by the AI. The
+full QA pass that an agent was to run once the build was complete is not
+run: the engineer tests the finished build. `AGENTS.md` and the README say
+so.
+
+**What does not change.** No agent approves a pull request. Nothing is
+merged with a failing check or an open blocker. Nothing in this log says the
+engineer read a diff unless the engineer says so. What no browser has shown
+is listed as not verified, slice by slice, so the engineer's QA knows where
+to look first.
+
+---
+
+## 2026-11-28 · Credit decision: the implementation (change `add-credit-decision`)
+
+**Task.** Build the approved plan: the policy, the decision record, the two
+simulated services and their failure switch, the routes, and the console.
+
+**Context given.** The verified proposal, design and task list; ADR-001 to
+ADR-003; the code of the first two slices. For the console, three guides of
+the installed Next.js 16.4 were read before writing: the `template.js` file
+convention, the `refresh` function, and the server actions guide (all under
+`node_modules/next/dist/docs/01-app/`).
+
+**What the AI produced.** In the API: policy v1 as pure functions with its
+registry, the decision service (services asked outside any transaction, then
+lock, check, decide, record, status and history entry in one transaction),
+an append-only `decision_records` table, the simulated bureau and screening
+service behind ports in `packages/contracts`, a failure switch that is read
+and reset in one statement, five routes, and a lint rule that stops any
+other module importing a simulator. In the console: the decision on the
+application page, replay, run again, a simulation page, and a notice on
+every page while a failure is armed.
+
+**How it was verified.**
+
+- 266 unit tests and 231 HTTP-level tests against PostgreSQL in the API, 321
+  unit tests in the console, lint, type-check and both builds. The whole
+  gate, with every task running at once, passed three times: twice before
+  the reviews and once after their fixes. Before that it had failed twice,
+  on the test described in the first correction below.
+- Guards were removed one at a time to see their tests fail, then restored:
+  the check of the record number (four requests all answered 200), the row
+  lock in the decision (three answered 500 on the unique constraint), the
+  one-statement switch (all four calls failed instead of one), and the
+  submission's handling of a decision made in between (409 instead of 200).
+- The migration's `down` was run by a test, with a decided application in
+  place, and `up` after it; the application could then be decided again.
+- The lint rule was shown to fire on a probe file importing three simulator
+  files (three errors), and lint passes without the probe.
+- The console was walked by a script against the containers, posting forms
+  as a browser without scripts would: 72 of 72 checks, and the 45 checks of
+  the application-capture walk still pass. The checks, by scenario: an
+  approval (9), a submitted application is read-only (2), the history (3), a
+  referral (4), a decline (2), the other two applicants and the list (3),
+  replaying (3), a replay that cannot be made, including another
+  application's record (4), the simulation page with nothing armed (3),
+  arming a failure and the notice on nine pages and for another user (6),
+  the referral it causes (5), the notice gone once used (3), running again
+  (7), a refused run (4), a decision that did not run (5), a timeout armed
+  by another role, waited for 3 seconds (5), setting a failure back (2),
+  roles (2).
+
+**What was corrected along the way.**
+
+1. **A test that could not be trusted under load.** "Two runs at the same
+   moment add one record" sent four requests at once and expected one to
+   succeed. With the whole gate running, two succeeded: the requests had run
+   one after another, and a second run while the bureau is still down is
+   allowed. The code was right and the test was wrong to assume an overlap.
+   It now makes the overlap certain: it holds the application's row lock
+   until all four requests have taken their first look.
+2. **A design decision changed.** Replay was planned as a server action. It
+   is a read the page makes while it is drawn, reached by a link: an
+   action's answer does not reach a page drawn without a script, and putting
+   "it matches" in the address would let an address say so. Only a record
+   the API has just listed for that application is replayed.
+3. **The notice moved out of the layout.** A layout is not drawn again when
+   the user moves between pages, so a notice there would go stale. Each page
+   is served inside a wrapper that draws it, and a test fails if a page is
+   added without the wrapper.
+4. **The walk script was reading half a page.** React sends a long page in
+   pieces and a one-line script puts them in place. Three checks failed
+   because the script read the pieces unassembled. It now does those moves
+   itself. The page was right.
+
+**Not verified.** Nothing has been seen in a real browser with scripts
+running: the pending state of the buttons, the page after a client-side
+move between pages, and how the decision reads on a phone. Task 5.6 stays
+open for the engineer's QA.
+
+**Awaiting the engineer.** The scorecard's numbers and the assumptions
+listed in the proposal entry above, unchanged.
+
+---
+
+## 2026-11-28 · Independent reviews of the credit decision, before commit
+
+Two agents on Sonnet that had not written the code, in parallel, read-only.
+
+**Spec review: no blocker.** It checked about 100 of the 103 scenarios
+against the body of a test. Four things to fix, all done:
+
+1. No test ran the Philippine date through a decision: the calendar
+   functions were tested alone, and every HTTP test used an hour at which
+   UTC and the Philippines share a date. Added: a decision at 16:30 UTC on
+   30 November counts an applicant born on 1 December 2005 as 21, and one an
+   hour earlier declines them as 20.
+2. The scenario "a fault that stops decision records being stored" was
+   tested with a fault in the history entry instead. The test now runs both
+   ways, once with the database itself refusing the record.
+3. The upper bound on a timeout was loose enough to pass a wait 25 times too
+   long. It is now "less than the default of 3 seconds", which shows the
+   configured wait was the one used.
+4. Two ticked tasks named evidence that this log did not yet hold. It does
+   now (the entry above).
+
+Its notes led to four more changes: a screening timeout is now run through a
+decision; a first run asked for by a person is recorded as "run", not "run
+again", and has its own scenario; the requirement about the notice now says
+which pages carry it; the README says that a decline carries no terms.
+
+**Code review: no blocker.** Three things to fix, all done:
+
+1. **A submission could answer 409 after succeeding.** Submitting stores the
+   submission and then decides. If another request ran the decision in the
+   moment between, the submission's own decision was refused and the
+   request answered "wrong state", although the application was submitted
+   and decided. The submission now answers 200 with the application. A test
+   forces the interleaving, and fails with 409 when the fix is removed.
+2. **An address could make a page say something untrue.** `?run=done` showed
+   "The decision has been run." on any application, and `?set=done` the same
+   for a setting. Both are gone. An address now carries only that a request
+   did not go through; when one does, the page shows the result, read from
+   the API.
+3. **A read could mix two moments.** The application, its history and its
+   decisions were separate reads. They are now one REPEATABLE READ
+   transaction.
+
+Three of its five small points were also taken: an unexpected provider
+error is logged by where it failed, not by its message, which could carry a
+person's details; the file of reason codes now says that a sentence is part
+of the policy version; a card's text no longer claims a rerun decision was
+made at submission.
+
+**Left as it is, on purpose.** The lint rule does not catch a `require()` or
+a dynamic `import()` of a simulator; the code base uses neither. Undoing the
+migration keeps the history entries of decisions that no longer exist; the
+history says what happened.
+
+**Limits of this evidence.** Both reviewers read the working tree, not a
+diff, because nothing was committed yet. The spec reviewer could not see the
+walk script, which lives outside the repository, and says which console
+scenarios rest on it. Neither reviewer used a browser.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

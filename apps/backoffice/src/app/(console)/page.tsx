@@ -1,3 +1,4 @@
+import { ConsolePage } from "@/components/console-page";
 import Link from "next/link";
 import { Suspense } from "react";
 import {
@@ -6,11 +7,11 @@ import {
 } from "@/components/system-status";
 import { Button } from "@/components/ui/button";
 import { formatCentavos } from "@/lib/format";
-import { navigationFor } from "@/lib/navigation";
+import { workFor } from "@/lib/navigation";
 import { getCurrentUser } from "@/lib/session";
 import { roleLabel } from "@/lib/staff";
 
-export default function HomePage() {
+function HomePage() {
   return (
     <main className="flex flex-col gap-6">
       <Suspense
@@ -35,7 +36,7 @@ export default function HomePage() {
 async function Welcome() {
   // Also what keeps this page for signed-in staff only: no session, no page.
   const user = await getCurrentUser();
-  const links = navigationFor(user.role);
+  const links = workFor(user.role);
 
   return (
     <header className="flex flex-col gap-3">
@@ -65,5 +66,14 @@ async function Welcome() {
         </p>
       )}
     </header>
+  );
+}
+
+/** The page as it is served: the armed-failure notice, then the page. */
+export default function Page() {
+  return (
+    <ConsolePage>
+      <HomePage />
+    </ConsolePage>
   );
 }

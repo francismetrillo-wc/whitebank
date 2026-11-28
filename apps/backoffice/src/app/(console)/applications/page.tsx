@@ -1,3 +1,4 @@
+import { ConsolePage } from "@/components/console-page";
 import Link from "next/link";
 import { PageNotice } from "@/components/role-notice";
 import { StatusBadge } from "@/components/status-badge";
@@ -7,7 +8,7 @@ import { formatDateTime } from "@/lib/format";
 import { listApplications, loadForPage } from "@/lib/lending";
 
 /** Every application, newest first. What is shown is what the API holds. */
-export default async function ApplicationsPage() {
+async function ApplicationsPage() {
   const loaded = await loadForPage(listApplications);
   if (loaded.state !== "loaded") {
     return <PageNotice state={loaded.state} what="applications" />;
@@ -102,5 +103,14 @@ export default async function ApplicationsPage() {
         </div>
       )}
     </main>
+  );
+}
+
+/** The page as it is served: the armed-failure notice, then the page. */
+export default function Page() {
+  return (
+    <ConsolePage>
+      <ApplicationsPage />
+    </ConsolePage>
   );
 }

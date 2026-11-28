@@ -5,10 +5,11 @@ capture, automated credit decision, referral review, approval within an
 authority limit, and booking into a simulated core banking service.
 
 **Status: in progress.** Built so far: the foundation (API, staff console,
-database, tests, CI), staff sign-in with roles enforced by the API, and
-application capture with a permanent case history. An application can be
-drafted and submitted; the automated decision is the next slice, so a
-submitted application waits. `openspec/` shows what is specified and what is
+database, tests, CI), staff sign-in with roles enforced by the API,
+application capture with a permanent case history, and the automated credit
+decision: a submitted application is approved, referred or declined at once,
+with reason codes and a record that can be replayed. Review of a referral and
+booking are the next slices. `openspec/` shows what is specified and what is
 built.
 
 **Everything external is simulated.** The credit bureau, KYC and AML
@@ -80,10 +81,98 @@ form; an application stores what the officer declares.
 The seeded users, product and applicants are demonstration data. They are
 put back to these values every time the API starts.
 
-Every change to an application (created, edited, submitted) adds an entry to
-its case history: who, what, when, and for an edit the old and new values.
-The entry is saved in the same database transaction as the change, and the
-database refuses any attempt to alter, delete or empty the history.
+Every change to an application (created, edited, submitted, decided) adds an
+entry to its case history: who, what, when, and for an edit the old and new
+values. The entry is saved in the same database transaction as the change,
+and the database refuses any attempt to alter, delete or empty the history.
+
+### The automated decision
+
+An application is decided as part of being submitted. The decision is made
+by **policy v1**, a function of the application, the applicant on file, the
+product, and the answers of two simulated services: screening (identity and
+sanctions) and the credit bureau. It returns one of three outcomes.
+
+1. **Knockouts.** Any one declines, and no score is calculated.
+
+   | Code | Declines when |
+   |---|---|
+   | `K-AGE` | The applicant is younger than 21 or older than 65 on the day of the decision (the date in the Philippines) |
+   | `K-SANCTIONS` | Screening reports a sanctions or watchlist match |
+   | `K-DEFAULT` | The bureau file shows an existing default |
+   | `K-DTI` | Monthly obligations are above 50% of declared monthly income |
+
+2. **Score.** 350 points to begin with, plus:
+
+   | For | Points |
+   |---|---|
+   | Bureau file | bureau score 740 or more: 235; 700 or more: 205; 660 or more: 170; 620 or more: 130; below 620: 80; a thin file: 145 |
+   | Debt to income | below 20%: 87; below 30%: 70; below 40%: 45; 40% to 50%: 15 |
+   | Years with the employer | 10 for each whole year, at most 100 |
+   | A missed payment in the last 12 months | minus 70 |
+
+   Grade A from 740, B from 700, C from 600, D from 560, E below.
+
+3. **Outcome.** 700 or more approves, 600 to 699 refers (`R-SCORE-BAND`),
+   below 600 declines (`D-SCORE`). An application that would be approved is
+   referred instead when a person has to look:
+
+   | Code | Refers when |
+   |---|---|
+   | `R-IDENTITY-UNVERIFIED` | Screening could not verify the applicant's identity |
+   | `R-THIN-FILE` | The bureau file is thin; the recommended amount is at most ₱100,000.00 |
+   | `R-DTI` | Obligations are above 40% of income |
+   | `R-AMOUNT` | The amount is above the product's automatic approval limit, ₱300,000.00; the recommended amount is that limit |
+
+A referral and an approval carry recommended terms and a price: 1.20% a
+month for grade A, 1.40% for B, 1.60% for C. These are stored as 120, 140 and
+160 basis points; nothing is calculated from them until a loan is booked. A
+decline, and a referral made without a service, carry neither.
+
+A service that does not answer never approves and never by itself declines:
+the application is referred with `R-BUREAU-UNAVAILABLE` or
+`R-SCREENING-UNAVAILABLE` and no score, and the decision can be run again
+once the service is back. A knockout that can still be evaluated still
+declines.
+
+With the seeded files, on any day in December 2026:
+
+| Applicant | Request | Outcome |
+|---|---|---|
+| Maria Santos | ₱150,000.00 over 24 months | Approved automatically: 742, grade A |
+| Joel Reyes | ₱200,000.00 over 36 months | Referred: 612, grade C, thin file; ₱100,000.00 recommended |
+| Ramon Cruz | ₱50,000.00 over 12 months | Declined: sanctions match |
+| Nico Villareal | ₱250,000.00 over 24 months | Referred: 615, grade C, debt above 40% of income |
+| Rafael Gomez | ₱500,000.00 over 36 months | Referred: 707, grade B, above the automatic approval limit; ₱300,000.00 recommended |
+
+**Every decision is a record.** It holds everything the policy was given
+(the application's figures, the applicant's dates, the product's limit and
+rates, each service's answer or the fact that it did not answer), the policy
+version, each rule's result, the make-up of the score, the reasons and the
+recommended terms. The database refuses any change to a record. **Replay**
+runs the record's own policy version on the record's own inputs and reports
+whether the result is the same, so a decision can be explained and checked
+long after the product, the applicant's file or the policy has changed.
+
+In the console, the application page shows the latest decision in full, with
+**Replay this decision**. When a decision was made without a service, or did
+not run at all, the page says so and offers **Run the decision again** (or
+**Run the decision**); each run adds a record and keeps the earlier ones.
+
+### The simulated services and how to make one fail
+
+The credit bureau and the screening service are simulators: tables in this
+repository, keyed by the applicant's reference. They call nothing, answer the
+same way every time, and label everything they return as simulated; the
+label is carried into the decision record, the case history and the console.
+
+Any signed-in user can open **Simulation** in the console and set either
+service to fail on its **next call only**, as an outage or as a timeout (the
+service never answers, and the API stops waiting after
+`PROVIDER_TIMEOUT_MS`). While a failure is armed, every page says so. To see
+the failure case: arm a credit bureau outage, submit Maria Santos's
+application (referred, no score, `R-BUREAU-UNAVAILABLE`), then open it and
+choose **Run the decision again** (approved, 742).
 
 ## API
 
@@ -102,7 +191,12 @@ integer centavos in every request and response (`...Centavos`).
 | `GET /api/applications` | loan officer | Applications, newest first (at most 200) |
 | `GET /api/applications/:id` | loan officer | One application with its case history |
 | `PATCH /api/applications/:id` | loan officer | Changes a draft: a field not sent is left alone, `null` clears it |
-| `POST /api/applications/:id/submit` | loan officer | Submits a complete draft |
+| `POST /api/applications/:id/submit` | loan officer | Submits a complete draft and decides it |
+| `POST /api/applications/:id/decision` | loan officer | Runs the decision again: for an application whose decision did not run, or was made without a service |
+| `GET /api/applications/:id/decisions` | loan officer | Every decision record of an application, oldest first |
+| `POST /api/decisions/:id/replay` | loan officer | Runs a record's policy version on its stored inputs and compares the results; stores nothing |
+| `GET /api/simulation` | any signed-in user | How each simulated service will answer its next call |
+| `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU` or `SCREENING` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
 
 A refusal is an RFC 9457 problem document (`application/problem+json`) with a
 stable `type`, and an `errors` list when it concerns particular fields.
@@ -113,8 +207,8 @@ stable `type`, and an `errors` list when it concerns particular fields.
 | 401 | `/problems/not-signed-in` | No session, or one that is unknown or expired |
 | 401 | `/problems/invalid-credentials` | Wrong username or password |
 | 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
-| 404 | `/problems/not-found` | No application with this id |
-| 409 | `/problems/wrong-state` | The application is no longer a draft |
+| 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name |
+| 409 | `/problems/wrong-state` | The application is no longer a draft, or its decision cannot be run as it stands (it is decided, or another request has just decided it) |
 | 422 | `/problems/outside-product-limits` | An amount or tenor outside the product's limits, with the limit stated |
 | 422 | `/problems/application-incomplete` | Submitting without every required item, each one listed |
 | 422 | `/problems/unknown-applicant`, `/problems/unknown-product` | The applicant or product named does not exist |
@@ -153,10 +247,9 @@ run. It then writes [docs/qa/automation-test-report.md](docs/qa/automation-test-
 from the result files the test runners produced. That report is generated,
 never edited. Its header says which code it covered and when.
 
-The full pass is paused while the application is being built and runs again
-once every slice is in place, before submission. Until then the browser tests
-in `qa/tests` describe the foundation only, and no report is committed: the
-first one arrives with that full pass.
+The full pass is paused: the finished build is tested by the engineer. The
+browser tests in `qa/tests` describe the foundation only, and no report is
+committed until a full pass has been run.
 
 First time on a machine, run `pnpm qa:install` to download the browser.
 
@@ -176,7 +269,8 @@ docs/           AI evidence log, design notes
 ```
 
 The lending modules depend only on the interfaces in `packages/contracts`.
-The simulators that implement them live in `apps/api`, so a real provider can
+The simulators that implement them live in `apps/api/src/simulators`, and a
+lint rule stops any other module importing from there, so a real provider can
 replace a simulator later without touching workflow or decision code.
 
 ## Configuration
@@ -192,6 +286,7 @@ if one is missing or invalid.
 | `APP_ENV` | API | `local`, `test` or `demo`; shown in the console (required). Only `local` serves the API reference, which needs no session |
 | `DEMO_PASSWORD` | API | Password of every seeded user (required, at least 8 characters, stored only hashed) |
 | `RATE_LIMIT_PER_MINUTE` | API | Requests one client may make per minute (default 600) |
+| `PROVIDER_TIMEOUT_MS` | API | How long an external service is waited for before it is treated as not answering, in milliseconds (default 3000) |
 | `API_INTERNAL_URL` | Console | Address of the API as seen from the Next.js server |
 | `DEMO_PASSWORD_HINT` | Console | Optional, local only: when set, the sign-in page lists the seeded users and shows this password |
 | `SESSION_COOKIE_SECURE` | Console | The session cookie is HTTPS-only unless this is `false`; set to `false` only for the plain-HTTP local run |

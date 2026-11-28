@@ -14,8 +14,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/session", () => ({ callApiAsUser }));
 vi.mock("next/navigation", () => ({ redirect }));
 
-const { createDraftAction, saveDraftAction, submitApplicationAction } =
-  await import("./actions");
+const {
+  createDraftAction,
+  runDecisionAction,
+  saveDraftAction,
+  submitApplicationAction,
+} = await import("./actions");
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -237,11 +241,7 @@ describe("saveDraftAction", () => {
       }),
     );
 
-    const state = await saveDraftAction(
-      APP,
-      INITIAL_FORM_STATE,
-      mariaForm(),
-    );
+    const state = await saveDraftAction(APP, INITIAL_FORM_STATE, mariaForm());
 
     expect(state.message).toBe(
       "This application has been submitted and can no longer be changed.",
@@ -265,9 +265,9 @@ describe("submitApplicationAction", () => {
   it("submits the stored application and returns to it", async () => {
     callApiAsUser.mockResolvedValue({ id: APP, status: "SUBMITTED" });
 
-    await expect(
-      submitApplicationAction(APP),
-    ).rejects.toThrow(`/applications/${APP}?submitted=1`);
+    await expect(submitApplicationAction(APP)).rejects.toThrow(
+      `/applications/${APP}?submitted=1`,
+    );
 
     expect(callApiAsUser).toHaveBeenCalledWith(
       `/api/applications/${APP}/submit`,
@@ -308,9 +308,11 @@ describe("submitApplicationAction", () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it("opens the application when it turns out to be submitted already", async () => {
+  /** Spec: "Confirming twice does not claim that nothing happened". */
+  it("opens the application, with its decision, when it turns out to be submitted already", async () => {
     // A second press of the button, or a second tab: the first submission
-    // went through, so saying "nothing was submitted" would be untrue.
+    // went through, so saying "nothing was submitted" would be untrue. The
+    // application's own page shows the decision it now has.
     callApiAsUser.mockRejectedValue(
       new ApiProblem({
         type: "/problems/wrong-state",
@@ -324,6 +326,23 @@ describe("submitApplicationAction", () => {
     );
     expect(redirect).toHaveBeenCalledWith(`/applications/${APP}`);
   });
+
+  /** Spec: "A decision that did not run is shown with the way to run it". */
+  it.each([500, 502, 503])(
+    "shows the application as it now is when the service fails with %d part of the way",
+    async (status) => {
+      // Submitted and then decided: a failure here may have left it
+      // submitted and not decided, or a draft. The page knows; the action
+      // claims neither.
+      callApiAsUser.mockRejectedValue(
+        new ApiProblem({ type: "about:blank", title: "Server error", status }),
+      );
+
+      await expect(submitApplicationAction(APP)).rejects.toThrow(
+        `/applications/${APP}?submit=failed`,
+      );
+    },
+  );
 
   it("does not claim the draft is untouched when the refusal is about the role", async () => {
     callApiAsUser.mockRejectedValue(
@@ -344,7 +363,9 @@ describe("submitApplicationAction", () => {
 
     const state = await submitApplicationAction(APP);
 
-    expect(state.message).toMatch(/not known whether the application was submitted/);
+    expect(state.message).toMatch(
+      /not known whether the application was submitted/,
+    );
     expect(state.message).not.toMatch(/still a draft/);
     expect(redirect).not.toHaveBeenCalled();
   });
@@ -362,8 +383,97 @@ describe("submitApplicationAction", () => {
   it("lets the redirect to sign-in through when the session has ended", async () => {
     callApiAsUser.mockRejectedValue(new Redirected("/sign-in"));
 
-    await expect(
-      submitApplicationAction(APP),
-    ).rejects.toThrow("/sign-in");
+    await expect(submitApplicationAction(APP)).rejects.toThrow("/sign-in");
+  });
+});
+
+/** Spec: credit-decision, "Console decision view". */
+describe("runDecisionAction", () => {
+  /** Scenario: Running the decision again in the console. */
+  it("asks the API to run the decision, then shows the application", async () => {
+    callApiAsUser.mockResolvedValue({ id: APP, status: "AUTO_APPROVED" });
+
+    await expect(runDecisionAction(APP)).rejects.toThrow(
+      `/applications/${APP}`,
+    );
+    // The address says nothing about the run: the page shows its result.
+    expect(redirect).toHaveBeenCalledWith(`/applications/${APP}`);
+
+    expect(callApiAsUser).toHaveBeenCalledTimes(1);
+    expect(callApiAsUser).toHaveBeenCalledWith(
+      `/api/applications/${APP}/decision`,
+      { method: "POST" },
+    );
+  });
+
+  /** Scenario: A refused run is explained. */
+  it("shows the application, saying the run was refused, when the API says it cannot be run", async () => {
+    callApiAsUser.mockRejectedValue(
+      new ApiProblem({
+        type: "/problems/wrong-state",
+        title: "Wrong state",
+        status: 409,
+      }),
+    );
+
+    await expect(runDecisionAction(APP)).rejects.toThrow(
+      `/applications/${APP}?run=refused`,
+    );
+  });
+
+  it("does not say the decision was run when the service fails", async () => {
+    callApiAsUser.mockRejectedValue(
+      new ApiProblem({
+        type: "about:blank",
+        title: "Server error",
+        status: 500,
+      }),
+    );
+
+    await expect(runDecisionAction(APP)).rejects.toThrow(
+      `/applications/${APP}?run=failed`,
+    );
+  });
+
+  it("says it does not know what happened when the API cannot be reached", async () => {
+    callApiAsUser.mockRejectedValue(new TypeError("fetch failed"));
+
+    await expect(runDecisionAction(APP)).rejects.toThrow(
+      `/applications/${APP}?run=unreachable`,
+    );
+  });
+
+  it.each([
+    [404, "/problems/not-found"],
+    [403, "/problems/not-permitted"],
+  ])(
+    "leaves a %d to the application's own page, with no claim about a run",
+    async (status, type) => {
+      callApiAsUser.mockRejectedValue(
+        new ApiProblem({ type, title: "Refused", status }),
+      );
+
+      await expect(runDecisionAction(APP)).rejects.toThrow(
+        `/applications/${APP}`,
+      );
+      expect(redirect).toHaveBeenCalledWith(`/applications/${APP}`);
+    },
+  );
+
+  it.each(["..", "../auth/me", "not-an-id"])(
+    "refuses an id of %j from the browser without calling the API",
+    async (id) => {
+      await expect(runDecisionAction(id)).rejects.toThrow("/applications");
+
+      expect(redirect).toHaveBeenCalledWith("/applications");
+      expect(callApiAsUser).not.toHaveBeenCalled();
+    },
+  );
+
+  it("lets the redirect to sign-in through when the session has ended", async () => {
+    callApiAsUser.mockRejectedValue(new Redirected("/sign-in"));
+
+    await expect(runDecisionAction(APP)).rejects.toThrow("/sign-in");
+    expect(redirect).not.toHaveBeenCalled();
   });
 });

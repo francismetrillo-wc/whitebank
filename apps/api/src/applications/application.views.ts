@@ -1,5 +1,6 @@
 import type { UserEntity } from '../auth/user.entity';
 import type { HistoryEntryView } from '../case-history/case-history.types';
+import type { DecisionView } from '../decisioning/decision.views';
 import type { ApplicantEntity } from './applicant.entity';
 import type { ApplicationEntity } from './application.entity';
 import type {
@@ -23,6 +24,8 @@ export const toProductView = (product: ProductEntity): ProductView => ({
   maxAmountCentavos: product.maxAmountCentavos,
   minTenorMonths: product.minTenorMonths,
   maxTenorMonths: product.maxTenorMonths,
+  autoApprovalLimitCentavos: product.autoApprovalLimitCentavos,
+  monthlyRateBpByGrade: product.monthlyRateBpByGrade,
 });
 
 export const toApplicantView = (applicant: ApplicantEntity): ApplicantView => ({
@@ -65,6 +68,8 @@ export const toApplicationSummary = (
 export const toApplicationView = (
   application: ApplicationEntity,
   history: HistoryEntryView[],
+  decisions: DecisionView[],
+  canRunDecision: boolean,
 ): ApplicationView => ({
   id: application.id,
   reference: application.reference,
@@ -86,5 +91,8 @@ export const toApplicationView = (
     ? toStaffReference(application.submittedBy)
     : null,
   submittedAt: application.submittedAt?.toISOString() ?? null,
+  decision: decisions.at(-1) ?? null,
+  decisionCount: decisions.length,
+  canRunDecision,
   history,
 });
