@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CaseHistoryModule } from '../case-history/case-history.module';
+import { OffersModule } from '../offers/offers.module';
 import { BookingController } from './booking.controller';
 import { BookingEntity } from './booking.entity';
 import { BookingService } from './booking.service';
@@ -24,6 +25,8 @@ import { RepaymentInstalmentEntity } from './repayment-instalment.entity';
       DisbursementEntity,
     ]),
     CaseHistoryModule,
+    // Edition 2.0: a booking needs a passed pre-booking checklist.
+    OffersModule,
   ],
   controllers: [BookingController],
   providers: [BookingService],

@@ -462,7 +462,7 @@ describe('Credit decisions (HTTP, real PostgreSQL)', () => {
         // Every table that refers to an application is named, or PostgreSQL
         // refuses the statement before any guard is asked. The table under
         // test comes first, so its own guard is the one that answers.
-        'TRUNCATE decision_records, recommendations, case_history, disbursements, repayment_instalments, loan_accounts, bookings, applications',
+        'TRUNCATE decision_records, recommendations, case_history, disbursements, repayment_instalments, loan_accounts, bookings, offers, applications',
       ],
     ])(
       'refuses %s, made directly on the stored data',

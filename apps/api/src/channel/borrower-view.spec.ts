@@ -1,4 +1,5 @@
 import type { ApplicationEntity } from '../applications/application.entity';
+import type { OfferEntity } from '../offers/offer.entity';
 import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
@@ -78,6 +79,87 @@ describe('the borrower view', () => {
       requestedAmountCentavos: 20_000_000,
       requestedTenorMonths: 36,
       submittedAt: '2026-12-01T02:00:00.000Z',
+      offer: null,
+    });
+  });
+
+  it('carries the offer once prepared, each part naming its provider, and reads as an offer ready until it is accepted', () => {
+    const offer = {
+      amountCentavos: 15_000_000,
+      tenorMonths: 24,
+      monthlyRateBp: 120,
+      interestCentavos: 4_320_000,
+      totalRepayableCentavos: 19_320_000,
+      instalments: 24,
+      regularInstalmentCentavos: 805_000,
+      lastInstalmentCentavos: 805_000,
+      quoteProvider: 'simulated-core-banking',
+      quoteMode: 'simulated',
+      receivingAccountReference: 'SAV-10004821',
+      accountProvider: 'simulated-customer-profile',
+      accountMode: 'simulated',
+      envelopeReference: 'ENV-000001',
+      signerReference: 'CUS-0001',
+      signerName: 'Maria Santos',
+      signatureProvider: 'simulated-e-signature',
+      signatureMode: 'simulated',
+      preparedAt: new Date('2026-12-01T02:00:01.000Z'),
+      acceptedAt: null,
+      signedAt: null,
+      signatureReference: null,
+      checklist: null,
+    } as unknown as OfferEntity;
+
+    const awaiting = toBorrowerView(
+      application({ status: 'AUTO_APPROVED' }),
+      offer,
+    );
+    expect(awaiting.borrowerStatus).toBe('OFFER_READY');
+    expect(awaiting.offer).toEqual({
+      state: 'AWAITING_BORROWER',
+      amountCentavos: 15_000_000,
+      tenorMonths: 24,
+      monthlyRateBp: 120,
+      cost: {
+        interestCentavos: 4_320_000,
+        totalRepayableCentavos: 19_320_000,
+        instalments: 24,
+        regularInstalmentCentavos: 805_000,
+        lastInstalmentCentavos: 805_000,
+        provider: { provider: 'simulated-core-banking', mode: 'simulated' },
+      },
+      receivingAccount: {
+        accountReference: 'SAV-10004821',
+        provider: { provider: 'simulated-customer-profile', mode: 'simulated' },
+      },
+      agreement: {
+        envelopeReference: 'ENV-000001',
+        signerName: 'Maria Santos',
+        signatureReference: null,
+        signedAt: null,
+        provider: { provider: 'simulated-e-signature', mode: 'simulated' },
+      },
+      preparedAt: '2026-12-01T02:00:01.000Z',
+      acceptedAt: null,
+    });
+
+    const signed = toBorrowerView(
+      application({ status: 'READY_FOR_BOOKING' }),
+      {
+        ...offer,
+        acceptedAt: new Date('2026-12-01T02:06:00.000Z'),
+        signedAt: new Date('2026-12-01T02:05:00.000Z'),
+        signatureReference: 'SIG-000001',
+      },
+    );
+    expect(signed.borrowerStatus).toBe('SIGNED');
+    expect(signed.offer).toMatchObject({
+      state: 'ACCEPTED',
+      acceptedAt: '2026-12-01T02:06:00.000Z',
+      agreement: {
+        signatureReference: 'SIG-000001',
+        signedAt: '2026-12-01T02:05:00.000Z',
+      },
     });
   });
 

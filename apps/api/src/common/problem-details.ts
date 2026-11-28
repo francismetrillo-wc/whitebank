@@ -51,6 +51,9 @@ export const PROBLEM_TYPES = {
   aboveAuthority: '/problems/above-authority',
   makerChecker: '/problems/maker-checker',
   safeRetryKeyReused: '/problems/safe-retry-key-reused',
+  checklistNotPassed: '/problems/checklist-not-passed',
+  agreementNotSigned: '/problems/agreement-not-signed',
+  serviceUnavailable: '/problems/service-unavailable',
 } as const;
 
 /**

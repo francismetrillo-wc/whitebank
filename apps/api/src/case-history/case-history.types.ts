@@ -23,6 +23,12 @@ export const CASE_ACTIONS = [
   'BOOKING_RETRIED',
   'LOAN_BOOKED',
   'BOOKING_FAILED',
+  // Edition 2.0: the offer to the borrower, and what follows from it.
+  'OFFER_PREPARED',
+  'OFFER_NOT_PREPARED',
+  'OFFER_PREPARATION_REQUESTED',
+  'OFFER_ACCEPTED',
+  'CHECKLIST_PASSED',
 ] as const;
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 

@@ -513,7 +513,7 @@ Every route needs a session except sign-in and the health check. "Any
 signed-in user" below means any staff member. Money is
 integer centavos in every request and response (`...Centavos`).
 
-The two routes under `/api/channel` exist in edition 2.0 only, and are for
+The routes under `/api/channel` exist in edition 2.0 only, and are for
 the borrower's app and nobody else: its backend sends the channel
 credential as a bearer token, not a session, and no staff role may call
 them ([ADR-005](docs/adr/005-two-editions-and-outside-simulated-services.md)).
@@ -549,6 +549,8 @@ In edition 1.0 they answer 404 to everyone.
 | `GET /api/simulation` | any signed-in user | How each simulated service will answer its next call |
 | `PUT /api/simulation/:service` | any signed-in user | Sets `CREDIT_BUREAU`, `SCREENING`, `CORE_BANKING` or `DISBURSEMENT` to `OK`, `OUTAGE` or `TIMEOUT` for its next call |
 | `POST /api/channel/applications` | the borrower's app, in edition 2.0 only | Receives a complete application for a customer, on the customer's behalf: created, submitted and decided in one request. Needs an `Idempotency-Key` header; a repeat creates nothing |
+| `POST /api/channel/applications/:id/offer/acceptance` | the borrower's app, in edition 2.0 only | The borrower accepted the offer and signed. Lending asks the e-signature service before it records anything; an offer accepted before is answered as it stands |
+| `POST /api/applications/:id/offer` | loan operations, loan operations supervisor, in edition 2.0 only | Asks for the offer of an approved application that has none to be prepared; answered with the application, prepared or not |
 | `GET /api/channel/customers/:customerReference/applications` | the borrower's app, in edition 2.0 only | Where a customer's applications stand, from every channel, newest first: no decision, score, reason or staff name |
 
 A refusal is an RFC 9457 problem document (`application/problem+json`) with a
@@ -561,6 +563,9 @@ stable `type`, and an `errors` list when it concerns particular fields.
 | 401 | `/problems/invalid-credentials` | Wrong username or password |
 | 403 | `/problems/not-permitted` | The role may not do this, or the route declares no access rule |
 | 403 | `/problems/above-authority` | The amount is above the approver's authority limit, with both amounts stated |
+| 422 | `/problems/checklist-not-passed` | Edition 2.0: submitting for booking an approved application whose pre-booking checklist is not passed, each line not met listed |
+| 422 | `/problems/agreement-not-signed` | Edition 2.0: accepting an offer whose agreement the e-signature service does not show as signed by the customer |
+| 503 | `/problems/service-unavailable` | Edition 2.0: an acceptance for which the e-signature service gave no usable answer. Nothing was recorded, and the request can be sent again |
 | 409 | `/problems/safe-retry-key-reused` | Edition 2.0: the borrower's app sent a safe-retry key that was already used for another customer |
 | 403 | `/problems/maker-checker` | The caller made the recommendation, or submitted the booking, and so cannot act on it |
 | 404 | `/problems/not-found` | No application, decision record or simulated service with this id or name, or an application that is not this role's to see |

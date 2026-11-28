@@ -109,6 +109,7 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
 
   beforeEach(async () => {
     await clearLendingData(app);
+    await outside.answerNormally();
   });
 
   afterAll(async () => {
@@ -287,15 +288,26 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
       const view = response.body as BorrowerApplicationView;
 
       expect(view.reference).toMatch(/^APP-\d{6}$/);
-      expect(view).toEqual({
+      // Approved automatically, and offered to her at once.
+      expect(view).toMatchObject({
         id: expect.any(String) as string,
         reference: view.reference,
         channel: 'WHITEBANK_APP',
-        borrowerStatus: 'RECEIVED',
+        borrowerStatus: 'OFFER_READY',
         requestedAmountCentavos: 15_000_000,
         requestedTenorMonths: 24,
         submittedAt: now.toISOString(),
       });
+      expect(Object.keys(view).sort()).toEqual([
+        'borrowerStatus',
+        'channel',
+        'id',
+        'offer',
+        'reference',
+        'requestedAmountCentavos',
+        'requestedTenorMonths',
+        'submittedAt',
+      ]);
 
       const opened = await open(view.id);
       expect(opened).toMatchObject({
@@ -705,13 +717,19 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
       );
 
     it('the borrower status follows the application, and the newest comes first', async () => {
-      const expected: [string, string][] = [
+      // Each application below is approved automatically and offered as it
+      // arrives, and is then put into a status directly. Two are made
+      // while the e-signature service is unavailable, so that they have no
+      // offer: approved with no offer reads as received.
+      const expected: [string, string, 'NO_OFFER'?][] = [
         ['SUBMITTED', 'RECEIVED'],
         ['REFERRED', 'RECEIVED'],
         ['RECOMMENDED', 'RECEIVED'],
         ['ESCALATED', 'RECEIVED'],
-        ['AUTO_APPROVED', 'RECEIVED'],
-        ['APPROVED', 'RECEIVED'],
+        ['AUTO_APPROVED', 'RECEIVED', 'NO_OFFER'],
+        ['APPROVED', 'RECEIVED', 'NO_OFFER'],
+        ['AUTO_APPROVED', 'OFFER_READY'],
+        ['APPROVED', 'OFFER_READY'],
         ['READY_FOR_BOOKING', 'SIGNED'],
         ['BOOKING_PENDING_CHECK', 'SIGNED'],
         ['BOOKING_FAILED', 'SIGNED'],
@@ -719,8 +737,11 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
         ['DECLINED', 'NOT_APPROVED'],
       ];
       const made: string[] = [];
-      for (const [status] of expected) {
-        const view = await received(`key-${status}`);
+      for (const [index, [status, , offer]] of expected.entries()) {
+        if (offer === 'NO_OFFER') {
+          await outside.eSignature.setNextCall('OUTAGE');
+        }
+        const view = await received(`key-${index}-${status}`);
         await setStatus(view.id, status);
         made.push(view.reference);
       }
@@ -756,11 +777,13 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
         'borrowerStatus',
         'channel',
         'id',
+        'offer',
         'reference',
         'requestedAmountCentavos',
         'requestedTenorMonths',
         'submittedAt',
       ]);
+      expect(listed[0].offer).toBeNull();
       expect(response.text).not.toMatch(
         /score|grade|R-THIN-FILE|R-SCORE-BAND|rule|recommend|Paolo|Tan|612/i,
       );
@@ -777,10 +800,11 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
       const listed = await listForCustomer(app, 'CUS-0001');
 
       expect(listed).toHaveLength(1);
+      // A staff member's application is offered to the borrower too.
       expect(listed[0]).toMatchObject({
         reference: submitted.reference,
         channel: 'STAFF_ASSISTED',
-        borrowerStatus: 'RECEIVED',
+        borrowerStatus: 'OFFER_READY',
       });
     });
 
@@ -814,6 +838,7 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
       expect(history.map((entry) => entry.action)).toEqual([
         'APPLICATION_RECEIVED',
         'DECISION_MADE',
+        'OFFER_PREPARED',
       ]);
       expect(history[0]).toMatchObject({
         action: 'APPLICATION_RECEIVED',

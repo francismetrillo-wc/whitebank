@@ -18,6 +18,7 @@ import {
   dashboardScreen,
   h,
   notificationsScreen,
+  offerScreen,
   problemBox,
   receivedScreen,
   simulationScreen,
@@ -75,6 +76,12 @@ const state = {
   },
   /** @type {any} */
   received: null,
+  /** The offer screen: whether a signing is on its way, and how one failed. */
+  offer: {
+    sending: false,
+    /** @type {{ status: number, body?: any } | null | undefined} */
+    failure: undefined,
+  },
   /** @type {any[] | null} */
   knownNotifications: null,
 };
@@ -133,6 +140,8 @@ const picture = () =>
     state.services,
     state.simulationFailure === undefined ? 0 : state.simulationFailure,
     state.received,
+    state.offer.sending,
+    state.offer.failure === undefined ? 0 : state.offer.failure,
     seenIds(),
   ]);
 /** The picture the screen was last drawn from. */
@@ -201,6 +210,14 @@ function render() {
     ];
   } else if (here === "/notifications") {
     content = notificationsScreen(notifications);
+  } else if (offerOnScreen()) {
+    content = offerScreen({
+      application: offerOnScreen(),
+      customerName: state.dashboard.customer.fullName,
+      sending: state.offer.sending,
+      failure: state.offer.failure,
+      onAccept: acceptOffer,
+    });
   } else {
     content = [
       problemBox(state.dashboardFailure),
@@ -210,6 +227,43 @@ function render() {
   screen.dataset.screen = here;
   screen.replaceChildren(.../** @type {Node[]} */ (content.filter(Boolean)));
   drawn = picture();
+}
+
+/**
+ * The application whose offer the address names, when it is one of this
+ * customer's and has an offer. Otherwise the dashboard is shown.
+ */
+function offerOnScreen() {
+  const id = /^\/offer\/(.+)$/.exec(route())?.[1];
+  if (!id || !state.dashboard) return null;
+  return (
+    state.dashboard.applications.find(
+      (/** @type {any} */ one) => one.id === id && one.offer,
+    ) ?? null
+  );
+}
+
+/**
+ * The borrower accepts the offer on the screen and signs. Pressing again
+ * after a failure is safe: a signature is recorded once, and an offer
+ * accepted once.
+ */
+async function acceptOffer() {
+  const application = offerOnScreen();
+  if (!application || state.offer.sending) return;
+  state.offer.sending = true;
+  state.offer.failure = undefined;
+  render();
+  try {
+    await api.acceptOffer(state.customer, application.id);
+    state.offer.sending = false;
+    await refresh({ announce: true, force: true });
+  } catch (failure) {
+    state.offer.sending = false;
+    state.offer.failure = /** @type {any} */ (failure);
+    await readSimulation();
+  }
+  render();
 }
 
 /** Sends the application of this visit, with this visit's key. */
@@ -314,6 +368,8 @@ function onRoute() {
       failure: undefined,
     };
   }
+  // A failure belongs to the visit it happened on.
+  state.offer = { sending: false, failure: undefined };
   render();
   screen.focus();
 }

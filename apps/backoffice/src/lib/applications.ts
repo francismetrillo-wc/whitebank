@@ -5,6 +5,7 @@ import type {
   LoanAccount,
 } from "./bookings";
 import type { Decision } from "./decisions";
+import type { CaseDocument, ChecklistLine, Offer } from "./offers";
 import type { ApprovedTerms, Recommendation, Review } from "./review";
 import { formatCentavos, formatDateTime } from "./format";
 import { roleLabel, type StaffRole } from "./staff";
@@ -141,6 +142,16 @@ export interface Application {
   status: ApplicationStatus;
   /** Edition 2.0 only. */
   channel?: Channel;
+  /** Edition 2.0 only: the offer made to the borrower, once prepared. */
+  offer?: Offer | null;
+  /** Edition 2.0 only: the documents of the case. */
+  documents?: CaseDocument[];
+  /** Edition 2.0 only: the pre-booking checklist, from approval onwards. */
+  checklist?: ChecklistLine[] | null;
+  /** Edition 2.0 only: whether the signed-in user may ask for the offer. */
+  canPrepareOffer?: boolean;
+  /** Edition 2.0 only: why there is no offer, when one was tried. */
+  offerNotPrepared?: string | null;
   applicant: Applicant;
   product: Product;
   requestedAmountCentavos: number | null;

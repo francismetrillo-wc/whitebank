@@ -1,7 +1,7 @@
 // @ts-check
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { createService, HttpError } from "@whitebank/sim-kit";
+import { createService } from "@whitebank/sim-kit";
 import { started } from "@whitebank/sim-kit/testing";
 import { createCustomerProfile } from "@whitebank/sim-customer-profile";
 import { createESignature } from "@whitebank/sim-e-signature";
@@ -41,6 +41,8 @@ function lendingStandIn() {
   const received = [];
   /** @type {{ status: number, body: unknown } | null} */
   let next = null;
+  /** @type {any[]} */
+  let listed = [APPLICATION];
   const service = createService({
     name: "lending stand-in",
     provider: "stand-in",
@@ -65,7 +67,23 @@ function lendingStandIn() {
         handle: ({ params, headers }) => {
           received.push({ path: `list ${params.customer}`, body: null, headers });
           if (params.customer === "CUS-0002") return { body: [] };
-          return { body: [APPLICATION] };
+          return { body: listed };
+        },
+      },
+      {
+        method: "POST",
+        path: "/api/channel/applications/:id/offer/acceptance",
+        handle: ({ params, body, headers }) => {
+          received.push({ path: `accept ${params.id}`, body, headers });
+          if (next) {
+            const answer = next;
+            next = null;
+            return answer;
+          }
+          return {
+            status: 200,
+            body: { ...listed[0], borrowerStatus: "SIGNED" },
+          };
         },
       },
     ],
@@ -73,6 +91,10 @@ function lendingStandIn() {
   return {
     service,
     received,
+    /** What lending lists for Maria Santos. @param {any[]} applications */
+    list: (applications) => {
+      listed = applications;
+    },
     /** @param {number} status @param {unknown} body */
     answerNext: (status, body) => {
       next = { status, body };
@@ -424,6 +446,181 @@ describe("a service that fails is reported as it failed", () => {
   });
 });
 
+describe("accepting and signing an offer", () => {
+  /**
+   * Maria Santos's application with an offer awaiting her, whose envelope
+   * the real e-signature service has prepared.
+   * @param {Awaited<ReturnType<typeof running>>} system
+   */
+  async function offered(system, signer = "CUS-0001") {
+    const envelope = (
+      await system.eSignature.post("/envelopes", {
+        idempotencyKey: `offer-${APPLICATION.id}`,
+        applicationReference: APPLICATION.reference,
+        signerReference: signer,
+        signerName: "Maria Santos",
+      })
+    ).body;
+    const application = {
+      ...APPLICATION,
+      borrowerStatus: "OFFER_READY",
+      offer: {
+        state: "AWAITING_BORROWER",
+        amountCentavos: 15_000_000,
+        preparedAt: "2026-12-01T02:00:01.000Z",
+        acceptedAt: null,
+        agreement: { envelopeReference: envelope.envelopeReference },
+      },
+    };
+    system.lending.list([application]);
+    return { application, envelope };
+  }
+  const accept = (/** @type {Awaited<ReturnType<typeof started>>} */ api, customer = "CUS-0001", id = APPLICATION.id) =>
+    api.post(`/customers/${customer}/applications/${id}/offer/acceptance`);
+  const accepted = (/** @type {ReturnType<typeof lendingStandIn>} */ lending) =>
+    lending.received.filter((one) => one.path.startsWith("accept"));
+
+  it("has the e-signature service record the customer's signature, then tells lending, as the channel identity and with nothing in the request", async () => {
+    const system = await running();
+    const { envelope } = await offered(system);
+
+    const answer = await accept(system.api);
+
+    expect(answer.status).toBe(200);
+    expect(answer.body.application.borrowerStatus).toBe("SIGNED");
+    const atTheService = (
+      await system.eSignature.get(`/envelopes/${envelope.envelopeReference}`)
+    ).body;
+    expect(atTheService).toMatchObject({
+      signed: true,
+      signedByReference: "CUS-0001",
+    });
+    const [told] = accepted(system.lending);
+    expect(told.path).toBe(`accept ${APPLICATION.id}`);
+    expect(told.headers.authorization).toBe(`Bearer ${KEY}`);
+    expect(told.body).toBeUndefined();
+  });
+
+  it("signs once and tells lending again when it is pressed again: both steps are safe to repeat", async () => {
+    const system = await running();
+    const { envelope } = await offered(system);
+    await accept(system.api);
+    const first = (
+      await system.eSignature.get(`/envelopes/${envelope.envelopeReference}`)
+    ).body;
+
+    const again = await accept(system.api);
+
+    expect(again.status).toBe(200);
+    const second = (
+      await system.eSignature.get(`/envelopes/${envelope.envelopeReference}`)
+    ).body;
+    expect(second.signatureReference).toBe(first.signatureReference);
+    expect(second.signedAt).toBe(first.signedAt);
+    expect(accepted(system.lending)).toHaveLength(2);
+  });
+
+  it("the e-signature service unavailable: 503 naming it, lending is not told, and the next try signs", async () => {
+    const system = await running();
+    await offered(system);
+    await system.eSignature.setNextCall("OUTAGE");
+
+    const failed = await accept(system.api);
+
+    expect(failed.status).toBe(503);
+    expect(failed.body).toMatchObject({
+      error: "The e-signature service is unavailable.",
+      service: "e-signature service",
+    });
+    expect(accepted(system.lending)).toEqual([]);
+    expect((await accept(system.api)).status).toBe(200);
+  });
+
+  it("the e-signature service silent: 504 naming it; the signature was recorded, and the next try tells lending", async () => {
+    const system = await running();
+    const { envelope } = await offered(system);
+    await system.eSignature.setNextCall("TIMEOUT");
+
+    const failed = await accept(system.api);
+
+    expect(failed.status).toBe(504);
+    expect(failed.body.service).toBe("e-signature service");
+    expect(accepted(system.lending)).toEqual([]);
+    // A timeout does the work and loses the answer.
+    expect(
+      (await system.eSignature.get(`/envelopes/${envelope.envelopeReference}`)).body
+        .signed,
+    ).toBe(true);
+    expect((await accept(system.api)).status).toBe(200);
+    expect(accepted(system.lending)).toHaveLength(1);
+  });
+
+  it("relays lending's refusal with its status and its sentence", async () => {
+    const system = await running();
+    await offered(system);
+    system.lending.answerNext(503, {
+      type: "/problems/service-unavailable",
+      detail:
+        "The e-signature service gave no answer that could be used. Nothing was recorded, and the request can be sent again.",
+    });
+
+    const failed = await accept(system.api);
+
+    // Lending's own 503 is its answer, and names what it could not reach.
+    expect(failed.status).toBe(503);
+    expect(failed.body.service).toBe("lending system");
+  });
+
+  it("a customer can sign only their own: another customer's application is not found, and nothing is signed", async () => {
+    const system = await running();
+    const { envelope } = await offered(system);
+
+    // Joel Reyes's list, as lending gives it, does not hold Maria Santos's application.
+    const asJoel = await accept(system.api, "CUS-0002");
+
+    expect(asJoel.status).toBe(404);
+    expect(
+      (await system.eSignature.get(`/envelopes/${envelope.envelopeReference}`)).body
+        .signed,
+    ).toBe(false);
+    expect(accepted(system.lending)).toEqual([]);
+  });
+
+  it("an application with no offer is not signed: lending is asked, and its refusal relayed", async () => {
+    const system = await running();
+    system.lending.answerNext(409, {
+      type: "/problems/wrong-state",
+      detail: "This application has no offer awaiting the borrower.",
+    });
+
+    const refused = await accept(system.api);
+
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toBe(
+      "This application has no offer awaiting the borrower.",
+    );
+  });
+
+  it("an offer accepted before is not signed again: lending answers as it stands", async () => {
+    const system = await running();
+    const { application, envelope } = await offered(system);
+    system.lending.list([
+      {
+        ...application,
+        borrowerStatus: "SIGNED",
+        offer: { ...application.offer, acceptedAt: "2026-12-01T02:06:00.000Z" },
+      },
+    ]);
+
+    expect((await accept(system.api)).status).toBe(200);
+    // The envelope here was never signed, and this request did not sign it.
+    expect(
+      (await system.eSignature.get(`/envelopes/${envelope.envelopeReference}`)).body
+        .signed,
+    ).toBe(false);
+  });
+});
+
 describe("the simulation controls the page uses", () => {
   it("shows the loan service, the customer profile service and the e-signature service, and not the fraud check", async () => {
     const { api } = await running();
@@ -499,16 +696,16 @@ describe("the simulation controls the page uses", () => {
 });
 
 describe("notifications", () => {
-  it("are worked out from the applications, newest first, each with an id that does not change", () => {
-    const older = { ...APPLICATION };
-    const newer = {
-      ...APPLICATION,
-      id: "6f1c2e0a-0000-4000-8000-000000000002",
-      reference: "APP-000002",
-      requestedAmountCentavos: 5_000_000,
-      submittedAt: "2026-12-02T02:00:00.000Z",
-    };
+  const older = { ...APPLICATION };
+  const newer = {
+    ...APPLICATION,
+    id: "6f1c2e0a-0000-4000-8000-000000000002",
+    reference: "APP-000002",
+    requestedAmountCentavos: 5_000_000,
+    submittedAt: "2026-12-02T02:00:00.000Z",
+  };
 
+  it("are worked out from the applications, newest first, each with an id that does not change", () => {
     const listed = notificationsOf([older, newer]);
 
     expect(listed.map((one) => one.reference)).toEqual([
@@ -523,7 +720,51 @@ describe("notifications", () => {
     expect(notificationsOf([])).toEqual([]);
   });
 
-  it("a stand-in refusal is a refusal the kit knows how to make", () => {
-    expect(new HttpError(422, "x").status).toBe(422);
+  it("tell of an offer when it is ready and when it is signed, with the amount offered, which can be less than was asked for", () => {
+    const joels = {
+      ...APPLICATION,
+      requestedAmountCentavos: 20_000_000,
+      offer: {
+        amountCentavos: 12_000_000,
+        preparedAt: "2026-12-01T03:00:00.000Z",
+        acceptedAt: null,
+      },
+    };
+
+    expect(notificationsOf([joels]).map((one) => [one.kind, one.amountCentavos, one.at])).toEqual([
+      ["OFFER_READY", 12_000_000, "2026-12-01T03:00:00.000Z"],
+      ["RECEIVED", 20_000_000, "2026-12-01T02:00:00.000Z"],
+    ]);
+
+    const signed = {
+      ...joels,
+      offer: { ...joels.offer, acceptedAt: "2026-12-01T04:00:00.000Z" },
+    };
+    expect(notificationsOf([signed]).map((one) => one.kind)).toEqual([
+      "SIGNED",
+      "OFFER_READY",
+      "RECEIVED",
+    ]);
+    expect(notificationsOf([signed]).map((one) => one.id)).toEqual([
+      `${APPLICATION.id}:signed`,
+      `${APPLICATION.id}:offer_ready`,
+      `${APPLICATION.id}:received`,
+    ]);
+  });
+
+  it("put the later step first when two happened at the same moment", () => {
+    const atOnce = {
+      ...APPLICATION,
+      offer: {
+        amountCentavos: 15_000_000,
+        preparedAt: APPLICATION.submittedAt,
+        acceptedAt: null,
+      },
+    };
+
+    expect(notificationsOf([atOnce]).map((one) => one.kind)).toEqual([
+      "OFFER_READY",
+      "RECEIVED",
+    ]);
   });
 });

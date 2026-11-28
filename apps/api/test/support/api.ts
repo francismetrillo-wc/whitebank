@@ -198,6 +198,8 @@ export async function clearLendingData(app: TestApi): Promise<void> {
     ['decision_records', 'decision_records_cannot_be_emptied'],
     ['recommendations', 'recommendations_cannot_be_emptied'],
     ['bookings', 'bookings_cannot_be_emptied'],
+    // Edition 2.0's offers: empty in edition 1.0, and emptied all the same.
+    ['offers', 'offers_cannot_be_emptied'],
     ['loan_accounts', 'loan_accounts_cannot_be_emptied'],
     ['repayment_instalments', 'repayment_instalments_cannot_be_emptied'],
     ['disbursements', 'disbursements_cannot_be_emptied'],
@@ -208,7 +210,7 @@ export async function clearLendingData(app: TestApi): Promise<void> {
     }
     await manager.query(
       `TRUNCATE disbursements, repayment_instalments, loan_accounts, bookings,
-         recommendations, decision_records, case_history, applications`,
+         offers, recommendations, decision_records, case_history, applications`,
     );
     await manager.query(
       'TRUNCATE simulated_core_accounts, simulated_disbursements RESTART IDENTITY',

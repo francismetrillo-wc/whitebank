@@ -11,9 +11,11 @@ import {
   formatPesos,
   formatWhen,
   formatWholePesos,
+  instalmentsText,
   lastFour,
   nextCallWords,
   notificationWords,
+  rateText,
   statusSentence,
   statusWords,
   TENORS_MONTHS,
@@ -147,6 +149,19 @@ export function dashboardScreen(dashboard) {
               { class: "muted", testid: "application-sentence" },
               statusSentence(latest.borrowerStatus),
             ),
+            latest.offer
+              ? h(
+                  "a",
+                  {
+                    class: `button ${latest.borrowerStatus === "OFFER_READY" ? "" : "secondary"}`,
+                    href: `#/offer/${latest.id}`,
+                    testid: "offer-link",
+                  },
+                  latest.borrowerStatus === "OFFER_READY"
+                    ? "View your offer"
+                    : "View your signed offer",
+                )
+              : null,
           )
         : h(
             "p",
@@ -270,6 +285,91 @@ export function applyScreen({ chosen, sending, failure, onChange, onApply }) {
       ),
       h("a", { class: "button secondary", href: "#/" }, "Cancel"),
     ),
+  ];
+}
+
+/**
+ * The offer screen: everything already filled in, with nothing for the
+ * borrower to type. Pressing "Accept and sign" is the signature.
+ *
+ * @param {{
+ *   application: any,
+ *   customerName: string,
+ *   sending: boolean,
+ *   failure: { status: number, body?: any } | null | undefined,
+ *   onAccept: () => void,
+ * }} screen
+ */
+export function offerScreen({ application, customerName, sending, failure, onAccept }) {
+  const { offer } = application;
+  const signed = offer.state === "ACCEPTED";
+  /** @param {string} label @param {string} value @param {string} testid */
+  const fact = (label, value, testid) =>
+    h(
+      "div",
+      { class: "row" },
+      h("span", { class: "muted" }, label),
+      h("span", { class: "amount", testid }, value),
+    );
+  return [
+    h("h1", {}, signed ? "Your signed offer" : "Your offer"),
+    h(
+      "section",
+      { class: "card", testid: "offer" },
+      h("p", { class: "muted", testid: "offer-reference" }, `Application ${application.reference}`),
+      fact("Borrower", customerName, "offer-borrower"),
+      fact("Loan amount", formatPesos(offer.amountCentavos), "offer-amount"),
+      fact("Term", `${offer.tenorMonths} months`, "offer-tenor"),
+      fact("Interest rate", rateText(offer.monthlyRateBp), "offer-rate"),
+      fact("You repay", instalmentsText(offer.cost), "offer-instalments"),
+      fact(
+        "Total to repay",
+        formatPesos(offer.cost.totalRepayableCentavos),
+        "offer-total",
+      ),
+      fact(
+        "Funds go to",
+        `Savings account ending ${lastFour(offer.receivingAccount.accountReference)}`,
+        "offer-account",
+      ),
+    ),
+    h(
+      "section",
+      { class: "card", testid: "signature-card" },
+      h("h2", {}, "Loan agreement and disclosure statement"),
+      h(
+        "p",
+        { class: "muted" },
+        "By accepting, you agree to repay the loan as set out above. No document is attached: in this simulation the agreement is a record.",
+      ),
+      h(
+        "div",
+        { class: "row" },
+        h("span", { class: "muted" }, "Signature"),
+        h("span", { class: "signature", testid: "offer-signature" }, offer.agreement.signerName),
+      ),
+      signed
+        ? h(
+            "p",
+            { class: "pill good", testid: "offer-signed" },
+            `Signed ${formatWhen(offer.agreement.signedAt)}`,
+          )
+        : null,
+    ),
+    problemBox(failure),
+    signed
+      ? null
+      : h(
+          "button",
+          {
+            type: "button",
+            testid: "accept-button",
+            disabled: sending,
+            onclick: onAccept,
+          },
+          sending ? "Signing…" : "Accept and sign",
+        ),
+    h("a", { class: "button secondary", href: "#/", testid: "back-home" }, "Back to home"),
   ];
 }
 

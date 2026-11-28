@@ -446,6 +446,13 @@ legend {
   opacity: 0.85;
 }
 
+.signature {
+  border-bottom: 1px solid var(--ink);
+  font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive;
+  font-size: 1.4rem;
+  padding: 0 8px 2px;
+}
+
 .loading {
   color: var(--muted);
 }

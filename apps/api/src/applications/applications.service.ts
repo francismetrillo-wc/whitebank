@@ -17,6 +17,7 @@ import { Clock } from '../common/clock';
 import { Edition } from '../config/edition';
 import { DecisionService } from '../decisioning/decision.service';
 import type { DecisionView } from '../decisioning/decision.views';
+import { OfferService } from '../offers/offer.service';
 import type { DeclineDto, RecommendDto, ReturnDto } from '../review/review.dto';
 import { ReviewService, toRecommendationView } from '../review/review.service';
 import { ApplicantEntity } from './applicant.entity';
@@ -102,7 +103,20 @@ export class ApplicationsService {
     private readonly booking: BookingService,
     private readonly clock: Clock,
     private readonly edition: Edition,
+    private readonly offers: OfferService,
   ) {}
+
+  /**
+   * Edition 2.0: an application that has just been approved is offered to
+   * its borrower, as part of the request that approved it (ADR-005 R2). It
+   * does nothing for an application that is not approved, and never fails
+   * the request: an offer that cannot be prepared is recorded as such.
+   */
+  private async offerIfApproved(id: string): Promise<void> {
+    if (this.edition.hasBorrowerJourney) {
+      await this.offers.prepareAfterApproval(id);
+    }
+  }
 
   async create(
     dto: CreateApplicationDto,
@@ -224,6 +238,7 @@ export class ApplicationsService {
       // it has not failed.
       if (!isWrongState(error)) throw error;
     }
+    await this.offerIfApproved(id);
     return this.get(id, actor);
   }
 
@@ -323,6 +338,7 @@ export class ApplicationsService {
       // state" can only mean another request decided it meanwhile.
       if (!isWrongState(error)) throw error;
     }
+    await this.offerIfApproved(id);
     return { created: true, application: await this.borrowerView(id) };
   }
 
@@ -343,7 +359,13 @@ export class ApplicationsService {
       order: { createdAt: 'DESC', reference: 'DESC' },
       take: LIST_LIMIT,
     });
-    return applications.map((application) => toBorrowerView(application));
+    const offers = await this.offers.offersOf(
+      manager,
+      applications.map((application) => application.id),
+    );
+    return applications.map((application) =>
+      toBorrowerView(application, offers.get(application.id) ?? null),
+    );
   }
 
   /**
@@ -367,15 +389,44 @@ export class ApplicationsService {
     if (application.applicant.coreCustomerReference !== customerReference) {
       throw safeRetryKeyReused();
     }
-    return toBorrowerView(application);
+    return toBorrowerView(
+      application,
+      await this.offers.offerOf(this.dataSource.manager, application.id),
+    );
   }
 
   private async borrowerView(id: string): Promise<BorrowerApplicationView> {
-    const application = await this.dataSource.manager.findOneByOrFail(
-      ApplicationEntity,
-      { id },
-    );
-    return toBorrowerView(application);
+    const manager = this.dataSource.manager;
+    const application = await manager.findOneByOrFail(ApplicationEntity, {
+      id,
+    });
+    return toBorrowerView(application, await this.offers.offerOf(manager, id));
+  }
+
+  /**
+   * Edition 2.0. A loan operations user asks for the offer of an approved
+   * application that has none. Answered with the application, prepared or
+   * not.
+   */
+  async prepareOffer(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.offers.requestPreparation(id, actor);
+    return this.get(id, actor);
+  }
+
+  /**
+   * Edition 2.0. The borrower's app reports that the borrower accepted the
+   * offer and signed. Lending asks the e-signature service before it
+   * records anything. Answered with the borrower's view.
+   */
+  async acceptOffer(
+    id: string,
+    channel: AuthenticatedUser,
+  ): Promise<BorrowerApplicationView> {
+    await this.offers.accept(id, channel);
+    return this.borrowerView(id);
   }
 
   /**
@@ -388,6 +439,7 @@ export class ApplicationsService {
     actor: AuthenticatedUser,
   ): Promise<ApplicationView> {
     await this.decisions.decide(id, actor);
+    await this.offerIfApproved(id);
     return this.get(id, actor);
   }
 
@@ -408,6 +460,7 @@ export class ApplicationsService {
     actor: AuthenticatedUser,
   ): Promise<ApplicationView> {
     await this.review.approve(id, actor);
+    await this.offerIfApproved(id);
     return this.get(id, actor);
   }
 
@@ -587,7 +640,10 @@ export class ApplicationsService {
     }
     if (
       isLoanOperations(viewer.role) &&
-      !visibleToLoanOperations(application.status)
+      !visibleToLoanOperations(
+        application.status,
+        this.edition.hasBorrowerJourney,
+      )
     ) {
       throw applicationNotFound();
     }
@@ -595,6 +651,9 @@ export class ApplicationsService {
     const decisions = await this.decisions.listFor(manager, id);
     return toApplicationView(application, {
       journey: this.edition.hasBorrowerJourney,
+      offerParts: this.edition.hasBorrowerJourney
+        ? await this.offers.partsFor(manager, viewer, application)
+        : undefined,
       history: await this.history.listFor(manager, id),
       decisions,
       canRunDecision: await this.decisions.mayDecide(manager, application),

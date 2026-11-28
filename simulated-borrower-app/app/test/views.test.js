@@ -5,6 +5,7 @@ import {
   applyScreen,
   dashboardScreen,
   notificationsScreen,
+  offerScreen,
   problemBox,
   receivedScreen,
   simulationScreen,
@@ -283,6 +284,177 @@ describe("the Apply screen", () => {
         document.querySelector('input[name="requestedAmountCentavos"][value="60000000"]')
       ).checked,
     ).toBe(true);
+  });
+});
+
+describe("the offer screen", () => {
+  const offer = (/** @type {Record<string, unknown>} */ overrides = {}) => ({
+    state: "AWAITING_BORROWER",
+    amountCentavos: 15_000_000,
+    tenorMonths: 24,
+    monthlyRateBp: 120,
+    cost: {
+      interestCentavos: 4_320_000,
+      totalRepayableCentavos: 19_320_000,
+      instalments: 24,
+      regularInstalmentCentavos: 805_000,
+      lastInstalmentCentavos: 805_000,
+    },
+    receivingAccount: { accountReference: "SAV-10004821" },
+    agreement: {
+      envelopeReference: "ENV-000001",
+      signerName: "Maria Santos",
+      signatureReference: null,
+      signedAt: null,
+    },
+    preparedAt: "2026-12-01T02:00:01.000Z",
+    acceptedAt: null,
+    ...overrides,
+  });
+  const screen = (/** @type {Record<string, any>} */ overrides = {}) => ({
+    application: application({ borrowerStatus: "OFFER_READY", offer: offer() }),
+    customerName: "Maria Santos",
+    sending: false,
+    failure: undefined,
+    onAccept: vi.fn(),
+    ...overrides,
+  });
+  const button = () =>
+    /** @type {HTMLButtonElement | null} */ (
+      document.querySelector('[data-testid="accept-button"]')
+    );
+
+  it("Maria Santos's offer, already filled in: her name, the terms, the instalments, the total, her account and her name as signature, with nothing to type", () => {
+    const body = draw(offerScreen(screen()));
+
+    expect(text("offer-borrower")).toBe("Maria Santos");
+    expect(text("offer-amount")).toBe("₱150,000.00");
+    expect(text("offer-tenor")).toBe("24 months");
+    expect(text("offer-rate")).toBe("1.20% a month");
+    expect(text("offer-instalments")).toBe("24 instalments of ₱8,050.00");
+    expect(text("offer-total")).toBe("₱193,200.00");
+    expect(text("offer-account")).toBe("Savings account ending 4821");
+    expect(text("offer-signature")).toBe("Maria Santos");
+    expect(body.querySelectorAll("input, textarea, select")).toHaveLength(0);
+    expect(button()?.textContent).toBe("Accept and sign");
+    expect(text("offer-signed")).toBeNull();
+  });
+
+  it("Joel Reyes's counter-offer names the last instalment that differs", () => {
+    draw(
+      offerScreen(
+        screen({
+          customerName: "Joel Reyes",
+          application: application({
+            borrowerStatus: "OFFER_READY",
+            requestedAmountCentavos: 20_000_000,
+            offer: offer({
+              amountCentavos: 12_000_000,
+              tenorMonths: 36,
+              monthlyRateBp: 160,
+              cost: {
+                interestCentavos: 6_912_000,
+                totalRepayableCentavos: 18_912_000,
+                instalments: 36,
+                regularInstalmentCentavos: 525_333,
+                lastInstalmentCentavos: 525_345,
+              },
+              receivingAccount: { accountReference: "SAV-10007356" },
+              agreement: { signerName: "Joel Reyes", signedAt: null },
+            }),
+          }),
+        }),
+      ),
+    );
+
+    expect(text("offer-amount")).toBe("₱120,000.00");
+    expect(text("offer-rate")).toBe("1.60% a month");
+    expect(text("offer-instalments")).toBe(
+      "35 instalments of ₱5,253.33 and a last one of ₱5,253.45",
+    );
+    expect(text("offer-total")).toBe("₱189,120.00");
+    expect(text("offer-account")).toBe("Savings account ending 7356");
+  });
+
+  it("pressing Accept and sign accepts once, and cannot be pressed while a signing is on its way", () => {
+    const given = screen();
+    draw(offerScreen(given));
+    button()?.click();
+    expect(given.onAccept).toHaveBeenCalledTimes(1);
+
+    draw(offerScreen({ ...given, sending: true }));
+    expect(button()?.disabled).toBe(true);
+    expect(button()?.textContent).toBe("Signing…");
+  });
+
+  it("once signed: says when, and offers nothing more to press", () => {
+    draw(
+      offerScreen(
+        screen({
+          application: application({
+            borrowerStatus: "SIGNED",
+            offer: offer({
+              state: "ACCEPTED",
+              acceptedAt: "2026-12-01T02:06:00.000Z",
+              agreement: {
+                signerName: "Maria Santos",
+                signatureReference: "SIG-000001",
+                signedAt: "2026-12-01T02:05:00.000Z",
+              },
+            }),
+          }),
+        }),
+      ),
+    );
+
+    expect(document.querySelector("h1")?.textContent).toBe("Your signed offer");
+    expect(text("offer-signed")).toBe("Signed 1 Dec 2026, 10:05 AM");
+    expect(button()).toBeNull();
+  });
+
+  it("a failed signing is shown on the screen, and the offer is still there to try again", () => {
+    draw(
+      offerScreen(
+        screen({ failure: { status: 503, body: { service: "e-signature service" } } }),
+      ),
+    );
+
+    expect(text("problem-title")).toBe(
+      "The e-signature service is unavailable (503)",
+    );
+    expect(button()?.disabled).toBe(false);
+  });
+});
+
+describe("the dashboard, with an offer", () => {
+  it("offers to view the offer when one is ready, and the signed offer afterwards; and nothing while there is none", () => {
+    const withOffer = (/** @type {string} */ borrowerStatus) =>
+      dashboardScreen({
+        customer: MARIA,
+        account: firstAccount,
+        applications: [application({ borrowerStatus, offer: { state: "x" } })],
+        notifications: [],
+      });
+
+    draw(withOffer("OFFER_READY"));
+    const link = document.querySelector('[data-testid="offer-link"]');
+    expect(link?.textContent).toBe("View your offer");
+    expect(link?.getAttribute("href")).toBe(
+      "#/offer/6f1c2e0a-0000-4000-8000-000000000001",
+    );
+
+    draw(withOffer("SIGNED"));
+    expect(text("offer-link")).toBe("View your signed offer");
+
+    draw(
+      dashboardScreen({
+        customer: MARIA,
+        account: firstAccount,
+        applications: [application({ offer: null })],
+        notifications: [],
+      }),
+    );
+    expect(text("offer-link")).toBeNull();
   });
 });
 

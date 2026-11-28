@@ -193,15 +193,26 @@ export function bookingBlockedText(
 export function bookingWaitingText(
   status: string,
   bookingActions: BookingActions,
+  /**
+   * Edition 2.0: true when the application carries an offer part, where an
+   * approved application waits for its borrower, not for booking, and the
+   * offer says so. Absent in edition 1.0.
+   */
+  borrowerJourney = false,
 ): string | null {
   const offered = (action: BookingAction) =>
     bookingActions.actions.includes(action);
   switch (status) {
     case "AUTO_APPROVED":
     case "APPROVED":
+      if (borrowerJourney) return null;
       return offered("SUBMIT")
         ? null
         : "This application is approved. It is waiting for a loan operations user to submit it for booking.";
+    case "READY_FOR_BOOKING":
+      return offered("SUBMIT")
+        ? null
+        : "The borrower has accepted and signed. This application is waiting for a loan operations user to submit it for booking.";
     case "BOOKING_PENDING_CHECK":
       return offered("CHECK") || bookingActions.blocked
         ? null

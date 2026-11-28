@@ -103,6 +103,29 @@ export const statusSentence = (borrowerStatus) =>
   ] ?? "";
 
 /**
+ * A monthly rate from whole basis points, with integer arithmetic: 120 is
+ * "1.20% a month".
+ * @param {number} basisPoints
+ */
+export function rateText(basisPoints) {
+  if (!Number.isSafeInteger(basisPoints) || basisPoints < 0) return "-";
+  const whole = Math.trunc(basisPoints / 100);
+  return `${whole}.${String(basisPoints % 100).padStart(2, "0")}% a month`;
+}
+
+/**
+ * The instalments of an offer, as they are: all the same, or all but the
+ * last, which takes what remains.
+ * @param {{ instalments: number, regularInstalmentCentavos: number, lastInstalmentCentavos: number }} cost
+ */
+export function instalmentsText(cost) {
+  const regular = formatPesos(cost.regularInstalmentCentavos);
+  return cost.lastInstalmentCentavos === cost.regularInstalmentCentavos
+    ? `${cost.instalments} instalments of ${regular}`
+    : `${cost.instalments - 1} instalments of ${regular} and a last one of ${formatPesos(cost.lastInstalmentCentavos)}`;
+}
+
+/**
  * What a notification says.
  * @param {{ kind: string, reference: string, amountCentavos: number }} notification
  * @returns {{ title: string, text: string }}
@@ -113,6 +136,16 @@ export function notificationWords(notification) {
       return {
         title: "Application received",
         text: `${notification.reference}, for ${formatPesos(notification.amountCentavos)}.`,
+      };
+    case "OFFER_READY":
+      return {
+        title: "Your offer is ready",
+        text: `${notification.reference}: ${formatPesos(notification.amountCentavos)} is offered to you. Open it to accept and sign.`,
+      };
+    case "SIGNED":
+      return {
+        title: "Agreement signed",
+        text: `${notification.reference}: you accepted the offer and signed. The bank is preparing your loan.`,
       };
     default:
       return { title: notification.kind, text: notification.reference };

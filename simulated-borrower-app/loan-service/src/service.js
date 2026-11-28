@@ -69,6 +69,18 @@ export function createLoanService({
     });
 
   /**
+   * @param {string} path
+   * @param {{ method?: string, body?: unknown }} [call]
+   */
+  const askESignature = (path, call = {}) =>
+    ask({
+      name: "e-signature service",
+      url: eSignatureUrl + path,
+      waitMs: upstreamWaitMs,
+      ...call,
+    });
+
+  /**
    * Calls lending as the channel identity.
    * @param {string} path
    * @param {{ method?: string, body?: unknown, headers?: Record<string, string> }} [call]
@@ -193,6 +205,55 @@ export function createLoanService({
                 consentTerms: chosen.consentTerms,
               },
             }),
+          );
+          return { status: answer.status, body: { application: answer.body } };
+        },
+      },
+      {
+        // The borrower accepts the offer and signs. The signature is
+        // recorded at the e-signature service, for the customer the page
+        // acts as; then lending is told. Lending does not take this
+        // service's word for it: it asks the e-signature service itself.
+        //
+        // Both steps are safe to repeat: the e-signature service returns
+        // the signature it has, and lending answers an accepted offer as
+        // it stands.
+        method: "POST",
+        path: "/customers/:customer/applications/:application/offer/acceptance",
+        handle: async ({ params }) => {
+          // The offer is looked up among this customer's applications, as
+          // lending lists them: the page says which application, never
+          // which envelope, and a customer can sign only their own.
+          const listed = relayed(
+            await askLending(
+              `/api/channel/customers/${encodeURIComponent(params.customer)}/applications`,
+            ),
+          );
+          const application = /** @type {any[]} */ (listed.body).find(
+            (one) => one.id === params.application,
+          );
+          if (!application) {
+            throw new HttpError(404, "There is no such application of yours.");
+          }
+          if (application.offer && !application.offer.acceptedAt) {
+            const signed = await askESignature(
+              `/envelopes/${encodeURIComponent(application.offer.agreement.envelopeReference)}/signature`,
+              { method: "POST", body: { signerReference: params.customer } },
+            );
+            if (signed.status !== 200 && signed.status !== 201) {
+              throw new HttpError(
+                signed.status === 422 ? 422 : 502,
+                signed.body?.error ?? "The e-signature service refused the signature.",
+                { service: "e-signature service" },
+              );
+            }
+          }
+          // With no offer, or one accepted before, lending says what is so.
+          const answer = relayed(
+            await askLending(
+              `/api/channel/applications/${encodeURIComponent(params.application)}/offer/acceptance`,
+              { method: "POST" },
+            ),
           );
           return { status: answer.status, body: { application: answer.body } };
         },
