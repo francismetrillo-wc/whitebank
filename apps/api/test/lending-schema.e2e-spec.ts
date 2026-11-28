@@ -15,8 +15,8 @@ import {
  *
  * Specs: openspec/specs/loan-applications/spec.md ("Records carry the tenant
  * identifier"), and for the decision tables
- * openspec/changes/add-credit-decision/specs/credit-decision/spec.md
- * ("A record cannot be changed, removed or emptied") with its design.md.
+ * openspec/specs/credit-decision/spec.md
+ * ("A record cannot be changed, removed or emptied").
  */
 describe('Lending tables (real PostgreSQL)', () => {
   let app: TestApi;

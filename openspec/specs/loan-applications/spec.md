@@ -11,14 +11,16 @@ product's limits and the completeness of the application enforced by the API.
 ### Requirement: Seeded personal loan product
 The system SHALL provide one seeded product, Personal Loan (code `PL`), with
 an amount range of ₱20,000.00 to ₱500,000.00 and a tenor range of 6 to 36
-months. A loan officer SHALL be able to read it. The seeded product and
-applicants are demonstration data: a restart SHALL put their seeded values
-back.
+months, an automatic approval limit of ₱300,000.00, and a monthly add-on
+rate for each grade: A 1.20%, B 1.40%, C 1.60%. A loan officer SHALL be able
+to read it. The seeded product and applicants are demonstration data: a
+restart SHALL put their seeded values back.
 
 #### Scenario: A loan officer reads the product
 - **GIVEN** Paolo Tan (loan officer) is signed in
 - **WHEN** he requests the products
 - **THEN** there is exactly one, with code `PL`, name Personal Loan, minimum amount 2000000 centavos, maximum amount 50000000 centavos, minimum tenor 6 months and maximum tenor 36 months
+- **AND** an automatic approval limit of 30000000 centavos, and monthly rates of 120, 140 and 160 basis points for grades A, B and C
 
 #### Scenario: A restart puts the seeded values back
 - **GIVEN** the product's maximum amount was changed to 40000000 centavos, and Maria Santos's income on file to 1 centavo, directly in the stored data
@@ -250,16 +252,17 @@ SHALL NOT be changeable.
 ### Requirement: Submitting an application
 A loan officer SHALL be able to submit a complete draft: one with an amount,
 a tenor, a declared income, obligations (which may be zero) and all three
-consents. Its status SHALL become `SUBMITTED`, recording who submitted it,
-when, and the version of the terms and conditions consented to. The system
-SHALL refuse to submit an incomplete draft, listing every missing item, and
-it SHALL stay a draft.
+consents. The system SHALL record who submitted it, when, and the version
+of the terms and conditions consented to, and SHALL then decide it at once,
+so that its status becomes `AUTO_APPROVED`, `REFERRED` or `DECLINED`. The
+system SHALL refuse to submit an incomplete draft, listing every missing
+item, and it SHALL stay a draft.
 
 #### Scenario: A complete draft is submitted
 - **GIVEN** Paolo Tan's draft for Maria Santos with amount 15000000 centavos, tenor 24 months, declared income 7800000 centavos, obligations 1200000 centavos and all three consents
 - **WHEN** he submits it
-- **THEN** its status is `SUBMITTED`, and it names Paolo Tan as the submitter with the time of submission
-- **AND** it records terms and conditions version 3.2 as the version consented to
+- **THEN** it names Paolo Tan as the submitter with the time of submission, and records terms and conditions version 3.2 as the version consented to
+- **AND** it has been decided: its status is `AUTO_APPROVED`
 
 #### Scenario: A draft records no terms version
 - **GIVEN** Paolo Tan's draft for Maria Santos with all three consents ticked
@@ -269,7 +272,19 @@ it SHALL stay a draft.
 #### Scenario: Zero obligations is a complete answer
 - **GIVEN** Paolo Tan's draft for Ramon Cruz with amount 5000000 centavos, tenor 12 months, declared income 6000000 centavos, obligations 0 and all three consents
 - **WHEN** he submits it
-- **THEN** its status is `SUBMITTED`
+- **THEN** it is accepted as complete and decided: it is no longer a draft
+
+#### Scenario: A decision that cannot run leaves the application submitted
+- **GIVEN** Paolo Tan's complete draft for Maria Santos, and a fault that stops decision records being stored
+- **WHEN** he submits it
+- **THEN** the request fails with status 500, a server failure and not a refusal
+- **AND** the application is `SUBMITTED`, with its submitter and time recorded and no decision, so the decision can be run again
+
+#### Scenario: Another request decides the application in between
+- **GIVEN** Paolo Tan's complete draft for Maria Santos
+- **WHEN** he submits it, and a second request runs its decision before the submission's own decision is stored
+- **THEN** the submission answers with status 200 and the application, submitted by Paolo Tan and decided
+- **AND** the application has exactly one decision record
 
 #### Scenario: An incomplete draft is refused, listing everything missing
 - **GIVEN** Paolo Tan's draft for Joel Reyes with amount 20000000 centavos, obligations 600000 centavos, and only the credit bureau and terms consents
@@ -293,6 +308,7 @@ it SHALL stay a draft.
 - **GIVEN** Paolo Tan's complete draft for Maria Santos
 - **WHEN** two submissions of it arrive at the same time
 - **THEN** exactly one succeeds and the other is refused with status 409 and the problem type `/problems/wrong-state`
+- **AND** the application has exactly one decision record
 
 ### Requirement: Reading applications
 A loan officer SHALL be able to list all applications, newest first, and to
@@ -413,7 +429,7 @@ nothing was submitted when something was.
 #### Scenario: Confirming twice does not claim that nothing happened
 - **GIVEN** Paolo Tan has confirmed the submission of Maria Santos's application
 - **WHEN** the same confirmation is sent a second time
-- **THEN** he is shown the application with the status Submitted, and is not told that nothing was submitted
+- **THEN** he is shown the application with its decision, and is not told that nothing was submitted
 
 #### Scenario: An incomplete submission says what is missing
 - **GIVEN** Paolo Tan's draft for Joel Reyes with no tenor and no data processing consent, open in the console
@@ -423,14 +439,14 @@ nothing was submitted when something was.
 
 ### Requirement: Console draft and refusals
 The application page SHALL let a loan officer change a draft. A refusal of a
-saved value SHALL be shown next to its field. A submitted application SHALL
-be shown with no way to change it. A role the API refuses SHALL be told so
-and shown no application data.
+saved value SHALL be shown next to its field. An application that is no
+longer a draft SHALL be shown with no way to change it. A role the API
+refuses SHALL be told so and shown no application data.
 
 #### Scenario: A submitted application is read-only
 - **GIVEN** Paolo Tan has submitted his application for Maria Santos
 - **WHEN** he opens it in the console
-- **THEN** it shows the status Submitted and its values, with nothing to edit and no submit button
+- **THEN** it shows the status Approved automatically and its values, with nothing to edit and no submit button
 
 #### Scenario: A role without access is told so
 - **GIVEN** Rina Aquino (approver) is signed in to the console

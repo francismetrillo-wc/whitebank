@@ -30,7 +30,7 @@ import {
 } from './support/api';
 
 /**
- * Spec: openspec/changes/add-credit-decision/specs/simulated-services/spec.md
+ * Spec: openspec/specs/simulated-services/spec.md
  * ("A simulated service can be made to fail once").
  */
 describe('Simulated services: the failure switch (HTTP, real PostgreSQL)', () => {

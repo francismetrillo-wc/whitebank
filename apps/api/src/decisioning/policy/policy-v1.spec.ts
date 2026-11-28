@@ -12,7 +12,7 @@ import {
 import type { DecisionInputs, RuleId } from './policy.types';
 import { REASON_CODES, REASONS } from './reason-codes';
 
-/** Spec: openspec/changes/add-credit-decision/specs/credit-decision/spec.md */
+/** Spec: openspec/specs/credit-decision/spec.md */
 
 const provider = (name: string) => ({
   provider: name,

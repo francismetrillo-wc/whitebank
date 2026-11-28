@@ -74,8 +74,8 @@ class RegistryWithV2Current extends PolicyRegistry {
 }
 
 /**
- * Specs: openspec/changes/add-credit-decision/specs/credit-decision/spec.md
- * and the decision entries of specs/case-history/spec.md.
+ * Specs: openspec/specs/credit-decision/spec.md, and for the entries a
+ * decision adds to the history, openspec/specs/case-history/spec.md.
  */
 describe('Credit decisions (HTTP, real PostgreSQL)', () => {
   // 10:00 on 1 December 2026 in the Philippines.

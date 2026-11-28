@@ -8,7 +8,7 @@ import { SimulatedScreening } from './simulated-screening';
 import type { CallBehaviour } from './simulator-setting.entity';
 import type { SimulatorSwitches } from './simulator-switches.service';
 
-/** Spec: openspec/changes/add-credit-decision/specs/simulated-services/spec.md */
+/** Spec: openspec/specs/simulated-services/spec.md */
 
 /** Switches that answer as told, without a database. */
 const switches = (behaviour: CallBehaviour = 'OK') =>

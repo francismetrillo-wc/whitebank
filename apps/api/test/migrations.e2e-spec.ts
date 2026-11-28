@@ -23,8 +23,9 @@ import {
  * every migration from the newest back to the decision records is undone,
  * with an application in place, and applied again.
  *
- * Tasks: openspec/changes/add-credit-decision/tasks.md 1.4 ("`down` followed
- * by `up` leaves a working schema").
+ * Task 1.4 of the change that added the decision records ("`down` followed
+ * by `up` leaves a working schema"):
+ * openspec/changes/archive/2026-11-28-add-credit-decision/tasks.md
  */
 describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
   const DECISION_RECORDS = 'CreateDecisionRecords1795996800000';
