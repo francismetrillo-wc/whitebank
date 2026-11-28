@@ -1,0 +1,267 @@
+## ADDED Requirements
+
+### Requirement: A simulated borrower's app
+The solution SHALL provide a web page that stands for the WhiteBank app as
+a borrower sees it. Every screen SHALL say that it is a simulation. It
+SHALL be served at its own address, SHALL be usable at phone width without
+scrolling sideways, and SHALL call only the loan microservice: never
+lending, and never another service.
+
+#### Scenario: The page says what it is
+- **GIVEN** both systems started
+- **WHEN** the page at 4002 is opened
+- **THEN** it shows the WhiteBank app with Maria Santos signed in and a notice that it is a simulation, not a real banking app
+
+#### Scenario: The page fits a phone
+- **GIVEN** the page at 4002 on a screen 412 pixels wide
+- **WHEN** the dashboard, the Apply screens, the offer screen, the notifications and the simulation page are each opened
+- **THEN** none scrolls sideways
+
+#### Scenario: The page calls only the loan microservice
+- **GIVEN** the page at 4002, opened in a browser that records its requests
+- **WHEN** Maria Santos applies, signs her offer and opens every screen
+- **THEN** every request the page makes goes to 4002 or 4003
+
+### Requirement: The borrower's sign-in is simulated
+The page SHALL open with Maria Santos signed in, with no password asked,
+and SHALL let the person using it switch to any of the other seeded
+customers. The page SHALL remember the customer chosen. Nothing the page
+holds or sends SHALL be a credential for lending.
+
+#### Scenario: Maria Santos is signed in
+- **GIVEN** the page opened for the first time
+- **WHEN** the dashboard is shown
+- **THEN** it greets Maria Santos and shows her savings account ending 4821
+
+#### Scenario: Switching to Joel Reyes
+- **GIVEN** the dashboard of Maria Santos
+- **WHEN** "Signed in as" is changed to Joel Reyes
+- **THEN** the dashboard greets Joel Reyes, shows his savings account ending 7356 with ₱8,120.40, and none of Maria Santos's applications
+- **AND** opening the page again shows Joel Reyes
+
+#### Scenario: No credential in the browser
+- **GIVEN** the page and every file it loads
+- **WHEN** they are searched for the channel credential, and the page's requests and stored values are read
+- **THEN** the credential is in none of them
+
+### Requirement: The loan microservice relays and decides nothing
+The loan microservice SHALL be the page's only backend, at its own
+address. It SHALL hold the channel credential and send it to lending, and
+SHALL hold no lending rule: it SHALL send to lending what the borrower
+chose, and relay lending's refusal with its status and its sentence. It
+SHALL accept the page's origin and no other.
+
+#### Scenario: An amount lending refuses is sent, and the refusal relayed
+- **GIVEN** the loan microservice, and lending's product limit of ₱500,000.00
+- **WHEN** the page sends Maria Santos's application for 60000000 centavos over 24 months
+- **THEN** the loan microservice sends it to lending, and answers the page with status 422 and lending's sentence about the product's limits
+
+#### Scenario: A missing consent is lending's to refuse
+- **GIVEN** the loan microservice
+- **WHEN** an application for `CUS-0001` is sent to it with one consent false
+- **THEN** it sends it to lending, and answers with status 422 and lending's sentence
+
+#### Scenario: Another origin is not allowed
+- **GIVEN** the loan microservice
+- **WHEN** a browser page served from another origin than the app's calls it
+- **THEN** the answer carries no permission for that origin
+
+#### Scenario: A customer the profile service does not know
+- **GIVEN** the loan microservice
+- **WHEN** the dashboard of `CUS-9999` is requested
+- **THEN** it answers with status 404
+
+### Requirement: The dashboard
+The page SHALL show the signed-in customer a dashboard: the savings
+account with its balance and latest transactions, from the customer
+profile service; the latest loan application with where it stands; the
+loan once booked; and a button to apply. It SHALL refresh by itself, so
+that a change made in lending appears without reloading. Amounts SHALL be
+shown exactly, from whole centavos.
+
+#### Scenario: Maria Santos's dashboard before she applies
+- **GIVEN** both systems as first started
+- **WHEN** Maria Santos's dashboard is shown
+- **THEN** it shows the savings account ending 4821 with ₱42,350.75, no loan application, no loan, and "Apply for a personal loan"
+
+#### Scenario: The dashboard follows the application
+- **GIVEN** Maria Santos's application from the app, with its offer awaiting her, on her dashboard
+- **WHEN** nothing is pressed, and the application passes in lending from offer to signed to booked
+- **THEN** the loan application card reads "Offer ready", then "Signed", then "Released", each without reloading the page
+
+#### Scenario: A booked loan on the dashboard
+- **GIVEN** Maria Santos's loan, booked on 1 December 2026
+- **WHEN** her dashboard is shown
+- **THEN** the balance is ₱192,350.75, the latest transaction is "Loan proceeds +₱150,000.00", and My loan shows the loan account reference, ₱150,000.00, 24 instalments of ₱8,050.00 and the first due date 1 January 2027
+
+#### Scenario: An application that was not approved
+- **GIVEN** Ramon Cruz signed in, and his application declined in lending
+- **WHEN** his dashboard is shown
+- **THEN** the loan application card reads "Not approved", and shows no reason, score or code
+
+### Requirement: Applying for a loan
+The page SHALL let the customer choose an amount and a tenor, accept three
+consents, and send the application. The loan microservice SHALL read the
+customer's income and obligations from the customer profile service when
+the application is sent, never from the page, and send the application to
+lending for that customer. When lending has it, the page SHALL show
+"Application received" with its reference, and SHALL NOT show its outcome
+there.
+
+#### Scenario: Maria Santos applies
+- **GIVEN** Maria Santos's dashboard, and every service answering
+- **WHEN** she presses "Apply for a personal loan", chooses ₱150,000 and 24 months, accepts the three consents and presses Apply
+- **THEN** the page shows "Application received" with a reference of the form `APP-` and six digits, and no word about approval
+- **AND** in the console at 4000 Paolo Tan sees that application for Maria Santos, ₱150,000.00 over 24 months, with a declared income of ₱78,000.00 and obligations of ₱12,000.00, from the WhiteBank app (simulated)
+
+#### Scenario: The figures come from the profile service, not the page
+- **GIVEN** the loan microservice
+- **WHEN** an application for `CUS-0001` is sent to it whose body also carries a declared income of 99900000 centavos
+- **THEN** the application lending receives carries a declared income of 7800000 centavos
+
+#### Scenario: An amount outside the limits is refused and explained
+- **GIVEN** Maria Santos's Apply screen
+- **WHEN** she chooses ₱600,000 and 24 months, accepts the consents and presses Apply
+- **THEN** the page shows lending's sentence about the product's limits, stays on the Apply screen, and the console at 4000 has no application for her
+
+### Requirement: Applying again after no answer makes no second application
+The page SHALL make one safe-retry key each time the Apply screen is
+opened and send it with every attempt from that screen until lending has
+answered. Pressing Apply again after a failure SHALL therefore never make
+a second application.
+
+#### Scenario: The loan microservice did the work and did not answer
+- **GIVEN** Maria Santos's Apply screen filled in, and the loan microservice set to a timeout
+- **WHEN** she presses Apply, sees that the service did not answer, and presses Apply again
+- **THEN** the page shows "Application received", and the console at 4000 has one application for her
+
+#### Scenario: A new visit to the Apply screen makes a new key
+- **GIVEN** Maria Santos's application received
+- **WHEN** she opens the Apply screen again and applies for ₱50,000 over 12 months
+- **THEN** the console at 4000 has two applications for her
+
+### Requirement: The offer screen
+For an application whose offer is ready the page SHALL show an offer
+screen already filled in: the customer's name, the amount, tenor and
+monthly rate, the monthly instalment and total to repay, the account that
+receives the funds, and the customer's name as signature. Pressing "Accept
+and sign" SHALL have the e-signature service record the signature and then
+tell lending, and the page SHALL then show the offer as signed.
+
+#### Scenario: Maria Santos's offer screen
+- **GIVEN** Maria Santos's application with its offer ready
+- **WHEN** she opens the offer from her dashboard
+- **THEN** the screen shows Maria Santos, ₱150,000.00 over 24 months at 1.20% a month, 24 instalments of ₱8,050.00, ₱193,200.00 to repay, the savings account ending 4821, and her name as signature, with nothing for her to fill in
+
+#### Scenario: Maria Santos accepts and signs
+- **GIVEN** that offer screen
+- **WHEN** she presses "Accept and sign"
+- **THEN** the page shows the offer as signed, and in the console at 4000 Marco Bautista sees the application as "Ready for booking" with the agreement signed
+
+#### Scenario: Joel Reyes signs his counter-offer
+- **GIVEN** Joel Reyes signed in, and his application approved by Rina Aquino at ₱120,000.00 over 36 months
+- **WHEN** he opens the offer
+- **THEN** the screen shows ₱120,000.00 over 36 months at 1.60% a month, 35 instalments of ₱5,253.33 and a last one of ₱5,253.45, and ₱189,120.00 to repay
+
+#### Scenario: Signing again after no answer signs once
+- **GIVEN** Maria Santos's offer screen, and the e-signature service set to an outage
+- **WHEN** she presses "Accept and sign", sees that the e-signature service is unavailable, and presses it again
+- **THEN** the page shows the offer as signed, and the e-signature service holds one signature for the envelope
+
+#### Scenario: No offer screen without an offer
+- **GIVEN** Joel Reyes signed in, and his application referred
+- **WHEN** his dashboard is shown
+- **THEN** the loan application card reads "Received" and offers no offer to open
+
+### Requirement: Notifications
+The page SHALL show the customer a notification when an application is
+received, when an offer is ready, when the agreement is signed and when
+the funds are released, each as it happens and in a list opened from the
+header, newest first, with a count of those not yet seen.
+
+#### Scenario: A notification when the application is received
+- **GIVEN** Maria Santos's Apply screen filled in
+- **WHEN** she presses Apply and lending has the application
+- **THEN** a notification appears, "Application received", with the reference, and the header's count rises by one
+
+#### Scenario: A notification for a change made in lending
+- **GIVEN** Joel Reyes's dashboard, with his application received
+- **WHEN** Rina Aquino approves it in the console at 4000 and its offer is prepared
+- **THEN** within ten seconds, without reloading, a notification appears, "Your offer is ready"
+
+#### Scenario: A notification when the funds are released
+- **GIVEN** Maria Santos's dashboard, with her application signed
+- **WHEN** Marco Bautista submits it for booking and Ella Reyes checks it
+- **THEN** within ten seconds a notification appears, "₱150,000.00 was released to your account ending 4821"
+
+#### Scenario: The list of notifications
+- **GIVEN** Maria Santos's loan, booked
+- **WHEN** she opens the notifications
+- **THEN** four are listed, newest first: released, signed, offer ready, received, and the count of unseen returns to none
+
+### Requirement: A service that fails is reported as it failed
+When a service the loan microservice calls answers with an outage, the
+loan microservice SHALL answer the page with status 503 and the service's
+name; when it gives no answer in time (three seconds, and fifteen for
+lending, which waits for services of its own), with status 504 and its
+name. The page SHALL show which service it was and that trying again is
+safe, and SHALL stay on the screen it was on.
+
+#### Scenario: The customer profile service is unavailable when applying
+- **GIVEN** Maria Santos's Apply screen filled in, and the customer profile service set to an outage
+- **WHEN** she presses Apply
+- **THEN** the loan microservice answers with status 503, the page says the customer profile service is unavailable and that she can try again, and the console at 4000 has no application for her
+- **AND** when she presses Apply again the page shows "Application received"
+
+#### Scenario: The customer profile service stays silent
+- **GIVEN** Maria Santos's Apply screen filled in, and the customer profile service set to a timeout
+- **WHEN** she presses Apply
+- **THEN** after three seconds the loan microservice answers with status 504, and the page says the customer profile service did not answer
+
+#### Scenario: Lending is not reachable
+- **GIVEN** the loan microservice with lending's address pointing nowhere
+- **WHEN** an application is sent to it
+- **THEN** it answers with status 503 and names lending
+
+#### Scenario: Lending does not answer in time
+- **GIVEN** the loan microservice with lending's address pointing at a server that accepts a request and never answers, and its wait for lending shortened to one second
+- **WHEN** an application is sent to it
+- **THEN** after one second it answers with status 504 and names lending
+
+#### Scenario: The loan microservice itself is unavailable
+- **GIVEN** Maria Santos's Apply screen filled in, and the loan microservice set to an outage
+- **WHEN** she presses Apply
+- **THEN** the page says the loan service is unavailable (503) and that she can try again, and the console at 4000 has no application for her
+
+### Requirement: The borrower's simulation page
+The page SHALL have a simulation screen that shows the loan microservice,
+the customer profile service and the e-signature service with how each
+will answer its next call, and lets the person set an outage or a timeout
+or set it back. It SHALL NOT show the fraud check. While a failure is set
+at any of the three the page SHALL say so on every screen and SHALL pause
+refreshing the dashboard, so that the refresh does not use the failure up.
+
+#### Scenario: Setting a failure
+- **GIVEN** the simulation screen, with the three services answering normally
+- **WHEN** "Fail the next call: outage" is pressed for the customer profile service
+- **THEN** the screen shows that its next call will be an outage, and every screen of the page carries a notice that a failure is set
+
+#### Scenario: The refresh does not use the failure up
+- **GIVEN** the customer profile service set to an outage from the simulation screen
+- **WHEN** Maria Santos's dashboard is left open for ten seconds
+- **THEN** the simulation screen still shows the outage set
+
+#### Scenario: The notice goes when the failure is used
+- **GIVEN** the customer profile service set to an outage, and Maria Santos's Apply screen filled in
+- **WHEN** she presses Apply and is told the service is unavailable
+- **THEN** the notice is gone, and the simulation screen shows the service answering normally
+
+#### Scenario: A failure is set back
+- **GIVEN** the e-signature service set to a timeout from the simulation screen
+- **WHEN** "Answer normally" is pressed for it
+- **THEN** the screen shows it answering normally
+
+#### Scenario: The fraud check is not on the screen
+- **GIVEN** the simulation screen
+- **WHEN** its services are read
+- **THEN** there are three, and none is the fraud check
