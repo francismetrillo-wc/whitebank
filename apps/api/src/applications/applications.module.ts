@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CaseHistoryModule } from '../case-history/case-history.module';
 import { DecisioningModule } from '../decisioning/decisioning.module';
+import { ReviewModule } from '../review/review.module';
 import { ApplicantEntity } from './applicant.entity';
 import { ApplicationEntity } from './application.entity';
 import { ApplicationsController } from './applications.controller';
@@ -24,6 +25,7 @@ import { ProductEntity } from './product.entity';
     ]),
     CaseHistoryModule,
     DecisioningModule,
+    ReviewModule,
   ],
   controllers: [CatalogueController, ApplicationsController],
   providers: [CatalogueService, ApplicationsService],

@@ -38,11 +38,12 @@ export function NotFoundNotice() {
         Nothing was found at this address
       </h1>
       <p className="text-sm text-muted-foreground">
-        There is no application here. The address may have been mistyped.
+        There is nothing here for you to open. The address may have been
+        mistyped, or it is not yours to see.
       </p>
       <div>
         <Button asChild variant="outline">
-          <Link href="/applications">Back to the applications</Link>
+          <Link href="/">Back to the start page</Link>
         </Button>
       </div>
     </main>

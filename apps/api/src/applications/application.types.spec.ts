@@ -16,6 +16,17 @@ describe('moves between statuses', () => {
     ['REFERRED', 'AUTO_APPROVED'],
     ['REFERRED', 'REFERRED'],
     ['REFERRED', 'DECLINED'],
+    // The review of a referral: a loan officer recommends...
+    ['REFERRED', 'RECOMMENDED'],
+    // ...and an approver approves, declines, returns or escalates.
+    ['RECOMMENDED', 'APPROVED'],
+    ['RECOMMENDED', 'DECLINED'],
+    ['RECOMMENDED', 'REFERRED'],
+    ['RECOMMENDED', 'ESCALATED'],
+    // An escalated case is decided or returned; it is not escalated again.
+    ['ESCALATED', 'APPROVED'],
+    ['ESCALATED', 'DECLINED'],
+    ['ESCALATED', 'REFERRED'],
   ];
 
   it.each(allowed)('allows %s to %s', (from, to) => {
@@ -44,7 +55,15 @@ describe('moves between statuses', () => {
 
   it('lets nothing leave an approval or a decline, and nothing skip the decision', () => {
     expect(ALLOWED_MOVES.AUTO_APPROVED).toEqual([]);
+    expect(ALLOWED_MOVES.APPROVED).toEqual([]);
     expect(ALLOWED_MOVES.DECLINED).toEqual([]);
     expect(isAllowedMove('DRAFT', 'AUTO_APPROVED')).toBe(false);
+  });
+
+  it('lets nothing reach an approver without a recommendation, and no person approve without one', () => {
+    expect(isAllowedMove('REFERRED', 'APPROVED')).toBe(false);
+    expect(isAllowedMove('REFERRED', 'ESCALATED')).toBe(false);
+    expect(isAllowedMove('SUBMITTED', 'RECOMMENDED')).toBe(false);
+    expect(isAllowedMove('SUBMITTED', 'APPROVED')).toBe(false);
   });
 });

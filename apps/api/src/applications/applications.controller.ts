@@ -2,7 +2,9 @@ import { Body, Controller, Get, HttpCode, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles } from '../auth/access.decorators';
 import type { AuthenticatedUser } from '../auth/staff';
+import { assertEmptyBody } from '../common/empty-body';
 import { IdParam } from '../common/id-param';
+import { DeclineDto, RecommendDto, ReturnDto } from '../review/review.dto';
 import { CreateApplicationDto, UpdateApplicationDto } from './application.dto';
 import type { DecisionView } from '../decisioning/decision.views';
 import type {
@@ -12,9 +14,10 @@ import type {
 import { ApplicationsService } from './applications.service';
 
 /**
- * Application capture. Each route states who may call it; in this release
- * that is the loan officer for every one of them. The other roles get
- * access with the slices that give them something to do.
+ * Everything that is done to one application: capture, the decision, and
+ * the review of a referral. Each route states who may call it. The role is
+ * only the first check: what a given user may do to a given application is
+ * decided in the service, from the stored record (ADR-002 R2).
  */
 @ApiTags('applications')
 @ApiBearerAuth()
@@ -39,11 +42,18 @@ export class ApplicationsController {
     return this.applications.list();
   }
 
-  /** One application, with its case history. */
-  @Roles('LOAN_OFFICER')
+  /**
+   * One application, with its case history. A loan officer may open any;
+   * an approver only one that has been recommended, and is answered "not
+   * found" for any other.
+   */
+  @Roles('LOAN_OFFICER', 'APPROVER')
   @Get(':id')
-  get(@IdParam() id: string): Promise<ApplicationView> {
-    return this.applications.get(id);
+  get(
+    @IdParam() id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    return this.applications.get(id, user);
   }
 
   /** Changes a draft. A field not sent is left alone; null clears it. */
@@ -87,5 +97,71 @@ export class ApplicationsController {
   @Get(':id/decisions')
   listDecisions(@IdParam() id: string): Promise<DecisionView[]> {
     return this.applications.listDecisions(id);
+  }
+
+  /**
+   * Recommends approval at an amount and a tenor, or decline, on a referred
+   * application. A recommendation that differs from the system's needs a
+   * reason code and a rationale.
+   */
+  @Roles('LOAN_OFFICER')
+  @Post(':id/recommendation')
+  @HttpCode(200)
+  recommend(
+    @IdParam() id: string,
+    @Body() body: RecommendDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    return this.applications.recommend(id, body, user);
+  }
+
+  /** Approves at the recommended terms. The request carries nothing. */
+  @Roles('APPROVER')
+  @Post(':id/approve')
+  @HttpCode(200)
+  approve(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.approve(id, user);
+  }
+
+  /** Declines, with a review reason and a note. */
+  @Roles('APPROVER')
+  @Post(':id/decline')
+  @HttpCode(200)
+  decline(
+    @IdParam() id: string,
+    @Body() body: DeclineDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    return this.applications.decline(id, body, user);
+  }
+
+  /** Sends the case back to the loan officer, with a note. */
+  @Roles('APPROVER')
+  @Post(':id/return')
+  @HttpCode(200)
+  returnToOfficer(
+    @IdParam() id: string,
+    @Body() body: ReturnDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    return this.applications.returnToOfficer(id, body, user);
+  }
+
+  /** Passes a case above the caller's authority up. The request carries nothing. */
+  @Roles('APPROVER')
+  @Post(':id/escalate')
+  @HttpCode(200)
+  escalate(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.escalate(id, user);
   }
 }

@@ -46,6 +46,10 @@ export const PROBLEM_TYPES = {
   applicationIncomplete: '/problems/application-incomplete',
   unknownApplicant: '/problems/unknown-applicant',
   unknownProduct: '/problems/unknown-product',
+  termsNotAllowed: '/problems/terms-not-allowed',
+  overrideReasonRequired: '/problems/override-reason-required',
+  aboveAuthority: '/problems/above-authority',
+  makerChecker: '/problems/maker-checker',
 } as const;
 
 /**

@@ -7,6 +7,7 @@ import type {
 } from "./applications";
 import type { Decision, Replay, ReplayOutcome } from "./decisions";
 import { ApiProblem } from "./problems";
+import type { ApprovalItem, ReviewReason } from "./review";
 import { callApiAsUser } from "./session";
 import type { SimulatorSetting } from "./simulation";
 
@@ -98,6 +99,14 @@ export async function replayForPage(
     throw error;
   }
 }
+
+/** The applications awaiting an approver. Approvers only; the API decides. */
+export const listApprovals = () =>
+  callApiAsUser<ApprovalItem[]>("/api/approvals");
+
+/** The reasons a person may give for an override or a decline. */
+export const listReviewReasons = () =>
+  callApiAsUser<ReviewReason[]>("/api/review/reason-codes");
 
 /** How each simulated service will answer its next call. Any signed-in user. */
 export const listSimulatorSettings = () =>

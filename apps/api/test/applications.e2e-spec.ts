@@ -824,13 +824,36 @@ describe('Loan applications (HTTP, real PostgreSQL)', () => {
       expect(stored).toEqual(application);
     });
 
-    it.each<StaffName>(['rina', 'ben', 'marco', 'ella'])(
-      'refuses %s listing applications or opening one',
+    it.each<StaffName>(['marco', 'ella'])(
+      'refuses %s (loan operations) listing applications or opening one',
       async (name) => {
         const application = await draft(mariaComplete());
 
         expectNotPermitted(await list(name));
         expectNotPermitted(await open(application.id, name));
+      },
+    );
+
+    it.each<StaffName>(['rina', 'ben'])(
+      'refuses %s (approver) the list, and answers an application not yet recommended as not found',
+      async (name) => {
+        const application = await draft(mariaComplete());
+
+        expectNotPermitted(await list(name));
+        // An approver may open an application once it has a recommendation.
+        // Before that it is not theirs to see, and the answer does not say
+        // whether it exists (ADR-002 R6).
+        const opened = await open(application.id, name);
+        const missing = await open(
+          '00000000-0000-4000-8000-000000000000',
+          name,
+        );
+        const problem = expectProblem(opened, 404, '/problems/not-found');
+        expect(problem).not.toHaveProperty('reference');
+        expect(opened.body).toEqual({
+          ...(missing.body as object),
+          instance: (opened.body as { instance: string }).instance,
+        });
       },
     );
 

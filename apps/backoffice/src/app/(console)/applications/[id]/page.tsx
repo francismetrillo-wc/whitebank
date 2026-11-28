@@ -6,6 +6,7 @@ import { ConsolePage } from "@/components/console-page";
 import { DecisionPanel } from "@/components/decision-panel";
 import { Notice } from "@/components/notice";
 import { PendingButton } from "@/components/pending-button";
+import { ReviewCard } from "@/components/review-card";
 import { PageNotice } from "@/components/role-notice";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -37,6 +38,9 @@ import {
   loadForPage,
   replayForPage,
 } from "@/lib/lending";
+import { workFor } from "@/lib/navigation";
+import { reviewNotice } from "@/lib/review";
+import { getCurrentUser } from "@/lib/session";
 import { runDecisionAction, saveDraftAction } from "../actions";
 
 /** One value of a query parameter, however many times it was given. */
@@ -63,31 +67,40 @@ async function ApplicationPage({
   const { canEdit } = applicationActions(application.status);
   const path = `/applications/${application.id}`;
 
+  // The API has already decided that this user may see this application.
+  // The role is used here only to choose what to offer: the decision's
+  // records, its replay and its run are routes for loan officers, so no
+  // other role is shown a link the API would refuse.
+  const user = await getCurrentUser();
+  const isOfficer = user.role === "LOAN_OFFICER";
+  const back = workFor(user.role)[0] ?? { href: "/", label: "Start" };
+
   // The application carries its latest decision. The others are read only
   // when there are others.
   const decisions: Decision[] =
-    application.decisionCount > 1
+    isOfficer && application.decisionCount > 1
       ? await listDecisions(application.id)
       : application.decision
         ? [application.decision]
         : [];
   // A replay stores nothing, so it is asked for as the page is drawn: what
   // the page says about it is what the API has just answered.
-  const replayId = one(query.replay);
+  const replayId = isOfficer ? one(query.replay) : undefined;
   const replay = replayId ? await replayForPage(decisions, replayId) : null;
   const replayed = replay && replayNotice(replay);
   const ran = runNotice(one(query.run));
-  const offer = runDecisionOffer(application);
+  const reviewed = reviewNotice(one(query.review), application.review);
+  const offer = isOfficer ? runDecisionOffer(application) : null;
   const submitted = one(query.submitted);
 
   return (
     <main className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <Link
-          href="/applications"
+          href={back.href}
           className="text-sm text-muted-foreground underline-offset-4 hover:underline"
         >
-          ← Applications
+          ← {back.label}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
           <h1
@@ -124,6 +137,11 @@ async function ApplicationPage({
       {ran && (
         <Notice testId="run-notice" tone={ran.tone}>
           {ran.text}
+        </Notice>
+      )}
+      {reviewed && (
+        <Notice testId="review-notice" tone={reviewed.tone}>
+          {reviewed.text}
         </Notice>
       )}
 
@@ -170,7 +188,9 @@ async function ApplicationPage({
             {application.decision ? (
               <DecisionPanel
                 decision={application.decision}
-                replayHref={`${path}?replay=${application.decision.id}`}
+                replayHref={
+                  isOfficer ? `${path}?replay=${application.decision.id}` : null
+                }
               />
             ) : (
               <p data-testid="no-decision" className="text-sm">
@@ -194,6 +214,14 @@ async function ApplicationPage({
           </CardContent>
         </Card>
       )}
+
+      <ReviewCard
+        applicationId={application.id}
+        approvedTerms={application.approvedTerms}
+        recommendation={application.recommendation}
+        recommendationCount={application.recommendationCount}
+        review={application.review}
+      />
 
       {decisions.length > 1 && (
         <Card data-testid="decision-list">

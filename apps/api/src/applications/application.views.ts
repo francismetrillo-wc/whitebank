@@ -1,6 +1,11 @@
 import type { UserEntity } from '../auth/user.entity';
 import type { HistoryEntryView } from '../case-history/case-history.types';
 import type { DecisionView } from '../decisioning/decision.views';
+import type {
+  ApprovedTermsView,
+  RecommendationView,
+  ReviewView,
+} from '../review/review.types';
 import type { ApplicantEntity } from './applicant.entity';
 import type { ApplicationEntity } from './application.entity';
 import type {
@@ -65,11 +70,42 @@ export const toApplicationSummary = (
   updatedAt: application.updatedAt.toISOString(),
 });
 
+/** The approved terms, or null while any of them is missing. */
+const toApprovedTerms = (
+  application: ApplicationEntity,
+): ApprovedTermsView | null =>
+  application.approvedAmountCentavos === null ||
+  application.approvedTenorMonths === null ||
+  application.approvedMonthlyRateBp === null ||
+  application.approvedGrade === null
+    ? null
+    : {
+        amountCentavos: application.approvedAmountCentavos,
+        tenorMonths: application.approvedTenorMonths,
+        monthlyRateBp: application.approvedMonthlyRateBp,
+        grade: application.approvedGrade,
+      };
+
+/** What goes into an application beside its own row. */
+export interface ApplicationParts {
+  history: HistoryEntryView[];
+  decisions: DecisionView[];
+  canRunDecision: boolean;
+  recommendation: RecommendationView | null;
+  recommendationCount: number;
+  review: ReviewView;
+}
+
 export const toApplicationView = (
   application: ApplicationEntity,
-  history: HistoryEntryView[],
-  decisions: DecisionView[],
-  canRunDecision: boolean,
+  {
+    history,
+    decisions,
+    canRunDecision,
+    recommendation,
+    recommendationCount,
+    review,
+  }: ApplicationParts,
 ): ApplicationView => ({
   id: application.id,
   reference: application.reference,
@@ -94,5 +130,9 @@ export const toApplicationView = (
   decision: decisions.at(-1) ?? null,
   decisionCount: decisions.length,
   canRunDecision,
+  approvedTerms: toApprovedTerms(application),
+  recommendation,
+  recommendationCount,
+  review,
   history,
 });

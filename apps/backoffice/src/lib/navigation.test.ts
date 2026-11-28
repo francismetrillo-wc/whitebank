@@ -12,6 +12,20 @@ describe("navigationFor", () => {
     ]);
   });
 
+  /** Spec: referral-review, "Each role is offered its own work". */
+  it("offers an approver the approvals, then Simulation, and not the applications", () => {
+    expect(navigationFor("APPROVER")).toEqual([
+      { href: "/approvals", label: "Approvals" },
+      SIMULATION,
+    ]);
+  });
+
+  it("does not offer a loan officer the approvals", () => {
+    expect(
+      navigationFor("LOAN_OFFICER").some((link) => link.href === "/approvals"),
+    ).toBe(false);
+  });
+
   it.each(["APPROVER", "LOAN_OPS", "LOAN_OPS_SUPERVISOR"] as const)(
     "does not offer %s the applications",
     (role) => {

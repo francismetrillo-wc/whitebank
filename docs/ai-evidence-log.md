@@ -948,6 +948,228 @@ scenarios rest on it. Neither reviewer used a browser.
 
 ---
 
+## 2026-11-28 · Referral review: the proposal (change `add-referral-review`)
+
+**Task.** Specify the fourth slice before any code: a loan officer's
+recommendation with overrides and their reasons, approval within an
+authority limit, escalation, maker-checker, approved terms, and the pages
+for both roles.
+
+**Context given.** The approved build plan and its list of open questions
+about this slice, the brief's required capabilities, the three ADRs, the
+five main specs and the code of the first three slices.
+
+**What the AI produced.** A proposal with ten numbered assumptions, a design
+note, one new spec and changes to three existing ones (92 scenarios), and a
+task list naming each scenario.
+
+**Independent check.** The proposal verifier, a separate agent on Sonnet,
+read-only, was asked to redo every figure from the seeded data and the
+policy code, and to check that each scenario's starting point could be
+reached under the plan's own rules.
+
+1. **REJECT**, with five blocking findings, all real:
+   - Four scenarios broke the plan's own rule. They had the officer
+     recommend terms that differ from the system's without a reason, which
+     the plan itself refuses. Two of them were the "at the limit" and "one
+     centavo above" scenarios of the authority limit.
+   - The order of two checks (are the terms allowed, has the override its
+     reason) was not stated, and the scenarios silently relied on one order.
+   - An approver opening an application not yet recommended was answered
+     403, where ADR-002 R6 says a record not visible to a role is 404. The
+     AI had found and corrected this itself while the verifier was reading.
+   - The four acts of an approver had no scenario for an unknown id, a
+     malformed id, or an application in the wrong status.
+   - Whether an approver above the amount may return a case was stated two
+     ways.
+2. **APPROVE**, with three notes, all applied.
+
+**Decided by the AI in closing the gaps, for the engineer to accept or
+change.** Returning a case is not deciding it, so any approver but the
+maker may return it whatever its amount. A recommendation row also records
+who escalated it and who decided it, so that maker and checker sit in one
+row and a database constraint can refuse a row in which they are the same
+user (ADR-002 R3). The first refusal a caller meets is the most basic one:
+not found, then wrong state, then own recommendation, then the rule of the
+act. An approval or an escalation that carries any field is refused.
+
+**Whose decision.** The engineer's: that the build be finished without
+stopping to ask (see the entry of the same day). Awaiting the engineer: the
+ten assumptions in the proposal, above all that authority applies to
+declining as well as approving, and that an approver cannot change terms.
+
+---
+
+## 2026-11-28 · Referral review: the implementation (change `add-referral-review`)
+
+**Task.** Build the approved plan.
+
+**What the AI produced.** In the API: a `review` module whose rules are
+pure functions (allowed terms, override, counter-offer, the amount at
+stake, and what a given user may do), a service that applies them inside
+the transaction of each act, a `recommendations` table with thirteen
+constraints, approved terms on the application, seven routes and four new
+refusal types. The decision service now sets the approved terms when it
+approves. In the console: the recommendation page, an Approvals list, one
+confirmation page for the four acts of an approver, and the review on the
+application page.
+
+**How it was verified.**
+
+- 337 unit tests and 356 HTTP-level tests in the API, 451 unit tests in the
+  console, lint, type-check and both builds, with every task running at
+  once.
+- Guards removed one at a time, to see their tests fail, then restored: the
+  maker-checker check (the approval was then stopped by the database
+  constraint instead, a 500 where the test expects a 403), the authority
+  check (five tests failed), and the row lock (both "four at the same
+  moment" tests failed).
+- "Four at the same moment" is made certain: a helper holds the
+  application's row lock, sends the requests, and lets go only when the
+  database reports all of them waiting for it.
+- Each of the thirteen constraints of the new table, and the three on the
+  approved terms, has a test that inserts a row breaking it.
+- The console was walked by script against the containers, as four users:
+  69 of 69 checks. By scenario: each role's own work (3), the form's
+  starting values (4), an override without a reason (2), a counter-offer
+  (5), nothing to recommend on (3), approving (13), above authority (9),
+  declining (6), returning (7), a refusal explained (5), who sees what (4),
+  and the armed-failure notice on the new pages (6). The earlier walks
+  still pass, with two checks changed to the new answer for an approver
+  opening an application that was never recommended: 72 and 45 checks.
+
+**What was corrected along the way.**
+
+1. **Two database errors that named the wrong rule.** A row with an unknown
+   status, and one with an unknown ending, each broke two constraints, and
+   the database reported the other one. The tests now make the rule under
+   test the only one broken.
+2. **Tests that emptied tables.** The new table refers to the decision
+   records, so a test statement that emptied the records alone was now
+   refused by the reference and no longer reached the trigger it was
+   testing. Those statements now empty the tables together, or by cascade.
+3. **A shell command refused by a safety check.** One edit, sent as a
+   script, was stopped because the checker could not parse the test code
+   inside it. Nothing was deleted or attempted; the same edit was made with
+   the file tools.
+4. **A lint warning** that the React compiler would skip the new form,
+   because of how it read a field. The form now uses the hook made for that.
+
+**Not verified.** Nothing has been seen in a real browser with scripts
+running. In particular: hiding the terms when "Decline" is chosen, the
+messages beside the fields after a refusal, and the pending state of the
+buttons are covered by the simulated-browser tests only. Task 4.5 stays
+open for the engineer's QA.
+
+---
+
+## 2026-11-28 · Independent reviews of the referral review, before merge
+
+Two agents on Sonnet that had not written the code, in parallel, read-only,
+this time on a committed diff.
+
+**Spec review: no blocker.** It checked all 92 scenarios against the body of
+a test. Two things to fix, both done:
+
+1. **A migration step nothing tested.** The migration fills in the approved
+   terms of applications approved before the terms were kept. The existing
+   migration test never reaches it, because undoing the earlier migration
+   first returns the application to "submitted". Without that step, the
+   migration's own constraint would refuse any database that already held
+   an automatic approval, and the API would not start. A test now undoes
+   this migration alone with such an application in place, applies it
+   again, and reads the four values.
+2. **Two refusals in the wrong order.** A decline that carries an amount is
+   not well formed, but for a draft it was answered "wrong state", and for
+   an unknown id "not found", because that check ran after the application
+   was read. It now runs first, as the design says.
+
+**Code review: no blocker.** Three things to fix:
+
+1. **A NUL character in a rationale would give a 500.** Not so: the request
+   pipeline already refuses a NUL anywhere in a body, since the first
+   slice. The reviewer had reasoned it and not sent it. A test now proves
+   the 400.
+2. **What was recommended could be changed afterwards.** The constraints
+   kept a recommendation coherent, but a direct change to its amount would
+   have changed what an approval books, with no history entry. A trigger
+   now refuses any change to what was recommended, its reason or its maker,
+   and its removal; who escalated it and how it ended are each written
+   once. Done by amending the migration before it was merged, and undoing
+   and re-applying it on both local databases.
+3. **An address could still make a page give a reason that was not true.**
+   `?review=above-authority` showed "refused: the amount is above your
+   authority" on any application. The address now says only that an act
+   did not go through; why is read from the application as the API has
+   just described it.
+
+Smaller points taken: the helper that makes requests overlap now counts
+only what is waiting for its own lock, not every waiting lock in the
+database; two cases recommended at the same moment are tested for their
+order; the approved terms are tested on an application that is opened, not
+only on the answer to the act.
+
+**Left as it is, on purpose.** The approvals list reads one recommendation
+per application, which is one query each; at this size that is not worth a
+join. On a recommendation that agrees with the system, a reason code may be
+given without a rationale, or the other way round; only an override needs
+both, and the design now says so.
+
+**After the fixes.** 337 unit tests and 366 HTTP-level tests in the API, 450
+in the console; the three scripted walks pass with 71, 72 and 45 checks.
+
+**Limits of this evidence.** The spec reviewer could not see the walk
+script and lists the page-level parts of the console scenarios that rest on
+it: that the recommendation page sends a user back when there is nothing to
+recommend on, what the confirmation page names, and what each role is told
+when it opens a page that is not its own. Neither reviewer used a browser.
+
+---
+
+## 2026-11-28 · A second look at the referral review's fixes, before merge
+
+**Why.** The fixes above were written by the same session that wrote the
+code. A fix can break something, or answer a finding only in part, so the
+commit that made them was read again by two more agents that had written
+none of it: one on the API, one on the console. Each was told to look for
+what the fix broke or left out, not to confirm it. They ran on Sonnet, in
+one multi-agent run with the check of the booking plan (next entry). The
+engineer had switched on a mode that asks for such runs; the build itself
+stays in one session.
+
+**Result.** Both approve; neither found a blocker. Four notes:
+
+1. **A recommendation that had ended could still be escalated, directly in
+   the database.** The trigger wrote an escalation once and an ending once,
+   but did not stop an escalation being added to a recommendation already
+   approved, declined or returned. The service never does that; the
+   database now refuses it too. The specification gained the sentence and a
+   scenario, and a test writes that change directly and reads the row
+   afterwards. Done by amending the migration before it was merged, undone
+   and applied again on both local databases.
+2. **A test that could pass without what it tests.** The approvals list
+   orders two cases recommended at the same moment by their reference. The
+   test made the two cases in the order of their references, which is also
+   the order the database happens to return them in. It now recommends the
+   later reference first. With the tie-break removed it fails (the two
+   references come back swapped); with it restored it passes.
+3. **One sentence covers two refusals.** After a refused act the page says
+   the application "changed, or no longer allows it", also when the refusal
+   was about the role. Left as it is: the console offers these pages only
+   to the role that may act, so the other case needs a typed address.
+4. **Two notices from earlier slices are still switched on by the
+   address**: "The draft has been saved" and "The application has been
+   submitted". Left as they are, for a reason worth stating: each is shown
+   only when the application itself says so (it is a draft; it is no longer
+   a draft), and what it reports is read from the application. Neither can
+   state something untrue, which was the defect in the notices removed
+   earlier.
+
+**After this.** 337 unit tests and 367 HTTP-level tests in the API (one
+more), 450 in the console; lint and both builds pass.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

@@ -113,4 +113,26 @@ export class ApplicationEntity {
 
   @Column({ name: 'submitted_at', type: 'timestamptz', nullable: true })
   submittedAt!: Date | null;
+
+  // What the application was approved at: all four set from approval on,
+  // by the policy or by an approver, and all empty before. A database
+  // constraint ties them to the status. Booking reads these and nothing
+  // else.
+  @Column({
+    name: 'approved_amount_centavos',
+    type: 'bigint',
+    nullable: true,
+    transformer: centavosTransformer,
+  })
+  approvedAmountCentavos!: number | null;
+
+  @Column({ name: 'approved_tenor_months', type: 'integer', nullable: true })
+  approvedTenorMonths!: number | null;
+
+  /** Basis points a month (ADR-001 R2). */
+  @Column({ name: 'approved_monthly_rate_bp', type: 'integer', nullable: true })
+  approvedMonthlyRateBp!: number | null;
+
+  @Column({ name: 'approved_grade', type: 'text', nullable: true })
+  approvedGrade!: string | null;
 }

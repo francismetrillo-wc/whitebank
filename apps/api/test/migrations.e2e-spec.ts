@@ -70,6 +70,69 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
       )
     ).map((row) => row.column_name);
 
+  it('gives an application approved before the review existed its approved terms, from its decision', async () => {
+    const RECOMMENDATIONS = 'CreateRecommendations1796083200000';
+    const maria = (await seededApplicants(app, token))['Maria Santos'];
+    const draft = await createApplication(app, token, {
+      applicantId: maria.id,
+      productCode: 'PL',
+      requestedAmountCentavos: 15_000_000,
+      requestedTenorMonths: 24,
+      declaredMonthlyIncomeCentavos: maria.monthlyIncomeCentavos,
+      monthlyObligationsCentavos: maria.monthlyObligationsCentavos,
+      consentCreditBureau: true,
+      consentDataProcessing: true,
+      consentTerms: true,
+    });
+    await submitApplication(app, token, draft.id);
+    const before = await applied();
+    expect(before).toContain(RECOMMENDATIONS);
+
+    // ---- down: back to a schema with decisions and no review
+    while ((await applied()).includes(RECOMMENDATIONS)) {
+      await database.undoLastMigration();
+    }
+    expect(await exists('recommendations')).toBe(false);
+    expect(await columns('applications')).not.toContain(
+      'approved_amount_centavos',
+    );
+    // The automatic approval stands: it does not depend on the review.
+    expect(
+      await database.query('SELECT status FROM applications WHERE id = $1', [
+        draft.id,
+      ]),
+    ).toEqual([{ status: 'AUTO_APPROVED' }]);
+
+    // ---- up: the migration has to fill the terms in, or its own
+    // constraint would refuse this application and the start-up with it.
+    await database.runMigrations();
+
+    expect(await applied()).toEqual(before);
+    expect(
+      await database.query(
+        `SELECT approved_amount_centavos, approved_tenor_months, approved_monthly_rate_bp, approved_grade
+         FROM applications WHERE id = $1`,
+        [draft.id],
+      ),
+    ).toEqual([
+      {
+        approved_amount_centavos: '15000000',
+        approved_tenor_months: 24,
+        approved_monthly_rate_bp: 120,
+        approved_grade: 'A',
+      },
+    ]);
+    expect((await readApplication(app, token, draft.id)).approvedTerms).toEqual(
+      {
+        amountCentavos: 15_000_000,
+        tenorMonths: 24,
+        monthlyRateBp: 120,
+        grade: 'A',
+      },
+    );
+    await clearLendingData(app);
+  });
+
   it('undoes the decision records and everything after, keeps the application, and applies it all again', async () => {
     const maria = (await seededApplicants(app, token))['Maria Santos'];
     const draft = await createApplication(app, token, {

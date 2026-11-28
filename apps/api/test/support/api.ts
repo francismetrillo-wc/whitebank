@@ -111,9 +111,9 @@ export async function signInEveryone(
  * Empties the lending tables and sets every simulated service back to
  * answering normally. The seeded users, applicants and product stay.
  *
- * The history and the decision records refuse to be emptied, so their
- * guards are switched off for this one statement and back on, inside one
- * transaction. Only the owner of the tables can do that, and it cannot
+ * The history, the decision records and the recommendations refuse to be
+ * emptied, so their guards are switched off for this one statement and
+ * back on, inside one transaction. Only the owner of the tables can do that, and it cannot
  * happen by accident: it is the single deliberate way to empty them, and
  * only the tests use it.
  */
@@ -121,13 +121,14 @@ export async function clearLendingData(app: TestApi): Promise<void> {
   const guards = [
     ['case_history', 'case_history_cannot_be_emptied'],
     ['decision_records', 'decision_records_cannot_be_emptied'],
+    ['recommendations', 'recommendations_cannot_be_emptied'],
   ];
   await app.get(DataSource).transaction(async (manager) => {
     for (const [table, guard] of guards) {
       await manager.query(`ALTER TABLE ${table} DISABLE TRIGGER ${guard}`);
     }
     await manager.query(
-      'TRUNCATE decision_records, case_history, applications',
+      'TRUNCATE recommendations, decision_records, case_history, applications',
     );
     for (const [table, guard] of guards) {
       await manager.query(`ALTER TABLE ${table} ENABLE TRIGGER ${guard}`);
@@ -205,4 +206,55 @@ export async function readApplication(
     .set(bearer(token))
     .expect(200);
   return response.body as ApplicationView;
+}
+
+/**
+ * Sends several requests about one application so that they truly overlap,
+ * and returns their responses.
+ *
+ * Every change to an application first locks its row. This holds that row
+ * lock itself, sends the requests, waits until each of them is waiting for
+ * the row, and only then lets go. So all of them have arrived before the
+ * first can proceed, whatever the machine is doing. Requests merely sent
+ * "at once" can end up running one after another, which is a different
+ * scenario and sometimes a different, legitimate result.
+ *
+ * If the code under test stops locking the row, nothing waits; this gives
+ * up waiting after a few seconds and returns what the requests did.
+ */
+export async function sendTogether(
+  app: TestApi,
+  applicationId: string,
+  requests: PromiseLike<request.Response>[],
+): Promise<request.Response[]> {
+  const dataSource = app.get(DataSource);
+  const holder = dataSource.createQueryRunner();
+  await holder.connect();
+  await holder.startTransaction();
+  try {
+    await holder.query('SELECT id FROM applications WHERE id = $1 FOR UPDATE', [
+      applicationId,
+    ]);
+    const [{ pid }] = (await holder.query(
+      'SELECT pg_backend_pid() AS pid',
+    )) as { pid: number }[];
+    // Awaiting a request is what sends it.
+    const sent = Promise.all(requests);
+    for (let waited = 0; waited < 5_000; waited += 10) {
+      // Only what is waiting for this lock counts, whatever else the
+      // database is doing.
+      const rows = await dataSource.query<{ waiting: number }[]>(
+        `SELECT count(*)::int AS waiting FROM pg_stat_activity
+         WHERE $1 = ANY (pg_blocking_pids(pid))`,
+        [pid],
+      );
+      if (rows[0].waiting >= requests.length) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    await holder.commitTransaction();
+    return await sent;
+  } finally {
+    if (holder.isTransactionActive) await holder.rollbackTransaction();
+    await holder.release();
+  }
 }
