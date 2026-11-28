@@ -896,16 +896,18 @@ describe('Booking: access, the list and the history (HTTP, real PostgreSQL)', ()
           RAISE EXCEPTION 'test fault: history entries cannot be stored';
         END;
         $$`);
-      await database.query(`
-        CREATE TRIGGER test_refuse_history_entry
-        BEFORE INSERT ON case_history
-        FOR EACH ROW ${action ? `WHEN (NEW.action = '${action}')` : ''}
-        EXECUTE FUNCTION test_refuse_history_entry()`);
+      // From here on the function exists, so whatever follows, it is
+      // removed again: a trigger that could not be put in place included.
       try {
+        await database.query(`
+          CREATE TRIGGER test_refuse_history_entry
+          BEFORE INSERT ON case_history
+          FOR EACH ROW ${action ? `WHEN (NEW.action = '${action}')` : ''}
+          EXECUTE FUNCTION test_refuse_history_entry()`);
         return await run();
       } finally {
         await database.query(
-          'DROP TRIGGER test_refuse_history_entry ON case_history',
+          'DROP TRIGGER IF EXISTS test_refuse_history_entry ON case_history',
         );
         await database.query('DROP FUNCTION test_refuse_history_entry');
       }

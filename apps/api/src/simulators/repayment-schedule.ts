@@ -65,10 +65,15 @@ export const LATEST_OPENING_DATE = '2199-12-31';
  * A Decimal of this file's own, with its settings fixed here. The library
  * keeps its settings on the constructor, and the exactness below rests on
  * 20 significant digits; nothing else in the process can change these.
+ * `defaults` gives every setting not named here the library's own value,
+ * and not whatever the shared Decimal held when this file was loaded: a
+ * lowered largest exponent there would otherwise turn an amount into
+ * Infinity here.
  */
 const Money = Decimal.clone({
   precision: 20,
   rounding: Decimal.ROUND_HALF_UP,
+  defaults: true,
 });
 type Money = InstanceType<typeof Money>;
 

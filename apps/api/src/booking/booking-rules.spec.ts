@@ -16,6 +16,7 @@ import {
   coreAnswerDisagreement,
   disbursementDisagreement,
   isLoanOperations,
+  MAX_NAME_LENGTH,
   refusalFor,
   statedProviderMode,
   visibleToLoanOperations,
@@ -28,8 +29,8 @@ import {
  * needs an application that can be booked", "Nobody checks their own
  * booking", "The application states what the caller may do about booking",
  * "Lending stores only an answer that agrees with the booking", "Lending
- * stores only a disbursement that agrees with the booking"). ADR-002 R2 and
- * R3, ADR-004 R10.
+ * stores only a disbursement that agrees with the booking", "An answer that
+ * is not well formed does not agree"). ADR-002 R2 and R3, ADR-004 R10.
  */
 
 const MARCO = 'marco-id';
@@ -377,7 +378,60 @@ describe('booking rules', () => {
       [
         'no account reference',
         () => ({ ...answer(), accountReference: '' }),
-        'the account has no reference',
+        'the account has no reference that can be stored',
+      ],
+      [
+        'an account reference that is not text',
+        () => ({ ...answer(), accountReference: 42 as never }),
+        'the account has no reference that can be stored',
+      ],
+      [
+        // PostgreSQL refuses this character in text.
+        'an account reference with the character NUL in it',
+        () => ({ ...answer(), accountReference: 'LN-\u0000001' }),
+        'the account has no reference that can be stored',
+      ],
+      [
+        'an account reference with a line break in it',
+        () => ({ ...answer(), accountReference: 'LN-000001\n' }),
+        'the account has no reference that can be stored',
+      ],
+      [
+        'an account reference of 101 characters',
+        () => ({ ...answer(), accountReference: 'L'.repeat(101) }),
+        'the account has no reference that can be stored',
+      ],
+      [
+        'a provider’s name with the character NUL in it',
+        () => ({
+          ...answer(),
+          provider: { provider: 'some\u0000where', mode: 'simulated' },
+        }),
+        'the answer does not say which provider produced it, or in which mode',
+      ],
+      [
+        'a provider’s name of 101 characters',
+        () => ({
+          ...answer(),
+          provider: { provider: 'p'.repeat(101), mode: 'simulated' },
+        }),
+        'the answer does not say which provider produced it, or in which mode',
+      ],
+      [
+        'a provider’s name that is empty',
+        () => ({
+          ...answer(),
+          provider: { provider: '', mode: 'simulated' },
+        }),
+        'the answer does not say which provider produced it, or in which mode',
+      ],
+      [
+        'a provider’s name that is not text',
+        () => ({
+          ...answer(),
+          provider: { provider: 7 as never, mode: 'simulated' },
+        }),
+        'the answer does not say which provider produced it, or in which mode',
       ],
       [
         'no provider named',
@@ -404,6 +458,17 @@ describe('booking rules', () => {
       ],
     ])('does not agree with %s', (_label, changed, why) => {
       expect(coreAnswerDisagreement(BOOKING, changed())).toBe(why);
+    });
+
+    it('agrees with a reference and a provider’s name of exactly 100 characters, the longest lending stores', () => {
+      expect(MAX_NAME_LENGTH).toBe(100);
+      expect(
+        coreAnswerDisagreement(BOOKING, {
+          ...answer(),
+          accountReference: 'L'.repeat(100),
+          provider: { provider: 'p'.repeat(100), mode: 'simulated' },
+        }),
+      ).toBeNull();
     });
 
     it('agrees with an answer whose interest is lower than the formula gives, as long as it adds up: lending holds no formula to tell', () => {
@@ -476,9 +541,65 @@ describe('booking rules', () => {
       [
         'no reference',
         { disbursementReference: '' },
-        'the release has no reference',
+        'the release has no reference that can be stored',
       ],
-      ['no time', { releasedAt: 'soon' }, 'the release has no time'],
+      [
+        'a reference with the character NUL in it',
+        { disbursementReference: 'DSB-\u0000001' },
+        'the release has no reference that can be stored',
+      ],
+      [
+        'a reference of 101 characters',
+        { disbursementReference: 'D'.repeat(101) },
+        'the release has no reference that can be stored',
+      ],
+      [
+        'a reference that is not text',
+        { disbursementReference: 1 as never },
+        'the release has no reference that can be stored',
+      ],
+      [
+        'no time',
+        { releasedAt: 'soon' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        // Date.parse reads this as a day in 2001.
+        'words with a number in them where the time belongs',
+        { releasedAt: 'foo 1' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        // As text it would be the year 123; as a number, 1970.
+        'a number where the time belongs',
+        { releasedAt: 123 as never },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        'a time on 30 February',
+        { releasedAt: '2026-02-30T00:00:00.000Z' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        'a time in another zone',
+        { releasedAt: '2026-12-01T10:00:00+08:00' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        'a time before the year 1, which the database does not hold',
+        { releasedAt: '-100000-01-01T00:00:00Z' },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        'a symbol where the time belongs',
+        { releasedAt: Symbol('now') as never },
+        'the release has no time written as an instant in UTC',
+      ],
+      [
+        'a provider’s name with the character NUL in it',
+        { provider: { provider: 'some\u0000where', mode: 'simulated' } },
+        'the answer does not say which provider produced it, or in which mode',
+      ],
       [
         'no provider named',
         { provider: undefined },
@@ -491,6 +612,16 @@ describe('booking rules', () => {
           ...change,
         }),
       ).toBe(why);
+    });
+
+    it('agrees with a time written without a fraction, and a reference of exactly 100 characters', () => {
+      expect(
+        disbursementDisagreement(BOOKING, 'LN-000001', {
+          ...receipt(),
+          disbursementReference: 'D'.repeat(100),
+          releasedAt: '2026-12-01T02:00:00Z',
+        }),
+      ).toBeNull();
     });
   });
 
@@ -532,10 +663,31 @@ describe('booking rules', () => {
       },
     );
 
+    it('refuses a schedule with a place left empty, and does not throw', () => {
+      // Left empty, not set to nothing: `every` and `some` pass over such a
+      // place, and a loop over the schedule does not.
+      const account = answer();
+      const withAGap = [...account.schedule];
+      withAGap.length = 23;
+      withAGap.length = 24;
+      expect(23 in withAGap).toBe(false);
+
+      expect(
+        coreAnswerDisagreement(BOOKING, { ...account, schedule: withAGap }),
+      ).toBe('the schedule holds something that is not an instalment');
+      expect(
+        coreAnswerDisagreement(BOOKING, {
+          ...account,
+          schedule: new Array<RepaymentInstalment>(24),
+        }),
+      ).toBe('the schedule holds something that is not an instalment');
+    });
+
     it.each<[string, unknown]>([
       ['nothing', undefined],
       ['null', null],
       ['a sentence', 'released'],
+      ['a number', 15_000_000],
       ['a list', []],
     ])(
       'refuses %s where a release was expected, and does not throw',

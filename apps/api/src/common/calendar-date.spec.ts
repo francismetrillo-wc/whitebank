@@ -1,4 +1,4 @@
-import { isCalendarDate } from './calendar-date';
+import { isCalendarDate, isUtcInstant } from './calendar-date';
 
 describe('isCalendarDate', () => {
   it.each([
@@ -30,5 +30,59 @@ describe('isCalendarDate', () => {
     ['undefined', undefined],
   ])('refuses %s', (_label, value) => {
     expect(isCalendarDate(value)).toBe(false);
+  });
+});
+
+describe('isUtcInstant', () => {
+  it.each([
+    ['2026-12-01T02:00:00.000Z', '2026-12-01T02:00:00.000Z'],
+    ['2026-12-01T02:00:00Z', '2026-12-01T02:00:00.000Z'],
+    ['2026-12-01T02:00:00.5Z', '2026-12-01T02:00:00.500Z'],
+    ['2028-02-29T23:59:59.999Z', '2028-02-29T23:59:59.999Z'],
+    ['0001-01-01T00:00:00.000Z', '0001-01-01T00:00:00.000Z'],
+    ['9999-12-31T23:59:59.999Z', '9999-12-31T23:59:59.999Z'],
+  ])(
+    'accepts %s, which is read as exactly the instant %s',
+    (value, instant) => {
+      expect(isUtcInstant(value)).toBe(true);
+      expect(new Date(value).toISOString()).toBe(instant);
+    },
+  );
+
+  // Each of these is read as a date by Date.parse, or by new Date.
+  it.each<[string, unknown]>([
+    ['words with a number in them', 'foo 1'],
+    ['a number', 123],
+    ['30 February', '2026-02-30T00:00:00.000Z'],
+    ['hour 24', '2026-12-01T24:00:00Z'],
+    ['a time in another zone', '2026-12-01T02:00:00+08:00'],
+    ['a time that names no zone', '2026-12-01T02:00:00'],
+    ['a date without a time', '2026-12-01'],
+    ['a time without seconds', '2026-12-01T02:00Z'],
+    ['a space where the T belongs', '2026-12-01 02:00:00Z'],
+    ['a small z', '2026-12-01T02:00:00.000z'],
+    ['the year 0000', '0000-01-01T00:00:00Z'],
+    ['a time finer than a millisecond', '2026-12-01T02:00:00.123456Z'],
+    ['a year before the year 1', '-100000-01-01T00:00:00Z'],
+    ['a six-digit year', '+010000-01-01T00:00:00Z'],
+  ])('refuses %s, which JavaScript would read as a date', (_label, value) => {
+    expect(Number.isNaN(new Date(value as string).getTime())).toBe(false);
+    expect(isUtcInstant(value)).toBe(false);
+  });
+
+  it.each<[string, unknown]>([
+    ['minute 60', '2026-12-01T02:60:00Z'],
+    ['second 60', '2026-12-01T23:59:60Z'],
+    ['month 13', '2026-13-01T02:00:00Z'],
+    ['a date in words', '1 December 2026, two in the morning'],
+    ['a fraction with no digits', '2026-12-01T02:00:00.Z'],
+    ['text after the instant', '2026-12-01T02:00:00Z\n'],
+    ['nothing', ''],
+    ['null', null],
+    ['undefined', undefined],
+    ['a date object', new Date('2026-12-01T02:00:00Z')],
+    ['a symbol', Symbol('2026-12-01T02:00:00Z')],
+  ])('refuses %s', (_label, value) => {
+    expect(isUtcInstant(value)).toBe(false);
   });
 });

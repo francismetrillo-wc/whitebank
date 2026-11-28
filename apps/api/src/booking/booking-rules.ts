@@ -6,7 +6,7 @@ import type {
 } from '@whitebank/contracts';
 import type { ApplicationStatus } from '../applications/application.types';
 import type { StaffRole } from '../auth/staff';
-import { isCalendarDate } from '../common/calendar-date';
+import { isCalendarDate, isUtcInstant } from '../common/calendar-date';
 
 /**
  * The rules of a booking, as pure functions: values in, an answer out. No
@@ -127,12 +127,31 @@ const PROVIDER_MODES: readonly string[] = ['simulated', 'sandbox', 'live'];
 
 /**
  * An answer comes from outside lending, so nothing about its shape is
- * assumed: not that it is an object, and not that the entries of its
- * schedule are. Whatever it is, the functions below return a sentence and
- * never throw, so a faulty provider cannot fail the request that asked it.
+ * assumed: not that it is an object, not that the entries of its schedule
+ * are, and not that a value is of the kind its name promises. Whatever
+ * value they are given, the functions below return a sentence and do not
+ * throw, so a faulty provider cannot fail the request that asked it. (Only
+ * a property that throws when it is read could make them throw, and no
+ * data does that.)
  */
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The longest reference or provider name lending stores. */
+export const MAX_NAME_LENGTH = 100;
+
+/**
+ * Text lending can store and show as a reference or as a provider's name:
+ * not empty, not long, and with no control character in it. PostgreSQL
+ * refuses the character NUL in text, and none of the others has a place in
+ * a reference. An answer is refused here, as one that does not agree,
+ * rather than by the database while the loan is being stored.
+ */
+const isName = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length > 0 &&
+  value.length <= MAX_NAME_LENGTH &&
+  !/\p{Cc}/u.test(value);
 
 /**
  * The mode an answer states for its provider, when it states one that
@@ -152,11 +171,10 @@ export function statedProviderMode(answer: unknown): ProviderMode | null {
  * stored: every record of a loan names its provider and its mode.
  */
 const isLabelled = (label: unknown): boolean =>
-  typeof label === 'object' &&
-  label !== null &&
-  typeof (label as { provider?: unknown }).provider === 'string' &&
-  (label as { provider: string }).provider.length > 0 &&
-  PROVIDER_MODES.includes((label as { mode?: unknown }).mode as string);
+  isRecord(label) &&
+  isName(label.provider) &&
+  typeof label.mode === 'string' &&
+  PROVIDER_MODES.includes(label.mode);
 
 /** A whole number of centavos that JavaScript holds exactly, not negative. */
 const isAmount = (value: unknown): value is number =>
@@ -186,10 +204,11 @@ const sum = (values: number[]): number =>
  * ADR-001: the interest figure itself, the monthly spacing of the dates and
  * the way the parts are split are the core's, and its own tests guard them.
  *
- * An answer that is not well formed at all (not an account, a schedule
- * with something in it that is not an instalment, no account reference,
- * no provider and mode) is refused the same way, before the seven points.
- * The function never throws, whatever it is given.
+ * An answer that is not well formed at all (not an account; a schedule
+ * with something in it that is not an instalment, a place left empty
+ * included; no account reference that can be stored; no provider and
+ * mode) is refused the same way, before the seven points. The function
+ * does not throw, whatever value it is given.
  *
  * The sentence returned says which point failed and never an amount, so it
  * can be logged.
@@ -199,8 +218,10 @@ export function coreAnswerDisagreement(
   account: LoanAccount,
 ): string | null {
   if (!isRecord(account)) return 'the answer is not an account';
+  // A copy has an entry for every place, so a place left empty in the
+  // schedule is seen here and is not skipped.
   const schedule: readonly unknown[] = Array.isArray(account.schedule)
-    ? account.schedule
+    ? Array.from(account.schedule as readonly unknown[])
     : [];
   if (!schedule.every(isRecord)) {
     return 'the schedule holds something that is not an instalment';
@@ -222,11 +243,8 @@ export function coreAnswerDisagreement(
   if (!amounts.every(isAmount)) {
     return 'an amount is not a whole number of centavos, or is negative';
   }
-  if (
-    typeof account.accountReference !== 'string' ||
-    !account.accountReference
-  ) {
-    return 'the account has no reference';
+  if (!isName(account.accountReference)) {
+    return 'the account has no reference that can be stored';
   }
   if (!isLabelled(account.provider)) {
     return 'the answer does not say which provider produced it, or in which mode';
@@ -301,7 +319,10 @@ export function coreAnswerDisagreement(
 /**
  * What is wrong with the disbursement service's answer, or null when it
  * agrees: the amount released is the booking's principal, and the account
- * is the one the core returned.
+ * is the one the core returned. An answer that is not well formed (not a
+ * release; no reference that can be stored; no time written as an instant
+ * in UTC; no provider and mode) is refused the same way. The function does
+ * not throw, whatever value it is given.
  */
 export function disbursementDisagreement(
   booking: BookedTerms,
@@ -318,14 +339,12 @@ export function disbursementDisagreement(
   if (receipt.accountReference !== accountReference) {
     return 'the release names another account';
   }
-  if (
-    typeof receipt.disbursementReference !== 'string' ||
-    !receipt.disbursementReference
-  ) {
-    return 'the release has no reference';
+  if (!isName(receipt.disbursementReference)) {
+    return 'the release has no reference that can be stored';
   }
-  if (Number.isNaN(Date.parse(receipt.releasedAt))) {
-    return 'the release has no time';
+  // Not Date.parse, which reads much that is not a time as one.
+  if (!isUtcInstant(receipt.releasedAt)) {
+    return 'the release has no time written as an instant in UTC';
   }
   if (!isLabelled(receipt.provider)) {
     return 'the answer does not say which provider produced it, or in which mode';

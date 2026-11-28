@@ -1441,6 +1441,92 @@ the reviewers nor the walk used a browser.
 
 ---
 
+## 2026-11-28 · A second look at booking's fixes, and what its notes led to
+
+Two agents on Sonnet that had written none of the code read the commit that
+fixed what the six reviews found: one the API, one the console and the
+documents. A finding marked blocking would have gone to a further agent to
+be challenged.
+
+**Result.** Both approve: no blocking finding, eleven notes. Several notes
+said of an input that a real provider could not produce it. The AI tried
+them before setting them aside, and three were real.
+
+1. **A reference the database cannot hold failed the request.** The checks
+   took any text that was not empty as a reference, or as a provider's
+   name. PostgreSQL refuses the character NUL in text. With one in the
+   disbursement reference, or in the provider's name, the answer passed
+   the check and the loan could then not be stored: status 500, on every
+   attempt, with no failure recorded. With one in the core's account
+   reference, the failure was put down to the disbursement service, which
+   had only been asked about an account it could not keep. A reference or
+   a name now has to be text of 1 to 100 characters with no control
+   character in it; anything else is an answer that does not agree.
+2. **A release time that was not a time was stored as one.** The check
+   used `Date.parse`, which reads "foo 1" as a day in 2001, 30 February as
+   2 March, and text without a zone as local time. A release with the
+   words "foo 1" for its time was booked, with a time nobody had stated.
+   The time now has to be an instant written as ISO 8601 in UTC, to the
+   millisecond at most: what the port's contract says, and what lending
+   stores exactly as written.
+3. **A schedule with a place left empty made the check throw.** This one
+   cannot arrive as JSON. It is closed all the same, because the function
+   says it does not throw.
+
+Shown to matter: with each guard removed in turn, the tests named for it
+fail; the HTTP-level ones with status 500, with a loan booked that should
+not be, or with the wrong service named.
+
+**Also taken from the notes.**
+
+- The calculation's own Decimal now takes every setting it does not name
+  from the library's defaults, not from the shared one as it stood when the
+  file was loaded. A test loads the file against a copy of the library
+  whose largest exponent was lowered first, where 15000000 is Infinity,
+  and gets the same schedule; without the setting it fails.
+- The core's limit on the total to repay is tested at the limit and one
+  centavo over it: a principal of 9006298624878503 centavos for a month at
+  one basis point totals 9007199254740991 exactly and is accepted, and one
+  centavo more is refused. The earlier case, called "just over", was far
+  over; it is renamed. Removing one from the limit, or adding one, fails a
+  test each way.
+- The test helper that puts a fault into the history table removes its
+  function also when the trigger could not be created.
+- The specification said nothing of an answer that is not well formed, or
+  of an act refused for too many requests. It now has one more requirement
+  and four more scenarios, 138 in all, and the task list names each.
+
+**Left as it is.** A 400 from a booking act would be shown as "the
+application has changed"; the console sends nothing with an act, so it
+cannot cause one. An answer whose reference is already stored for another
+loan still fails the request: only the database can know, and ADR-004
+lists it. A value that throws when it is read would still make a check
+throw; no data does that.
+
+**After this.** 578 unit tests and 542 HTTP-level tests in the API, 555 in
+the console, lint, type-check and both builds, with every task running at
+once.
+
+The booking walk, as four users against a copy of the stack started from
+nothing, passes 116 of 116 checks. By scenario: each loan operations role
+is offered Bookings (5), an empty list (2), the simulation page with four
+services (8), Maria Santos from application to booked loan (2 + 4 + 13),
+the Bookings list (2), what a booking is waiting for (2 + 2), a page that
+is not offered (5, and 3 more with the booking awaiting its check), the two
+confirmation pages (7 + 5), who else sees the loan (2), Joel Reyes from
+referral to booked loan (10), his 36 instalments read from the page (8), a
+core banking timeout and its retry (19), a disbursement outage and a retry
+by the booking's maker (5), a second check of a booked loan refused (6),
+the page an act refused for too many requests leads to (2), the other roles
+(4). The main stack was then rebuilt on the same code.
+
+**Limits of this evidence.** The same as before: no browser. The walk
+checks the page that an act refused for too many requests leads to, not
+the refusal itself, since provoking one would have the rest of the walk
+refused too; that a 429 leads to that page is a unit test of the action.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

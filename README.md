@@ -258,6 +258,10 @@ returned: lending holds no formula. It does check the answer before it
 stores anything: the same terms as the booking, a total that is the
 principal plus the interest, as many instalments as months, each the sum of
 its parts, parts that add up. An answer that does not agree is not stored.
+An answer that is not well formed is treated the same way: text where an
+account belongs, a reference the database could not hold, a release time
+that is not a time. The booking fails and says so; the request does not
+fail.
 What that check cannot tell is whether the interest figure itself is right;
 the simulated core's own tests (`repayment-schedule.spec.ts`) are the guard
 for that.

@@ -670,6 +670,12 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
         'has an opening date in the year 0000',
         (account) => ({ ...account, openedOn: '0000-12-01' }),
       ],
+      [
+        // PostgreSQL refuses the character NUL in text. The answer is
+        // refused before the disbursement service is asked about it.
+        'has an account reference that cannot be stored',
+        (account) => ({ ...account, accountReference: 'LN-\u0000001' }),
+      ],
     ])(
       'fails the booking, and does not fail the request, when the core’s answer %s',
       async (_label, change) => {
@@ -710,6 +716,24 @@ describe('Booking (HTTP, real PostgreSQL)', () => {
         }),
       ],
       ['is nothing at all', () => null],
+      [
+        // Stored unread, each of the next two would be refused by the
+        // database while the loan is stored, and the request would fail.
+        'has a reference that cannot be stored',
+        (receipt) => ({ ...receipt, disbursementReference: 'DSB-\u0000001' }),
+      ],
+      [
+        'names a provider whose name cannot be stored',
+        (receipt) => ({
+          ...receipt,
+          provider: { provider: 'some\u0000where', mode: 'simulated' },
+        }),
+      ],
+      [
+        // Date.parse reads this as a day in 2001; it is not a time.
+        'has words where its time belongs',
+        (receipt) => ({ ...receipt, releasedAt: 'foo 1' }),
+      ],
     ])(
       'fails the booking, and does not fail the request, when the disbursement service’s answer %s',
       async (_label, change) => {

@@ -65,7 +65,10 @@ when the first call's answer was lost.
   lending would refuse. The disbursement service's answer is checked before
   the loan is stored (the booking's principal, the core's account). An
   answer that does not agree is not stored, and the booking fails saying
-  so.
+  so. An answer that is not well formed is one that does not agree: not an
+  account or a release at all, or holding a reference, a name or a time
+  that could not be stored as it was written. It fails the booking, not
+  the request (R7).
 
 ## Consequences
 Easier: the answer to "what if it is sent twice" is the same in every case,

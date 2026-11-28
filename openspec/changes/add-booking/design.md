@@ -190,6 +190,28 @@ That is comparison and addition, not a formula. It is one pure function in
 amount is the booking's principal, and the account is the one the core
 returned.
 
+**What an answer has to be before it is compared.** An answer comes from
+outside lending, so nothing about its shape is assumed, and an answer that
+is not well formed is an answer that does not agree. The same two
+functions refuse, before they compare anything:
+
+- an answer that is not an account, or not a release, at all;
+- a schedule that holds something that is not an instalment, a place left
+  empty included;
+- a reference, or a provider's name, that is empty, not text, longer than
+  100 characters, or holds a control character (PostgreSQL refuses the
+  character NUL in text);
+- a release time that is not an instant written as ISO 8601 in UTC, to
+  the millisecond at most. `Date.parse` does not decide this: it reads
+  "foo 1" as a date and 30 February as 2 March;
+- no provider, or a mode that does not exist.
+
+Neither function throws, whatever value it is given, so a faulty provider
+fails the booking and never the request. Whatever lending would store from
+an answer has been read by then; the database is not the first to refuse
+it. What is stored about the failure is read too: its mode is the answer's
+own when that is a mode that exists, and `simulated` otherwise.
+
 What the check establishes is that the answer is consistent with itself
 and carries the booking's terms. It does not establish that the core
 applied the rules of ADR-001. A core that returned too little interest,

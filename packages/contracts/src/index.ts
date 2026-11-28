@@ -181,7 +181,10 @@ export interface DisbursementReceipt {
   readonly disbursementReference: string;
   readonly accountReference: string;
   readonly amountCentavos: number;
-  /** ISO 8601, UTC: when the provider released the funds. */
+  /**
+   * When the provider released the funds: ISO 8601 in UTC, to the
+   * millisecond at most, for example 2026-12-01T02:00:00.000Z.
+   */
   readonly releasedAt: string;
 }
 

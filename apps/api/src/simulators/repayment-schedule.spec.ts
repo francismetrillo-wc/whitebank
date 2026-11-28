@@ -20,6 +20,10 @@ import {
  * R4 and R5.
  */
 
+/** The library and this file's subject, as a test loads them afresh. */
+type DecimalLibrary = typeof import('decimal.js');
+type ScheduleFile = typeof import('./repayment-schedule');
+
 const terms = (
   principalCentavos: number,
   tenorMonths: number,
@@ -313,9 +317,16 @@ describe('repayment schedule (simulated core banking)', () => {
       ],
       [
         // The product fits; the interest of 900719925474 on top of the
-        // principal does not.
-        'terms whose total is just over the largest exact number',
+        // principal does not, by far.
+        'terms whose product fits and whose total is far over the largest exact number',
         terms(LARGEST - 1, 1, 1),
+      ],
+      [
+        // 9006298624878504 at 1 basis point for a month: the product fits,
+        // the interest is 900629862488 (900629862487.8504 rounded up), and
+        // the total is 9007199254740992: one more than the limit.
+        'terms whose total is one more than the largest exact number',
+        terms(9_006_298_624_878_504, 1, 1),
       ],
       [
         'a principal that is not a number held exactly, at a rate of zero',
@@ -342,6 +353,12 @@ describe('repayment schedule (simulated core banking)', () => {
         terms(1_416_003_655_831, 1, 6_361),
       ],
       [
+        // One centavo less of principal than the terms refused above: the
+        // same interest, and a total of 9007199254740991 exactly.
+        'terms whose total is exactly the largest exact number',
+        terms(9_006_298_624_878_503, 1, 1),
+      ],
+      [
         'the largest principal there is, at a rate of zero',
         terms(LARGEST, 1, 0),
       ],
@@ -361,6 +378,22 @@ describe('repayment schedule (simulated core banking)', () => {
       expect(schedule.interestCentavos).toBe(900_719_925_474);
       expect(schedule.totalRepayableCentavos).toBe(2_316_723_581_305);
     });
+
+    it('calculates the largest total exactly: 900629862487.8503 rounds up, and the total is the largest exact number', () => {
+      const schedule = repaymentSchedule(terms(9_006_298_624_878_503, 1, 1));
+
+      expect(schedule.interestCentavos).toBe(900_629_862_488);
+      expect(schedule.totalRepayableCentavos).toBe(LARGEST);
+      expect(schedule.instalments).toEqual([
+        {
+          number: 1,
+          dueDate: expect.any(String) as string,
+          principalCentavos: 9_006_298_624_878_503,
+          interestCentavos: 900_629_862_488,
+          amountCentavos: LARGEST,
+        },
+      ]);
+    });
   });
 
   it('is the only code that holds the formula, and divides no number by a number', () => {
@@ -379,8 +412,10 @@ describe('repayment schedule (simulated core banking)', () => {
     expect(source).not.toMatch(/Math\.(floor|round|ceil|trunc)/);
     expect(source).toContain('Decimal.ROUND_HALF_UP');
     expect(source).not.toMatch(/Decimal\.(set|config)\(/);
-    // Its Decimal is its own, with its settings fixed in this file.
+    // Its Decimal is its own, with its settings fixed in this file, and
+    // every setting not named there is the library's own.
     expect(source).toMatch(/Decimal\.clone\(\{\s*precision: 20,/);
+    expect(source).toMatch(/Decimal\.clone\(\{[^}]*\bdefaults: true,/);
     expect(source).not.toMatch(/new Decimal\(/);
   });
 
@@ -401,5 +436,36 @@ describe('repayment schedule (simulated core banking)', () => {
     } finally {
       Shared.set(before);
     }
+  });
+
+  it('takes no setting from the shared decimal.js, not even one changed before this file was loaded', () => {
+    jest.isolateModules(() => {
+      // A copy of the library for this test alone, changed before the
+      // schedule's file is loaded against it. With a largest exponent of 3,
+      // an amount of 15000000 is Infinity.
+      const library = jest.requireActual<DecimalLibrary>('decimal.js');
+      library.Decimal.set({
+        precision: 5,
+        rounding: library.Decimal.ROUND_DOWN,
+        maxE: 3,
+        minE: -3,
+      });
+      expect(new library.Decimal(15_000_000).isFinite()).toBe(false);
+
+      const loadedAfter = jest.requireActual<ScheduleFile>(
+        './repayment-schedule',
+      );
+
+      expect(
+        loadedAfter.repaymentSchedule(terms(15_000_000, 24, 120)),
+      ).toMatchObject({
+        interestCentavos: 4_320_000,
+        totalRepayableCentavos: 19_320_000,
+      });
+      expect(
+        loadedAfter.repaymentSchedule(terms(1_416_003_655_831, 1, 6_361))
+          .interestCentavos,
+      ).toBe(900_719_925_474);
+    });
   });
 });
