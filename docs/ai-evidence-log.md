@@ -1170,6 +1170,104 @@ more), 450 in the console; lint and both builds pass.
 
 ---
 
+## 2026-11-28 · Booking: the proposal (change `add-booking`)
+
+**Task.** Specify the fifth and last slice before any code: a booking made
+by one person and checked by another, a loan account and an exact schedule
+from a simulated core banking service, one disbursement, no duplicates
+whatever is repeated or fails, a failure that can be retried, and the pages
+for loan operations.
+
+**Context given.** The approved build plan and its open questions about
+this slice, the brief's required capabilities, the three ADRs, the six main
+specs and the code of the first four slices.
+
+**What the AI produced.** A proposal with its assumptions numbered, a
+design note, a new decision record (ADR-004: a booking is idempotent end to
+end), one new spec and changes to four existing ones, and a task list
+naming every scenario. It ended with 134 scenarios and 14 assumptions; it
+began with 95 and 10.
+
+**Independent check: four rounds, and what each found.** Every verifier was
+a separate agent on Sonnet, read-only, told to judge and not to fix. From
+the second round on, every blocking finding was given to a further agent
+whose only job was to find out whether it was true.
+
+1. **REJECT** (one verifier, four blocking findings, all real). A scenario
+   expected "not found" where the caller's role is refused first; nothing
+   said a stored loan account names its simulated provider; nothing said
+   what the simulators do when two calls with one key arrive together; the
+   dates of a loan booked by a retry on a later day were undecided.
+2. **REJECT** (four verifiers, each on one aspect: money and dates,
+   idempotency and failure, consistency with what exists, completeness).
+   Three distinct findings, each confirmed:
+   - **The order of the two calls was never stated.** A scenario promised
+     that no funds are released for a core answer that does not agree, and
+     nothing in the plan made that true: read as written, the funds went
+     out first. The plan now asks the core first, checks its answer at
+     once, and asks for the funds only if it agrees. This was the finding
+     that mattered most, and all four verifiers raised it independently.
+   - A sentence said a refused act calls no service. A check that loses a
+     race is refused after it has called both.
+   - The triggers that keep a loan's records unchanged had no scenario, so
+     they would have shipped untested.
+3. **REJECT** (the same four aspects). Both larger findings of round two
+   were judged resolved. Four new or remaining ones, each confirmed:
+   - The sentence about a refused act was still too wide. Corrected in the
+     other documents, it had been left as it was in the requirement itself.
+     An honest record: the AI's first correction was incomplete.
+   - **The simulated core's own limit did not guarantee exact amounts.** It
+     bounded one product, so a principal near the largest exact integer was
+     accepted and its total to repay was not exact. A scenario also
+     expected an impossible date to be refused, which no stated rule did.
+     Both came from text added in answer to round two.
+   - One scenario's starting point could not be stored: it broke the
+     database's own rule that a maker does not check.
+   - Nothing said what a booking's latest failure is once a retry has
+     booked the loan. It is now kept, and the page shows it as an earlier
+     attempt.
+4. **APPROVE**, by three verifiers: one on whether each earlier finding was
+   really resolved, one on whether the corrections had broken anything (it
+   read the differences line by line), one reading the whole plan fresh.
+   None raised a blocking finding. Twenty notes, the useful ones applied
+   afterwards: a range of years for an opening date, a check that a due
+   date is a date, the amounts the simulated disbursement refuses, and
+   several places where a task did not say how its test is set up.
+
+Some findings that a second agent judged true but not blocking were
+corrected anyway. One was a scenario that accepted either of two outcomes
+of a race, so that the unusual outcome might never run. It is now two
+scenarios with a fixed sequence: a stand-in for the core keeps one call
+waiting while another fails.
+
+**What this cost and what it bought.** Four rounds, 28 agent runs. No
+finding was about arithmetic: every figure and date was recalculated by
+hand in three rounds and was right each time. What the rounds found were
+gaps between documents, and one real hazard: money released against an
+account lending would then refuse. That one was found before any code.
+
+**Decided by the AI in closing the gaps, for the engineer to accept or
+change.** The core is asked first and the funds only for an answer that
+agrees. A result is stored only if the application still has the status
+the act needs, so a check that succeeded can lose to one that failed, and a
+retry then completes it. A service whose answer does not agree is told
+apart from one that did not answer, and its wording does not promise that a
+retry will help. A booking keeps its key, its terms and its maker, by a
+database trigger. The simulated core accepts a rate of zero.
+
+**Whose decision.** The engineer's: that the build be finished without
+stopping to ask, and, in this session, a mode that asks for independent
+multi-agent checks. Awaiting the engineer: the fourteen assumptions in the
+proposal.
+
+**Limits of this evidence.** A plan that four verifiers approve is a plan
+without the defects they looked for. Lending cannot check the interest
+figure the core returns without holding the formula itself, which ADR-001
+rules out; the plan says so, and the guard is the simulated core's own
+tests.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
