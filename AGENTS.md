@@ -69,7 +69,8 @@ built-in `/code-review`.
 ## Commits and PRs
 - Commits: Conventional Commits, for example `feat(decisioning): add knockout rules`
 - PR title: `<change-id>: <what changed>`, for example `add-credit-decision: automated decision with reason codes`
-- Agents never approve or merge. Commit or push only when asked.
+- The engineer has delegated committing, pushing, opening pull requests and merging them to the agent (decided 28 November 2026). The agent merges a pull request only when its CI check is green and the spec review and the code review, each by an agent that did not write the code, have no open blocker.
+- An agent never approves a pull request. An approval is a person's.
 
 ## Output requirements
 State the specs relied on, the change folder, the tasks done, the tests run

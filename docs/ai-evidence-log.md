@@ -697,6 +697,34 @@ run is the first run under load, and it is the one that counts.
 
 ---
 
+## 2026-11-28 · The engineer delegates committing and merging
+
+**Decision, the engineer's.** Until now the working method had a person
+merge every pull request, and the agent guide said "Agents never approve or
+merge. Commit or push only when asked." On 28 November the engineer gave
+the AI permission to commit and to merge. The guide was changed the same
+day to say so.
+
+**What the AI will do with it.** Commit a slice, open its pull request, and
+merge it, without asking each time, but only when the pull request's CI
+check is green and the two independent reviews have no open blocker. It
+does not approve pull requests.
+
+**What this changes about the evidence.** A person's reading of each diff
+was a step the process guaranteed. It no longer is. From this point, what
+stands between AI-written code and the main branch is: the proposal
+verifier before any code, the spec review and the code review by agents
+that did not write it, the automated tests, CI, and this log. Whether and
+when the engineer reads a diff is the engineer's to record, and nothing in
+this log should be read as saying that it happened.
+
+**First use.** Pull requests #2 (staff sign-in) and #3 (application
+capture) were merged by the AI on this instruction. Their descriptions,
+which had said the engineer's review would happen on the pull request, were
+corrected before merging.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
