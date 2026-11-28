@@ -3,6 +3,7 @@ import {
   book,
   expectNoSidewaysScroll,
   part,
+  shown,
   signInAs,
   status,
   submitFor,
@@ -53,6 +54,13 @@ test.describe("Journey: a loan approved automatically and booked (Maria Santos)"
     await expect(part(page, "booking-waiting")).toContainText(
       "loan operations supervisor",
     );
+    // Nor does the address of the check's page get them there.
+    await page.goto(`${application.path}/booking/check`);
+    await expect(page).toHaveURL(new RegExp(`${application.path}$`));
+    await expect(
+      page.getByRole("button", { name: "Confirm, check and book" }),
+    ).toHaveCount(0);
+    await expect(status(page)).toHaveText("Awaiting booking check");
 
     // The supervisor checks it, which books the loan.
     await signInAs(page, "ella");
@@ -89,7 +97,10 @@ test.describe("Journey: a loan approved automatically and booked (Maria Santos)"
     await part(page, "replay-link").click();
 
     await expect(page).toHaveURL(/replay=/);
-    await expect(page.getByText(/same result|matches/i).first()).toBeVisible();
+    await expect(
+      shown(page.getByText("it matches the stored decision")),
+    ).toBeVisible();
+    await expect(shown(page.getByText("does NOT match"))).toHaveCount(0);
   });
 
   test("declines Ramon Cruz at once, with the reason, and offers nothing further", async ({

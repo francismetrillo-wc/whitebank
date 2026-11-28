@@ -37,7 +37,10 @@ test.describe("Staff console: signing in", () => {
     await field(page, "Password").fill("not-the-password");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
-    await expect(part(page, "sign-in-error")).toBeVisible();
+    // One sentence for a wrong username and a wrong password alike.
+    await expect(part(page, "sign-in-error")).toHaveText(
+      "The username or password is not correct.",
+    );
     await expect(page).toHaveURL(/\/sign-in/);
     await expect(part(page, "current-user-name")).toHaveCount(0);
   });
@@ -70,15 +73,12 @@ test.describe("Staff console: signing in", () => {
   }) => {
     await page.goto("/sign-in");
     await page.getByRole("button", { name: /Ella Reyes/ }).click();
-    // Choosing a name fills in the username; the password is typed.
-    if (
-      !(await part(page, "current-user-name")
-        .isVisible()
-        .catch(() => false))
-    ) {
-      await field(page, "Password").fill(password);
-      await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    }
+
+    // Choosing a name fills in both fields; it does not sign in by itself.
+    await expect(field(page, "Username")).toHaveValue(STAFF.ella.username);
+    await expect(field(page, "Password")).toHaveValue(password);
+    await expect(part(page, "current-user-name")).toHaveCount(0);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
     await expect(part(page, "current-user-name")).toHaveText("Ella Reyes");
   });

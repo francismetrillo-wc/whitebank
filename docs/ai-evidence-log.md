@@ -1814,8 +1814,8 @@ after: nothing sent, then the draft saved.
 
 **Browser tests of every flow, asked for by the engineer.** The engineer
 asked for all flows to be automated in a visible browser. `qa/tests` now
-holds 28 tests of the console, run at desktop and at phone size, with the
-5 tests of the API's foundation: 61 in all. They sign in as each role;
+holds 35 tests of the console, run at desktop and at phone size, with the
+5 tests of the API's foundation: 75 in all. They sign in as each role;
 capture, change and submit an application; take a loan approved
 automatically to a booked loan with its exact amounts; take a referred loan
 through an override that needs a reason, an approval within an authority
@@ -1823,15 +1823,38 @@ limit and booking, to a schedule whose last instalment differs; block an
 approver above their authority, who escalates; decline and return as an
 approver; refer when the bureau is down and decide when the decision is
 run again; and fail a booking on a core banking timeout and on a
-disbursement outage, each retried to one booked loan. All 61 pass in a
+disbursement outage, each retried to one booked loan. All 75 pass in a
 visible browser. At phone size the header wraps and no page scrolls
 sideways, which had been changed without being seen.
 
 **Corrected in the tests, not in the console.** Three of the new tests
 expected the wrong thing on their first run (a capital letter, a sentence
 that sits one element higher, a marker the sign-in page does not carry).
-The four tests of the old start page, which no longer exists in that form,
-are removed.
+The seven tests of the start page had been failing since sign-in was built,
+unnoticed while browser tests were paused: they opened the page without
+signing in. They sign in now.
+
+**An independent look, before merge.** Two agents on Sonnet, one on the
+fix, one on the browser tests and the documents. The first approves. The
+second rejects, on two statements that were false: this entry said four
+tests of the start page were removed because the page no longer existed,
+when there were seven and the page does exist; and three documents still
+said browser QA was paused. Both are corrected. From its notes, tests that
+could have passed on a broken console now cannot: choosing a demo user is
+checked to fill in both fields; a replay is checked for the sentence that
+says it matches; a confirmation page is checked to name the application and
+say what the act does; whoever submitted a booking is checked not to reach
+the check by its address; and a failure a test leaves armed is set back
+before it is reported, so that it cannot fail the next test.
+
+**A test that passed only when slowed down.** Run to be watched, each
+action is slowed a little, and everything passed. Run at full speed by
+`pnpm qa`, one test failed at both sizes: it pressed Save changes and left
+the page before the save was done, because the notice it waited for was
+already there from an earlier save. The console was right; the test now
+waits for the change itself. It is the timing lesson of the entry before
+this one again, in a new place, and the reason the report is written from
+a run at full speed.
 
 **Limits of this evidence.** The browser tests run against the stack on
 the engineer's machine and leave their applications in its database. They

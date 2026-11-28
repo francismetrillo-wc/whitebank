@@ -80,12 +80,14 @@ test.describe("Staff console: capturing an application", () => {
     const draft = await saveDraft(page, "Maria Santos", "150,000", "24");
     await field(page, "Amount (₱)").fill("175,000");
     await page.getByRole("button", { name: "Save changes" }).click();
-    await expect(part(page, "saved-notice")).toBeVisible();
+    // The change is in the history once it has been saved. (The notice
+    // that a draft was saved is no sign of it: it is already on the page
+    // from the first save, and leaving before this one is done loses it.)
+    await expect(part(page, "case-history")).toContainText("₱175,000.00");
+    await expect(part(page, "case-history")).toContainText("₱150,000.00");
 
     await page.goto(draft.path);
     await expect(field(page, "Amount (₱)")).toHaveValue("175,000.00");
-    await expect(part(page, "case-history")).toContainText("₱150,000.00");
-    await expect(part(page, "case-history")).toContainText("₱175,000.00");
   });
 
   test("refuses an amount above the product's limit, naming the limit, and keeps what was typed", async ({

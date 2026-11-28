@@ -143,6 +143,12 @@ export async function takeAct(
 ): Promise<void> {
   await page.goto(application.path);
   await page.getByRole("link", { name: link, exact: true }).click();
+  // The page for an act names the application and says what the act does,
+  // and nothing has happened yet.
+  await expect(
+    page.getByRole("heading", { name: new RegExp(application.reference) }),
+  ).toBeVisible();
+  await expect(part(page, "act-consequence")).not.toBeEmpty();
   await expect(page.getByRole("button", { name: confirm })).toBeVisible();
   await page.getByRole("button", { name: confirm }).click();
   await page.waitForURL((url) => url.pathname === application.path);
@@ -179,11 +185,23 @@ export async function armFailure(
   await expect(part(page, "simulation-notice")).toBeVisible();
 }
 
-/** Every simulated service answers normally: no failure is left armed. */
+/**
+ * Every simulated service answers normally: no failure is left armed.
+ *
+ * A failure a test left armed would be used up by whichever test next
+ * calls that service, and fail it for a reason that is not its own. So
+ * anything still armed is first set back, and only then reported.
+ */
 export async function expectNothingArmed(page: Page): Promise<void> {
   await page.goto("/simulation");
   await expect(part(page, "simulated-service")).toHaveCount(4);
-  for (const text of await part(page, "next-call").allInnerTexts()) {
-    expect(text).toBe("Answers normally");
+  const leftArmed: string[] = [];
+  for (const card of await part(page, "simulated-service").all()) {
+    const next = await card.getByTestId("next-call").innerText();
+    if (next === "Answers normally") continue;
+    leftArmed.push(next);
+    await card.getByRole("button", { name: "Answer normally" }).click();
+    await expect(card.getByTestId("next-call")).toHaveText("Answers normally");
   }
+  expect(leftArmed, "a simulated failure was left armed").toEqual([]);
 }
