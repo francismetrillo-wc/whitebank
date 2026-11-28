@@ -56,6 +56,10 @@ export class CaseHistoryEntryEntity {
   @Column({ type: 'jsonb', default: () => "'[]'" })
   changes!: FieldChange[];
 
+  /** True when the entry rests on what a simulated service returned. */
+  @Column({ type: 'boolean', default: false })
+  simulated!: boolean;
+
   @Column({ name: 'occurred_at', type: 'timestamptz' })
   occurredAt!: Date;
 }

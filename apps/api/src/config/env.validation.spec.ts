@@ -17,6 +17,22 @@ describe('validateEnv', () => {
 
     expect(env.PORT).toBe(3001);
     expect(env.RATE_LIMIT_PER_MINUTE).toBe(600);
+    expect(env.PROVIDER_TIMEOUT_MS).toBe(3000);
+  });
+
+  it.each(['0', '-1', 'soon', '2.5'])(
+    'refuses a waiting time of %j for external services',
+    (value) => {
+      expect(() =>
+        validateEnv({ ...valid, PROVIDER_TIMEOUT_MS: value }),
+      ).toThrow(/PROVIDER_TIMEOUT_MS/);
+    },
+  );
+
+  it('accepts a waiting time given in milliseconds', () => {
+    expect(
+      validateEnv({ ...valid, PROVIDER_TIMEOUT_MS: '250' }).PROVIDER_TIMEOUT_MS,
+    ).toBe(250);
   });
 
   it('refuses to start without APP_ENV: the environment is never assumed', () => {

@@ -12,6 +12,7 @@ import {
   toApiValues,
 } from "@/lib/application-form";
 import type { Application } from "@/lib/applications";
+import type { RunProblem } from "@/lib/decisions";
 import { applicationApiPath } from "@/lib/lending";
 import { ApiProblem } from "@/lib/problems";
 import { callApiAsUser } from "@/lib/session";
@@ -128,6 +129,13 @@ export async function submitApplicationAction(
       if (page && error.problem.type === "/problems/wrong-state") {
         redirect(page);
       }
+      // The service failed part of the way. An application is submitted and
+      // then decided, so it may be submitted and not decided, or not
+      // submitted at all. Only the application's own page knows which: show
+      // it, and claim neither.
+      if (page && error.problem.status >= 500) {
+        redirect(`${page}?submit=failed`);
+      }
       const ruleNotMet = error.problem.status === 422;
       return {
         message: ruleNotMet
@@ -146,4 +154,42 @@ export async function submitApplicationAction(
     throw error;
   }
   redirect(`${page}?submitted=1`);
+}
+
+/**
+ * Runs the decision for an application: one whose decision did not run when
+ * it was submitted, or was made without a service. Whether that is allowed
+ * is the API's to say, each time. However the request ends, the officer is
+ * shown the application as it now is, with one sentence about what
+ * happened.
+ */
+export async function runDecisionAction(applicationId: string): Promise<void> {
+  let apiPath: string;
+  try {
+    apiPath = applicationApiPath(applicationId);
+  } catch {
+    // Not shaped like an id: there is no application page to go back to.
+    redirect("/applications");
+  }
+  const page = apiPath.replace(/^\/api/, "");
+
+  // Set only when the run did not go through. A run that worked needs no
+  // word from the address: the page shows the decision it produced.
+  let problem: RunProblem | null = null;
+  try {
+    await callApiAsUser<Application>(`${apiPath}/decision`, { method: "POST" });
+  } catch (error) {
+    if (error instanceof ApiProblem) {
+      const { status, type } = error.problem;
+      if (type === "/problems/wrong-state") problem = "refused";
+      else if (status >= 500) problem = "failed";
+      // Not found, or not this role's to do: the application's page says so.
+      else redirect(page);
+    } else if (isUnreachable(error)) {
+      problem = "unreachable";
+    } else {
+      throw error;
+    }
+  }
+  redirect(problem ? `${page}?run=${problem}` : page);
 }

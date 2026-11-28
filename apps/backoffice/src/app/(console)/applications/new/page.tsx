@@ -1,3 +1,4 @@
+import { ConsolePage } from "@/components/console-page";
 import Link from "next/link";
 import { ApplicantCard } from "@/components/applicant-card";
 import { ApplicationForm } from "@/components/application-form";
@@ -23,7 +24,7 @@ import { createDraftAction } from "../actions";
  * The chosen applicant is in the address (`?applicantId=`), so the server
  * fills the form in and nothing depends on a script running in the browser.
  */
-export default async function NewApplicationPage({
+async function NewApplicationPage({
   searchParams,
 }: PageProps<"/applications/new">) {
   const { applicantId } = await searchParams;
@@ -115,5 +116,14 @@ function ChooseApplicant({ applicants }: { applicants: Applicant[] }) {
         ))}
       </ul>
     </main>
+  );
+}
+
+/** The page as it is served: the armed-failure notice, then the page. */
+export default function Page(props: PageProps<"/applications/new">) {
+  return (
+    <ConsolePage>
+      <NewApplicationPage {...props} />
+    </ConsolePage>
   );
 }

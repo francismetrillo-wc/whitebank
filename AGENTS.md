@@ -34,12 +34,12 @@ are in `docs/adr/`; cite the rule when one applies, for example `ADR-001 R4`.
 7. `/openspec-archive-change`, then check what it changed in `openspec/specs/`.
 8. Add an entry to `docs/ai-evidence-log.md`.
 
-QA automation is paused while the application is being built. That covers the
-Playwright tests in `qa/`, the `/qa` skill, the `qa-tester` agent and the full
-`pnpm qa` pass. It restarts once every slice is built, as one full pass before
-submission. Until then do not add or update tests under `qa/tests` and do not
-run the QA agent. Unit tests and HTTP-level API tests are not paused: they are
-written with the code in every slice. When QA does run, it runs on a
+QA automation is paused. That covers the Playwright tests in `qa/`, the `/qa`
+skill, the `qa-tester` agent and the full `pnpm qa` pass. The engineer tests
+the finished build (decided 28 November 2026), so do not add or update tests
+under `qa/tests`, and do not run the QA agent or `pnpm qa`, unless the
+engineer asks. Unit tests and HTTP-level API tests are not paused: they are
+written with the code in every slice. If the QA agent is run, it runs on a
 lower-cost model (the `qa-tester` agent is set to Sonnet).
 
 Implementation happens in one session. Sub-agents are for the independent

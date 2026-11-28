@@ -1,0 +1,167 @@
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import type {
+  ApplicationView,
+  ProductView,
+} from '../src/applications/application.types';
+import type { SimulatorSettingView } from '../src/simulators/simulator-switches.service';
+import {
+  bearer,
+  clearLendingData,
+  createApplication,
+  readApplication,
+  seededApplicants,
+  signInEveryone,
+  startApi,
+  submitApplication,
+  type TestApi,
+  TestClock,
+} from './support/api';
+
+/**
+ * A migration's `down` is code that normally never runs, so it is run here:
+ * every migration from the newest back to the decision records is undone,
+ * with an application in place, and applied again.
+ *
+ * Tasks: openspec/changes/add-credit-decision/tasks.md 1.4 ("`down` followed
+ * by `up` leaves a working schema").
+ */
+describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
+  const DECISION_RECORDS = 'CreateDecisionRecords1795996800000';
+  let app: TestApi;
+  let database: DataSource;
+  let token: string;
+
+  beforeAll(async () => {
+    app = await startApi({
+      clock: new TestClock(new Date('2026-12-01T02:00:00.000Z')),
+    });
+    database = app.get(DataSource);
+    token = (await signInEveryone(app)).paolo;
+    await clearLendingData(app);
+  });
+
+  afterAll(async () => {
+    // Whatever happened above, leave the schema complete for the next file.
+    await database.runMigrations();
+    await clearLendingData(app);
+    await app.close();
+  });
+
+  const applied = async (): Promise<string[]> =>
+    (
+      await database.query<{ name: string }[]>(
+        'SELECT name FROM migrations ORDER BY id',
+      )
+    ).map((row) => row.name);
+  const exists = async (table: string): Promise<boolean> =>
+    (
+      await database.query<{ name: string | null }[]>(
+        `SELECT to_regclass($1)::text AS name`,
+        [`public.${table}`],
+      )
+    )[0].name !== null;
+  const columns = async (table: string): Promise<string[]> =>
+    (
+      await database.query<{ column_name: string }[]>(
+        `SELECT column_name FROM information_schema.columns WHERE table_name = $1`,
+        [table],
+      )
+    ).map((row) => row.column_name);
+
+  it('undoes the decision records and everything after, keeps the application, and applies it all again', async () => {
+    const maria = (await seededApplicants(app, token))['Maria Santos'];
+    const draft = await createApplication(app, token, {
+      applicantId: maria.id,
+      productCode: 'PL',
+      requestedAmountCentavos: 15_000_000,
+      requestedTenorMonths: 24,
+      declaredMonthlyIncomeCentavos: maria.monthlyIncomeCentavos,
+      monthlyObligationsCentavos: maria.monthlyObligationsCentavos,
+      consentCreditBureau: true,
+      consentDataProcessing: true,
+      consentTerms: true,
+    });
+    const decided = await submitApplication(app, token, draft.id);
+    expect(decided.status).toBe('AUTO_APPROVED');
+    const before = await applied();
+    expect(before).toContain(DECISION_RECORDS);
+
+    // ---- down
+    while ((await applied()).includes(DECISION_RECORDS)) {
+      await database.undoLastMigration();
+    }
+
+    expect(await exists('decision_records')).toBe(false);
+    expect(await exists('simulator_settings')).toBe(false);
+    expect(await columns('products')).not.toContain(
+      'auto_approval_limit_centavos',
+    );
+    expect(await columns('products')).not.toContain('monthly_rate_bp_by_grade');
+    expect(await columns('case_history')).not.toContain('simulated');
+    // Without decisions, a decided application is one that is submitted and
+    // not yet decided. Its history is kept: that is what happened.
+    expect(
+      await database.query('SELECT status FROM applications WHERE id = $1', [
+        draft.id,
+      ]),
+    ).toEqual([{ status: 'SUBMITTED' }]);
+    expect(
+      await database.query(
+        'SELECT action FROM case_history WHERE application_id = $1 ORDER BY id',
+        [draft.id],
+      ),
+    ).toEqual([
+      { action: 'APPLICATION_CREATED' },
+      { action: 'APPLICATION_SUBMITTED' },
+      { action: 'DECISION_MADE' },
+    ]);
+    // The earlier rule about statuses is back in force.
+    await expect(
+      database.query(
+        `UPDATE applications SET status = 'REFERRED' WHERE id = $1`,
+        [draft.id],
+      ),
+    ).rejects.toThrow('applications_status_is_known');
+
+    // ---- up
+    await database.runMigrations();
+
+    expect(await applied()).toEqual(before);
+    const http = request(app.getHttpServer());
+    expect(
+      (await http.get('/api/simulation').set(bearer(token)).expect(200))
+        .body as SimulatorSettingView[],
+    ).toEqual([
+      { service: 'CREDIT_BUREAU', nextCall: 'OK' },
+      { service: 'SCREENING', nextCall: 'OK' },
+    ]);
+    expect(
+      (await http.get('/api/products').set(bearer(token)).expect(200))
+        .body as ProductView[],
+    ).toEqual([
+      expect.objectContaining({
+        code: 'PL',
+        autoApprovalLimitCentavos: 30_000_000,
+        monthlyRateBpByGrade: { A: 120, B: 140, C: 160 },
+      }),
+    ]);
+
+    // The application kept through both steps can be decided again.
+    const waiting = await readApplication(app, token, draft.id);
+    expect(waiting).toMatchObject({
+      status: 'SUBMITTED',
+      decision: null,
+      decisionCount: 0,
+      canRunDecision: true,
+    });
+    const again = (
+      await http
+        .post(`/api/applications/${draft.id}/decision`)
+        .set(bearer(token))
+        .expect(200)
+    ).body as ApplicationView;
+    expect(again.status).toBe('AUTO_APPROVED');
+    expect(again.decision).toMatchObject({ sequence: 1, score: 742 });
+  });
+});

@@ -16,6 +16,7 @@ import {
 import { buildDataSourceOptions } from './database/typeorm.config';
 import { DemoDataModule } from './demo-data/demo-data.module';
 import { HealthModule } from './health/health.module';
+import { SimulatorsModule } from './simulators/simulators.module';
 
 @Module({
   imports: [
@@ -38,6 +39,9 @@ import { HealthModule } from './health/health.module';
     }),
     ClockModule,
     AuthModule,
+    // The one place that knows which adapter stands behind each port. In
+    // this release every one is a simulator (ADR-003 R8).
+    SimulatorsModule,
     ApplicationsModule,
     DemoDataModule,
     HealthModule,

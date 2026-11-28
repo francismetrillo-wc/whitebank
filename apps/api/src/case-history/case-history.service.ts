@@ -8,16 +8,21 @@ import type {
   HistoryEntryView,
 } from './case-history.types';
 
+/** The system acting by itself, for example when a policy decides. */
+export const SYSTEM_ACTOR = { system: true } as const;
+
 /** What a caller says about the thing that just happened. */
 export interface HistoryRecord {
   applicationId: string;
   action: CaseAction;
-  /** The signed-in user who acted. */
-  actor: AuthenticatedUser;
+  /** The signed-in user who acted, or the system. */
+  actor: AuthenticatedUser | typeof SYSTEM_ACTOR;
   fromStatus: string | null;
   toStatus: string;
   summary: string;
   changes?: FieldChange[];
+  /** True when the entry rests on a simulated service. */
+  simulated?: boolean;
   occurredAt: Date;
 }
 
@@ -32,16 +37,19 @@ export interface HistoryRecord {
 @Injectable()
 export class CaseHistoryService {
   async record(manager: EntityManager, entry: HistoryRecord): Promise<void> {
+    // No person stands behind an entry made by the system: no id, no role.
+    const person = 'system' in entry.actor ? null : entry.actor;
     await manager.insert(CaseHistoryEntryEntity, {
       applicationId: entry.applicationId,
       action: entry.action,
-      actorUserId: entry.actor.id,
-      actorName: entry.actor.fullName,
-      actorRole: entry.actor.role,
+      actorUserId: person?.id ?? null,
+      actorName: person?.fullName ?? 'System',
+      actorRole: person?.role ?? null,
       fromStatus: entry.fromStatus,
       toStatus: entry.toStatus,
       summary: entry.summary,
       changes: entry.changes ?? [],
+      simulated: entry.simulated ?? false,
       occurredAt: entry.occurredAt,
     });
   }
@@ -68,6 +76,7 @@ export class CaseHistoryService {
       toStatus: entry.toStatus,
       summary: entry.summary,
       changes: entry.changes,
+      simulated: entry.simulated,
       occurredAt: entry.occurredAt.toISOString(),
     }));
   }

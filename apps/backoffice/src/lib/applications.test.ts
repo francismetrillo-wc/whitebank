@@ -11,13 +11,16 @@ import {
 describe("statusLabel", () => {
   it.each([
     ["DRAFT", "Draft"],
-    ["SUBMITTED", "Submitted"],
+    ["SUBMITTED", "Submitted, not yet decided"],
+    ["AUTO_APPROVED", "Approved automatically"],
+    ["REFERRED", "Referred for review"],
+    ["DECLINED", "Declined"],
   ])("shows %s as %s", (status, label) => {
     expect(statusLabel(status)).toBe(label);
   });
 
   it("shows a status it does not know yet as it is, not as nothing", () => {
-    expect(statusLabel("REFERRED")).toBe("REFERRED");
+    expect(statusLabel("BOOKED")).toBe("BOOKED");
   });
 });
 
@@ -30,15 +33,18 @@ describe("applicationActions", () => {
     });
   });
 
-  it("offers a submitted application neither", () => {
-    expect(applicationActions("SUBMITTED")).toEqual({
-      canEdit: false,
-      canSubmit: false,
-    });
-  });
+  it.each(["SUBMITTED", "AUTO_APPROVED", "REFERRED", "DECLINED"])(
+    "offers a %s application neither",
+    (status) => {
+      expect(applicationActions(status)).toEqual({
+        canEdit: false,
+        canSubmit: false,
+      });
+    },
+  );
 
   it("offers nothing for a status it does not know", () => {
-    expect(applicationActions("REFERRED")).toEqual({
+    expect(applicationActions("BOOKED")).toEqual({
       canEdit: false,
       canSubmit: false,
     });
@@ -69,6 +75,7 @@ describe("describeHistoryEntry", () => {
     toStatus: "SUBMITTED",
     summary: "Submitted the application.",
     changes: [],
+    simulated: false,
     // 02:30 UTC is 10:30 in the morning in the Philippines.
     occurredAt: "2026-12-01T02:30:00.000Z",
   };
@@ -81,14 +88,33 @@ describe("describeHistoryEntry", () => {
     expect(described.summary).toBe("Submitted the application.");
     expect(described.when).toContain("Dec 1, 2026");
     expect(described.when).toMatch(/10:30:00\sAM/);
+    // What a person did is not marked simulated.
+    expect(described.simulated).toBe(false);
   });
 
-  it("says System when no person acted", () => {
-    expect(
-      describeHistoryEntry({
-        ...entry,
-        actor: { id: null, name: "System", role: null },
-      }).role,
-    ).toBe("System");
+  it("shows a decision as the system's: the name System, no role, marked simulated", () => {
+    const described = describeHistoryEntry({
+      ...entry,
+      action: "DECISION_MADE",
+      actor: { id: null, name: "System", role: null },
+      summary:
+        "Policy v1 approved the application automatically. Score 742, grade A.",
+      simulated: true,
+    });
+
+    expect(described.who).toBe("System");
+    expect(described.role).toBeNull();
+    expect(described.simulated).toBe(true);
+    expect(described.summary).toBe(
+      "Policy v1 approved the application automatically. Score 742, grade A.",
+    );
+  });
+
+  it("does not mark an entry simulated unless the API says so", () => {
+    // An entry as an older API would send it, with no such field at all.
+    const older: Partial<HistoryEntry> = { ...entry };
+    delete older.simulated;
+
+    expect(describeHistoryEntry(older as HistoryEntry).simulated).toBe(false);
   });
 });

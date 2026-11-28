@@ -50,6 +50,8 @@ describe('Seeded product and applicants (HTTP, real PostgreSQL)', () => {
           maxAmountCentavos: 50_000_000,
           minTenorMonths: 6,
           maxTenorMonths: 36,
+          autoApprovalLimitCentavos: 30_000_000,
+          monthlyRateBpByGrade: { A: 120, B: 140, C: 160 },
         },
       ]);
     });

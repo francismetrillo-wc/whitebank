@@ -14,7 +14,10 @@ import {
   EMPTY_FORM,
 } from "@/lib/application-form";
 import type { Product } from "@/lib/applications";
-import { ApplicationForm, type ApplicationFormAction } from "./application-form";
+import {
+  ApplicationForm,
+  type ApplicationFormAction,
+} from "./application-form";
 
 /**
  * The form in a simulated browser, with JavaScript on. This is the part the
@@ -29,6 +32,8 @@ const personalLoan: Product = {
   maxAmountCentavos: 50_000_000,
   minTenorMonths: 6,
   maxTenorMonths: 36,
+  autoApprovalLimitCentavos: 30_000_000,
+  monthlyRateBpByGrade: { A: 120, B: 140, C: 160 },
 };
 
 /** Maria Santos chosen: income and obligations on file, the rest empty. */
@@ -242,7 +247,9 @@ describe("ApplicationForm, new application", () => {
     const refusal: ApplicationFormState = {
       attempt: 1,
       message: "Some values are outside what this product allows.",
-      fieldErrors: { requestedAmount: "The amount must be between the limits." },
+      fieldErrors: {
+        requestedAmount: "The amount must be between the limits.",
+      },
       values: { ...forMaria, requestedAmount: "600,000" },
     };
     const action = vi.fn<ApplicationFormAction>(() => Promise.resolve(refusal));

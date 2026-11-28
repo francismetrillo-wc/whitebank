@@ -1,12 +1,23 @@
 import { Badge } from "@/components/ui/badge";
 import { statusLabel } from "@/lib/applications";
 
+const VARIANTS: Record<
+  string,
+  "default" | "secondary" | "destructive" | "outline"
+> = {
+  DRAFT: "outline",
+  SUBMITTED: "outline",
+  AUTO_APPROVED: "default",
+  REFERRED: "secondary",
+  DECLINED: "destructive",
+};
+
 /** An application's status, in words. */
 export function StatusBadge({ status }: { status: string }) {
   return (
     <Badge
       data-testid="application-status"
-      variant={status === "DRAFT" ? "outline" : "secondary"}
+      variant={VARIANTS[status] ?? "secondary"}
     >
       {statusLabel(status)}
     </Badge>

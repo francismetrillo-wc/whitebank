@@ -49,9 +49,9 @@ describe('Loan applications (HTTP, real PostgreSQL)', () => {
   // ---------------------------------------------------------------- helpers
 
   const http = () => request(app.getHttpServer());
-  const post = (body: unknown, as: StaffName = 'paolo') =>
+  const post = (body: object, as: StaffName = 'paolo') =>
     http().post('/api/applications').set(bearer(tokens[as])).send(body);
-  const patch = (id: string, body: unknown, as: StaffName = 'paolo') =>
+  const patch = (id: string, body: object, as: StaffName = 'paolo') =>
     http().patch(`/api/applications/${id}`).set(bearer(tokens[as])).send(body);
   const submit = (id: string, as: StaffName = 'paolo') =>
     http().post(`/api/applications/${id}/submit`).set(bearer(tokens[as]));
@@ -570,7 +570,8 @@ describe('Loan applications (HTTP, real PostgreSQL)', () => {
       const response = await submit(application.id).expect(200);
 
       expect(response.body).toMatchObject({
-        status: 'SUBMITTED',
+        // Decided at once: Maria Santos is approved automatically.
+        status: 'AUTO_APPROVED',
         submittedBy: { fullName: 'Paolo Tan' },
         submittedAt: '2026-12-01T02:30:00.000Z',
         termsVersion: '3.2',
@@ -601,7 +602,9 @@ describe('Loan applications (HTTP, real PostgreSQL)', () => {
 
       const response = await submit(application.id).expect(200);
 
-      expect((response.body as ApplicationView).status).toBe('SUBMITTED');
+      // Accepted as complete, and decided: it is no longer a draft.
+      expect((response.body as ApplicationView).status).not.toBe('DRAFT');
+      expect((response.body as ApplicationView).decision).not.toBeNull();
     });
 
     it('refuses an incomplete draft, listing exactly what is missing', async () => {
@@ -690,6 +693,8 @@ describe('Loan applications (HTTP, real PostgreSQL)', () => {
             (entry) => entry.action === 'APPLICATION_SUBMITTED',
           ),
         ).toHaveLength(1);
+        // And it was decided exactly once.
+        expect(stored.decisionCount).toBe(1);
       }
     });
   });

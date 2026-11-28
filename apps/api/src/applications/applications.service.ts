@@ -4,6 +4,8 @@ import type { AuthenticatedUser } from '../auth/staff';
 import { CaseHistoryService } from '../case-history/case-history.service';
 import { diffFields } from '../case-history/field-changes';
 import { Clock } from '../common/clock';
+import { DecisionService } from '../decisioning/decision.service';
+import type { DecisionView } from '../decisioning/decision.views';
 import { ApplicantEntity } from './applicant.entity';
 import {
   applySentValues,
@@ -23,12 +25,14 @@ import { ApplicationEntity } from './application.entity';
 import {
   type ApplicationSummaryView,
   type ApplicationView,
+  assertMove,
   TERMS_VERSION,
 } from './application.types';
 import { toApplicationSummary, toApplicationView } from './application.views';
 import {
   applicationIncomplete,
   applicationNotFound,
+  isWrongState,
   outsideProductLimits,
   unknownApplicant,
   unknownProduct,
@@ -60,6 +64,7 @@ export class ApplicationsService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly history: CaseHistoryService,
+    private readonly decisions: DecisionService,
     private readonly clock: Clock,
   ) {}
 
@@ -162,8 +167,56 @@ export class ApplicationsService {
     });
   }
 
+  /**
+   * Submits a complete draft and has it decided at once.
+   *
+   * These are two steps on purpose. The submission is stored first, in its
+   * own transaction. The decision then asks the external services, which
+   * must not happen inside a transaction, and stores itself in another. If
+   * the decision cannot be made, the submission stands: the application is
+   * left SUBMITTED and the decision can be run again.
+   */
   async submit(id: string, actor: AuthenticatedUser): Promise<ApplicationView> {
-    return this.dataSource.transaction(async (manager) => {
+    await this.markSubmitted(id, actor);
+    try {
+      await this.decisions.decide(id);
+    } catch (error) {
+      // The submission is stored. A "wrong state" here can only mean that
+      // another request decided the application in the moment between the
+      // two steps (someone ran the decision just then). This request asked
+      // for the application to be submitted and decided, and it is both, so
+      // it has not failed.
+      if (!isWrongState(error)) throw error;
+    }
+    return this.get(id);
+  }
+
+  /**
+   * Runs the decision for an application whose decision did not run, or
+   * whose latest decision was a referral made without a service. The
+   * decision service refuses anything else.
+   */
+  async runDecision(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.decisions.decide(id, actor);
+    return this.get(id);
+  }
+
+  /** Every decision made for an application, oldest first. */
+  async listDecisions(id: string): Promise<DecisionView[]> {
+    const manager = this.dataSource.manager;
+    const exists = await manager.existsBy(ApplicationEntity, { id });
+    if (!exists) throw applicationNotFound();
+    return this.decisions.listFor(manager, id);
+  }
+
+  private async markSubmitted(
+    id: string,
+    actor: AuthenticatedUser,
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
       const application = await this.lock(manager, id);
       if (application.status !== 'DRAFT') {
         throw wrongState('This application has already been submitted.');
@@ -180,6 +233,7 @@ export class ApplicationsService {
       if (outsideLimits.length > 0) throw outsideProductLimits(outsideLimits);
 
       const now = this.clock.now();
+      assertMove(application.status, 'SUBMITTED');
       await manager.update(ApplicationEntity, id, {
         status: 'SUBMITTED',
         submittedByUserId: actor.id,
@@ -196,8 +250,6 @@ export class ApplicationsService {
         summary: SUBMITTED_SUMMARY,
         occurredAt: now,
       });
-
-      return this.load(manager, id);
     });
   }
 
@@ -211,8 +263,16 @@ export class ApplicationsService {
     return applications.map(toApplicationSummary);
   }
 
+  /**
+   * One application as of one moment. The application, its history and its
+   * decisions are several reads; in a REPEATABLE READ transaction they all
+   * see the same state, so a response never pairs a status from before a
+   * change with records from after it.
+   */
   get(id: string): Promise<ApplicationView> {
-    return this.load(this.dataSource.manager, id);
+    return this.dataSource.transaction('REPEATABLE READ', (manager) =>
+      this.load(manager, id),
+    );
   }
 
   /**
@@ -250,6 +310,8 @@ export class ApplicationsService {
     return toApplicationView(
       application,
       await this.history.listFor(manager, id),
+      await this.decisions.listFor(manager, id),
+      await this.decisions.mayDecide(manager, application),
     );
   }
 

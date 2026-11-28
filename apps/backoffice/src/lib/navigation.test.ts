@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { navigationFor } from "./navigation";
+import { navigationFor, workFor } from "./navigation";
 import { STAFF_ROLES } from "./staff";
 
+const SIMULATION = { href: "/simulation", label: "Simulation" };
+
 describe("navigationFor", () => {
-  it("offers a loan officer the applications", () => {
+  it("offers a loan officer the applications, then Simulation", () => {
     expect(navigationFor("LOAN_OFFICER")).toEqual([
       { href: "/applications", label: "Applications" },
+      SIMULATION,
     ]);
   });
 
@@ -18,9 +21,21 @@ describe("navigationFor", () => {
     },
   );
 
-  it("has an answer for every role", () => {
+  /** Spec: simulated-services, "Console simulation controls" (every signed-in user). */
+  it("offers every role the simulation page", () => {
     for (const role of STAFF_ROLES) {
-      expect(Array.isArray(navigationFor(role))).toBe(true);
+      expect(navigationFor(role)).toContainEqual(SIMULATION);
+    }
+  });
+});
+
+describe("workFor", () => {
+  it("is a role's own work, without the demonstration controls", () => {
+    expect(workFor("LOAN_OFFICER")).toEqual([
+      { href: "/applications", label: "Applications" },
+    ]);
+    for (const role of STAFF_ROLES) {
+      expect(workFor(role)).not.toContainEqual(SIMULATION);
     }
   });
 });

@@ -4,6 +4,7 @@ import { CurrentUser, Roles } from '../auth/access.decorators';
 import type { AuthenticatedUser } from '../auth/staff';
 import { IdParam } from '../common/id-param';
 import { CreateApplicationDto, UpdateApplicationDto } from './application.dto';
+import type { DecisionView } from '../decisioning/decision.views';
 import type {
   ApplicationSummaryView,
   ApplicationView,
@@ -56,7 +57,7 @@ export class ApplicationsController {
     return this.applications.update(id, body, user);
   }
 
-  /** Submits a complete draft. */
+  /** Submits a complete draft. It is decided at once. */
   @Roles('LOAN_OFFICER')
   @Post(':id/submit')
   @HttpCode(200)
@@ -65,5 +66,26 @@ export class ApplicationsController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ApplicationView> {
     return this.applications.submit(id, user);
+  }
+
+  /**
+   * Runs the decision for an application whose decision did not run, or
+   * whose latest decision was a referral made without a service.
+   */
+  @Roles('LOAN_OFFICER')
+  @Post(':id/decision')
+  @HttpCode(200)
+  runDecision(
+    @IdParam() id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    return this.applications.runDecision(id, user);
+  }
+
+  /** Every decision made for the application, oldest first. */
+  @Roles('LOAN_OFFICER')
+  @Get(':id/decisions')
+  listDecisions(@IdParam() id: string): Promise<DecisionView[]> {
+    return this.applications.listDecisions(id);
   }
 }

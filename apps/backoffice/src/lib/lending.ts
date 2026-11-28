@@ -5,8 +5,10 @@ import type {
   ApplicationSummary,
   Product,
 } from "./applications";
+import type { Decision, Replay, ReplayOutcome } from "./decisions";
 import { ApiProblem } from "./problems";
 import { callApiAsUser } from "./session";
+import type { SimulatorSetting } from "./simulation";
 
 /**
  * What the console's pages read from the lending API. Every call goes
@@ -47,6 +49,74 @@ export function applicationApiPath(id: string): string {
 
 export async function getApplication(id: string): Promise<Application> {
   return callApiAsUser<Application>(applicationApiPath(id));
+}
+
+/** Every decision record of an application, oldest first. */
+export async function listDecisions(
+  applicationId: string,
+): Promise<Decision[]> {
+  return callApiAsUser<Decision[]>(
+    `${applicationApiPath(applicationId)}/decisions`,
+  );
+}
+
+/** True when the API could not be reached at all, as opposed to refusing. */
+function didNotAnswer(error: unknown): boolean {
+  return (
+    error instanceof TypeError ||
+    (error instanceof Error && error.name === "TimeoutError")
+  );
+}
+
+/**
+ * Replays one of an application's decisions: the API runs the record's own
+ * policy version on the record's own stored inputs and compares the results.
+ * It stores nothing, so the page asks for it while it is being drawn.
+ *
+ * The record id comes from the page's address, so it is not trusted. Only a
+ * record that belongs to this application is replayed: its id must be one of
+ * the ids the API has just listed for the application. Anything else is
+ * "not found", and never becomes part of a path.
+ */
+export async function replayForPage(
+  decisions: Decision[],
+  recordId: string,
+): Promise<ReplayOutcome> {
+  const decision = decisions.find((each) => each.id === recordId);
+  if (!decision) return { state: "not-found" };
+  try {
+    const replay = await callApiAsUser<Replay>(
+      `/api/decisions/${decision.id}/replay`,
+      { method: "POST" },
+    );
+    return { state: "replayed", decision, replay };
+  } catch (error) {
+    if (error instanceof ApiProblem && error.problem.status === 404) {
+      return { state: "not-found" };
+    }
+    if (didNotAnswer(error)) return { state: "unavailable" };
+    throw error;
+  }
+}
+
+/** How each simulated service will answer its next call. Any signed-in user. */
+export const listSimulatorSettings = () =>
+  callApiAsUser<SimulatorSetting[]>("/api/simulation");
+
+/**
+ * The same, for the notice every page carries. A notice must never take a
+ * page down with it: if the settings cannot be read, there is no notice.
+ * Being sent to sign in is not swallowed; that is thrown on as it is.
+ */
+export async function simulatorSettingsForNotice(): Promise<
+  SimulatorSetting[]
+> {
+  try {
+    return await listSimulatorSettings();
+  } catch (error) {
+    if (error instanceof ApiProblem || didNotAnswer(error)) return [];
+    throw error;
+  }
 }
 
 /**

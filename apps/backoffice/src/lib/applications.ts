@@ -1,3 +1,4 @@
+import type { Decision } from "./decisions";
 import { formatCentavos, formatDateTime } from "./format";
 import { roleLabel, type StaffRole } from "./staff";
 
@@ -8,7 +9,13 @@ import { roleLabel, type StaffRole } from "./staff";
  * here: the form uses some of this in the browser.
  */
 
-export const APPLICATION_STATUSES = ["DRAFT", "SUBMITTED"] as const;
+export const APPLICATION_STATUSES = [
+  "DRAFT",
+  "SUBMITTED",
+  "AUTO_APPROVED",
+  "REFERRED",
+  "DECLINED",
+] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export interface Product {
@@ -18,6 +25,10 @@ export interface Product {
   maxAmountCentavos: number;
   minTenorMonths: number;
   maxTenorMonths: number;
+  /** The largest amount that may be approved without a person. */
+  autoApprovalLimitCentavos: number;
+  /** Basis points a month, for each grade a loan can be priced at. */
+  monthlyRateBpByGrade: Record<string, number>;
 }
 
 export interface Applicant {
@@ -39,6 +50,8 @@ export interface HistoryEntry {
   toStatus: string;
   summary: string;
   changes: { field: string; before: unknown; after: unknown }[];
+  /** True when the entry rests on a simulated service. */
+  simulated: boolean;
   occurredAt: string;
 }
 
@@ -73,12 +86,22 @@ export interface Application {
   updatedAt: string;
   submittedBy: { id: string; fullName: string } | null;
   submittedAt: string | null;
+  /** The latest decision. Null for a draft, or when the decision did not run. */
+  decision: Decision | null;
+  decisionCount: number;
+  /** Whether the API will run the decision now. The console never works this out. */
+  canRunDecision: boolean;
   history: HistoryEntry[];
 }
 
 const STATUS_LABELS: Record<ApplicationStatus, string> = {
   DRAFT: "Draft",
-  SUBMITTED: "Submitted",
+  // An application is decided as it is submitted. One still in this status
+  // is one whose decision did not run.
+  SUBMITTED: "Submitted, not yet decided",
+  AUTO_APPROVED: "Approved automatically",
+  REFERRED: "Referred for review",
+  DECLINED: "Declined",
 };
 
 /** A status the console does not know yet is shown as it is, not hidden. */
@@ -111,18 +134,23 @@ export function tenorOrDash(months: number | null): string {
   return `${months} ${months === 1 ? "month" : "months"}`;
 }
 
-/** One history entry as the page shows it: who, in what role, what, when. */
+/**
+ * One history entry as the page shows it: who, in what role, what, when,
+ * and whether it rests on a simulated service.
+ */
 export function describeHistoryEntry(entry: HistoryEntry): {
   who: string;
-  role: string;
+  /** Null when the system acted, not a person: it has a name and no role. */
+  role: string | null;
   summary: string;
   when: string;
+  simulated: boolean;
 } {
   return {
     who: entry.actor.name,
-    // No role means the system acted, not a person.
-    role: entry.actor.role ? roleLabel(entry.actor.role) : "System",
+    role: entry.actor.role ? roleLabel(entry.actor.role) : null,
     summary: entry.summary,
     when: formatDateTime(entry.occurredAt),
+    simulated: entry.simulated === true,
   };
 }

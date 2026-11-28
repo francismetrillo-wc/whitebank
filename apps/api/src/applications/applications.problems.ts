@@ -18,6 +18,10 @@ export const applicationNotFound = () =>
 export const wrongState = (detail: string) =>
   new ProblemException(409, PROBLEM_TYPES.wrongState, 'Wrong state', detail);
 
+export const isWrongState = (error: unknown): boolean =>
+  error instanceof ProblemException &&
+  error.problemType === PROBLEM_TYPES.wrongState;
+
 export const outsideProductLimits = (fields: FieldError[]) =>
   new ProblemException(
     422,

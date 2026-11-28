@@ -55,7 +55,7 @@ describe('Case history (HTTP, real PostgreSQL)', () => {
   });
 
   const http = () => request(app.getHttpServer());
-  const patch = (id: string, body: unknown, as: StaffName = 'paolo') =>
+  const patch = (id: string, body: object, as: StaffName = 'paolo') =>
     http().patch(`/api/applications/${id}`).set(bearer(tokens[as])).send(body);
   const submit = (id: string, as: StaffName = 'paolo') =>
     http().post(`/api/applications/${id}/submit`).set(bearer(tokens[as]));
@@ -94,6 +94,7 @@ describe('Case history (HTTP, real PostgreSQL)', () => {
           summary:
             'Created a Personal Loan application for Maria Santos: ₱150,000.00 over 24 months',
           changes: [],
+          simulated: false,
           occurredAt: now.toISOString(),
         },
       ]);
@@ -154,7 +155,8 @@ describe('Case history (HTTP, real PostgreSQL)', () => {
       await submit(application.id).expect(200);
 
       const history = await historyOf(application.id);
-      expect(history).toHaveLength(2);
+      // The submission, and then the decision that follows it at once.
+      expect(history).toHaveLength(3);
       expect(history[1]).toMatchObject({
         action: 'APPLICATION_SUBMITTED',
         actor: { name: 'Paolo Tan', role: 'LOAN_OFFICER' },
@@ -178,9 +180,13 @@ describe('Case history (HTTP, real PostgreSQL)', () => {
         'APPLICATION_CREATED',
         'APPLICATION_UPDATED',
         'APPLICATION_SUBMITTED',
+        'DECISION_MADE',
       ]);
-      expect(history[1].sequence).toBeGreaterThan(history[0].sequence);
-      expect(history[2].sequence).toBeGreaterThan(history[1].sequence);
+      for (let index = 1; index < history.length; index++) {
+        expect(history[index].sequence).toBeGreaterThan(
+          history[index - 1].sequence,
+        );
+      }
     });
   });
 
@@ -277,7 +283,10 @@ describe('Case history (HTTP, real PostgreSQL)', () => {
 
     it.each([
       ['on its own', 'TRUNCATE case_history'],
-      ['together with the applications', 'TRUNCATE case_history, applications'],
+      [
+        'together with the applications',
+        'TRUNCATE case_history, decision_records, applications',
+      ],
       [
         'by emptying the applications it belongs to',
         'TRUNCATE applications CASCADE',
