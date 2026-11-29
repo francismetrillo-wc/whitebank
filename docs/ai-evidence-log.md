@@ -2976,6 +2976,115 @@ but the agent has walked the new F2 by hand yet. The page's own repeat
 after giving up is tested at the microservice and in lending, not in a
 browser, because the page learns of the receipt before it gives up.
 
+## 2026-11-29 · F2 begins where the PRD has it: Joel Reyes's application is already there
+
+**What was asked.** The engineer, given the steps for F2 again, of step 1
+(apply as Joel Reyes in the app): "For F2, we need not to do step 1 ...
+Add it automatically, make joel already has a fresh application for the
+loan, on the demo i don't need to show that joel is applying for the
+loan". Earlier the same evening the engineer had liked the reading that
+"Joel's case is already sitting in Paolo Tan's queue", which is where the
+PRD's picture of F2 begins.
+
+**Produced** (change `prepare-f2-application`, edition 2.0's stack only).
+- When the Docker Compose stack starts, the server of the borrower's page
+  sends one application: Joel Reyes, ₱200,000 over 36 months, the three
+  consents given. It goes to the loan microservice's own route with the
+  body the Apply screen builds, so lending receives and decides it as any
+  application from the app. On fresh data it is referred, with
+  `R-THIN-FILE`, and is the one row of Paolo Tan's work queue.
+- It is made once for a database: it carries one fixed safe-retry key,
+  and lending answers a key it has seen with the application first made.
+- Nothing changes in lending, in the loan microservice, in the console or
+  in what the page shows. Edition 1.0 is not touched.
+
+**Decisions the agent made, and why.**
+- Through the front door, not a row put into lending's database. A seed
+  would skip the decision, or make lending call outside services when it
+  starts, and would give lending a way to make an application that it
+  did not have. This way lending cannot tell it from one a person sent.
+- By the page's server, not a container that runs once. QA and CI start
+  the stack with `--wait`, which on some versions of Compose fails when a
+  container exits, even successfully. The agent did not test which
+  versions; it chose the way that does not depend on the answer.
+- No record of its own that it was done. The key is the record.
+
+**What is not real, said plainly.** Nobody pressed Apply. The three
+consents are the stack's, given for a synthetic customer. The case
+history reads "Sent by the WhiteBank app (simulated)" at the time the
+stack started. The README says all of this under "The application the
+stack starts with".
+
+**Found on the way.**
+- The proposal verifier refused the first proposal. It asked what happens
+  when the loan microservice takes the call and never answers, which this
+  stack can be made to do, and found two stated behaviours with no
+  scenario: the log line, and that a failure does not stop the page being
+  served. The code already gave up waiting after 20 seconds and tried
+  again; the requirement did not say so and no test showed it. Scenarios
+  and tests were added, among them one that starts the page's server as
+  a program, which no earlier test did. Then it approved.
+- The spec review ran the page's tests and one of the agent's new tests
+  failed, four times of four. The agent had run the same suite and seen
+  it pass. The first QA pass then failed on it too, and was stopped. The
+  test swapped the shared `setTimeout` to count the pauses between
+  tries, and under load counted another timer as one of them. The pause
+  and the deadline are now given to the function; the test patches
+  nothing that other code shares. The reviewer ran it five times and the
+  agent eight: all passed.
+- The code review found a race the agent had not thought of. The stack
+  is healthy before the prepared application exists, so the test in the
+  running stack could ask lending first, make the application itself,
+  and prove nothing. The page's `/health` now carries one word for the
+  preparation (`not asked`, `pending`, `made`, `already there`, `not
+  made`) and answers 200 whichever it is. The test waits for the word.
+  This added a requirement after the verifier's approval, so the
+  verifier was asked again, and approved again.
+- A restart of the stack on the same data logged "already there, nothing
+  made", which is the once-for-a-database rule seen working, not only
+  tested.
+
+**Independent checks.** Each by an agent that wrote none of the code.
+- The proposal verifier: refused once, approved, and approved again
+  after the health word was added.
+- The spec review: first look, one blocker (the failing test) and notes
+  on wording; "about half a minute" in the README was not true of a
+  microservice that hangs, and was replaced by the numbers. Second look
+  at `1e8196f`: blocker closed, every scenario matched to a test, no
+  false statement found in the README's section.
+- The code review: no blocker on either look. Its notes: the race above,
+  acted on; that the preparation uses up a failure left set on the loan
+  service or the customer profile service, now in the README; and that a
+  refusal after two overlapping tries would log "not made" of an
+  application that exists, which was left as it is and written into the
+  design's risks. It also suggested a guard in case the preparation ever
+  throws. It cannot today, by its own reading, and the guard was not
+  added.
+- Neither reviewer ran the test in the running stack; QA did.
+
+**Verified.** `pnpm qa` at commit `1e8196f`, 29 November 2026,
+11:51 PM Philippine time: PASSED, 3536 of 3536, none skipped. The
+borrower's page 148 (23 of them new here), edition 2.0 in a browser 140
+(the new test at two sizes), edition 1.0 in a browser 87, unchanged. API
+unit 860, console unit 886, API over HTTP 1250, the loan microservice
+51, the kit 22, customer profile 58, fraud check 11, e-signature 23. One
+earlier test file was added to, the page's server's: that `/prepare.js`
+is not served and what the page's config must not carry. No earlier
+expectation was changed, and every earlier test passed with the prepared
+application in the system. One earlier QA pass on this branch failed on
+the test described above and was stopped; it is not counted.
+
+**Limits of this evidence.** The test in the running stack shows that the
+application was there before the test asked, because a repeat with its
+key is answered 200 and not 201. On a stack that has been used it cannot
+show that the case is still referred, since taking it further by hand is
+what it is for. That it is referred and in the work queue on fresh data
+was checked once by the agent, in a browser, with a test written for the
+check and not kept. If the preparation gives up, nothing tells the person
+at the console: the word is in the page's health answer and one line in
+its log. The commit after the QA pass changes documents only: this entry,
+the report, one scenario's wording and the archived change.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

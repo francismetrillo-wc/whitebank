@@ -105,10 +105,13 @@ Browser test: `journey.v2.spec.ts`, "F1: …".
 
 The numbers in brackets are the boxes of the PRD's F2.
 
-1. **App:** switch **Signed in as** to **Joel Reyes** (₱8,120.40). Apply
-   for **₱200,000** over **36 months**. *Expect:* **Received**, and it
-   stays so; the page never says why. (This is before the PRD's F2
-   begins: its first box is the referral.)
+1. **Nothing to do.** Joel Reyes's application for **₱200,000** over
+   **36 months** is already there: the stack sent it when it started,
+   once for a database, because the PRD's F2 begins at the referral. In
+   the **app**, as **Joel Reyes** (₱8,120.40), *expect* **Received**; the
+   page never says why. (On a system where it was already taken further,
+   apply as him again, or start from fresh data with
+   `docker compose down -v` and `docker compose up --build`.)
 2. **Console, as `paolo.tan`, Work queue** [01, 02]. *Expect:* his case is
    there. Open it. *Expect:* **Referred for review**, the **Review**
    stage, score 612, grade C, reason `R-THIN-FILE`, recommended terms
