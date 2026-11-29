@@ -2843,6 +2843,30 @@ skipped three: the loan officer asks for three months of bank statements
 (05) that the counter-offer in 06 rests on. The evidence log did not list
 them as left out. The engineer found the gap by reading the picture.
 
+**Corrected the same evening, twice.** The engineer asked what "admit
+the gap" meant, and the agent checked its own sentence. It was true of
+this log and it overstated the gap. Two documents had said it:
+- the README's list of what the release does not do: "no bank-statement
+  analysis", since 28 November;
+- the manual test guide's table of flows, which the agent wrote earlier
+  on 29 November: F2 "Whole, except the request for bank statements and
+  their analysis (documents are deferred)".
+
+So the three steps were a deferral that was written down, not a hidden
+one. What stays true: this log never recorded it; its entry for pull
+request D is headed "both flows whole"; the guide's numbered steps for F2
+went from the referral to the recommendation; and the engineer learned
+of it from the PRD's picture, not from the agent.
+
+The agent's first correction said the gap "was not said anywhere". A
+reviewer's report on that correction quoted the guide's table, which the
+agent had forgotten it wrote. That sentence was removed before the
+correction was merged.
+
+The README line had also gone stale with this change, which the agent
+missed in the pull request. It now says what is there: no statement is
+read, the upload is one press, and the months of income are invented.
+
 **A disagreement, recorded as it was.** The engineer's reading was that
 Joel Reyes "applied the loan from a physical bank". The agent quoted the
 PRD, which has him submit in the web app, and asked a fresh session with
