@@ -2774,6 +2774,57 @@ refreshed when the page is, or when lending changes, not on every click.
 The frame waits for the API's health answer, so a slow API delays the
 first paint of both consoles; that was not measured.
 
+## 2026-11-29 · Apply waits for the three consents: a fault the engineer found by hand
+
+**What was asked.** The engineer, walking F1 by hand in the borrower's
+page, with a picture of the Apply screen: "I found a bug 'Apply' button
+is enabled even tho the borrower hasn't agreed with the 3 consents".
+
+**What the agent answered first.** That it was built so on purpose. The
+page holds no lending rule (ADR-005 R9): it sent the application with
+each consent as it stood, lending refused it with status 422, and the
+page showed lending's sentence. No application was made, and a browser
+test proved exactly that. And that the engineer was right all the same: a
+person sees a button that can be pressed over three empty boxes and reads
+a fault, and so will a judge. A design that needs explaining at a
+demonstration is the wrong design for one.
+
+**Produced** (change `apply-waits-for-consents`). Apply is disabled until
+an amount, a tenor and the three consents are chosen, and the screen says
+what it is waiting for ("To apply, tick the remaining consent."), as the
+button's description too. Ticking a consent updates the button in place
+and does not draw the screen again, so the box keeps the keyboard. What
+the page sends is unchanged. Not offering a button is a courtesy, as it
+is in the staff console (ADR-002 R4); the rule is still lending's, and is
+still tested where it lives: the API refuses a missing consent, and the
+loan microservice relays that refusal.
+
+**What was lost, said plainly.** The refusal for a missing consent can no
+longer be shown from the page. The browser test that showed it is
+replaced by one that shows Apply cannot be pressed and that nothing is
+made.
+
+**Verified.** The page's unit tests: 113 of 113, of which 13 are new. The
+new browser test at desktop and at phone size, against the rebuilt
+container. The engineer was testing by hand on the local stack, so the
+full pass was not run there, where it would have filled their system with
+test applications: the `qa` job on GitHub was started for the branch
+instead, and its result is on the pull request. So
+`docs/qa/automation-test-report.md` still describes the commit before
+this change, until the next local pass.
+
+**Independent checks.** The plan was verified before the code (approve).
+A code review by an agent that did not write the code: approve, with no
+blocker; it confirmed that the button cannot get out of step with what is
+chosen and that nothing new is sent. A spec review by another: every
+scenario has a test that can fail, and one blocker, which was the
+agent's: the task for this entry was ticked before the entry was in the
+repository. It is now.
+
+**Limits of this evidence.** The page now asks for three consents because
+it draws three; if lending came to need fewer, the page would ask for
+more than lending does.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

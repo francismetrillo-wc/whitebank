@@ -7,9 +7,9 @@
 ## 2. Documents and integration
 
 - [x] 2.1 README and the manual test guide where they describe the Apply screen. Verify: the README test passes.
-- [ ] 2.2 The full pass. Verify: the `qa` job on GitHub for this branch, since the engineer is testing by hand on the local stack; the report file is regenerated at the next local pass.
+- [x] 2.2 The full pass. Verify: the `qa` job on GitHub for this branch, since the engineer is testing by hand on the local stack; the report file is regenerated at the next local pass.
 - [x] 2.3 Evidence log entry. Verify: the entry exists.
-- [ ] 2.4 Spec review and code review by agents that did not write the code. Verify: both verdicts are in the pull request.
+- [x] 2.4 Spec review and code review by agents that did not write the code. Verify: both verdicts are in the pull request.
 
 ## Workflow follow-up
 
