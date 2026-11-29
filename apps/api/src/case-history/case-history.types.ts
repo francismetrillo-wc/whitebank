@@ -29,6 +29,11 @@ export const CASE_ACTIONS = [
   'OFFER_PREPARATION_REQUESTED',
   'OFFER_ACCEPTED',
   'CHECKLIST_PASSED',
+  // Edition 2.0: a referred applicant's bank statements.
+  'STATEMENTS_REQUESTED',
+  'STATEMENTS_RECEIVED',
+  'STATEMENT_ANALYSIS_RECORDED',
+  'STATEMENT_ANALYSIS_UNAVAILABLE',
 ] as const;
 export type CaseAction = (typeof CASE_ACTIONS)[number];
 

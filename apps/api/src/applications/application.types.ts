@@ -9,6 +9,10 @@ import type { DecisionView } from '../decisioning/decision.views';
 import type { ChecklistLine } from '../offers/offer-rules';
 import type { DocumentView, OfferView } from '../offers/offer.views';
 import type {
+  StatementActionsView,
+  StatementRequestView,
+} from '../statements/statement.views';
+import type {
   ApprovedTermsView,
   RecommendationView,
   ReviewView,
@@ -38,6 +42,9 @@ export const APPLICATION_STATUSES = [
   'BOOKED',
   // Edition 2.0 only: the borrower has accepted and signed the offer.
   'READY_FOR_BOOKING',
+  // Edition 2.0 only: a loan officer has asked the borrower for bank
+  // statements, and the application waits for them.
+  'STATEMENTS_REQUESTED',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -71,8 +78,9 @@ export const ALLOWED_MOVES: Record<
   BOOKING_PENDING_CHECK: ['BOOKED', 'BOOKING_FAILED'],
   BOOKING_FAILED: ['BOOKED', 'BOOKING_FAILED'],
   BOOKED: [],
-  // Edition 1.0 never reaches it, and it leads nowhere there.
+  // Edition 1.0 never reaches these, and they lead nowhere there.
   READY_FOR_BOOKING: [],
+  STATEMENTS_REQUESTED: [],
 };
 
 /**
@@ -90,6 +98,10 @@ export const EDITION_2_MOVES: Record<
   AUTO_APPROVED: ['READY_FOR_BOOKING'],
   APPROVED: ['READY_FOR_BOOKING'],
   READY_FOR_BOOKING: ['BOOKING_PENDING_CHECK'],
+  // A loan officer asks a referred applicant for bank statements; when the
+  // borrower's app hands them over, the application is back in review.
+  REFERRED: [...ALLOWED_MOVES.REFERRED, 'STATEMENTS_REQUESTED'],
+  STATEMENTS_REQUESTED: ['REFERRED'],
 };
 
 /** The moves of an edition. */
@@ -208,6 +220,13 @@ export interface ApplicationView {
   status: ApplicationStatus;
   /** How it reached lending. Edition 2.0 only. */
   channel?: Channel;
+  /**
+   * Edition 2.0 only: the bank statements a loan officer asked for, when
+   * they were received, and their analysis. Null when none was asked for.
+   */
+  statements?: StatementRequestView | null;
+  /** Edition 2.0 only: what the signed-in user may do about statements. */
+  statementActions?: StatementActionsView;
   /** Edition 2.0 only: the offer made to the borrower, once prepared. */
   offer?: OfferView | null;
   /** Edition 2.0 only: the documents of the case. */

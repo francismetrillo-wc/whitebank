@@ -5,6 +5,7 @@ import { CaseHistoryModule } from '../case-history/case-history.module';
 import { ChannelController } from '../channel/channel.controller';
 import { DecisioningModule } from '../decisioning/decisioning.module';
 import { OffersModule } from '../offers/offers.module';
+import { StatementsModule } from '../statements/statements.module';
 import { ReviewModule } from '../review/review.module';
 import { ApplicantEntity } from './applicant.entity';
 import { ApplicationEntity } from './application.entity';
@@ -31,6 +32,7 @@ import { ProductEntity } from './product.entity';
     ReviewModule,
     BookingModule,
     OffersModule,
+    StatementsModule,
   ],
   // The channel routes are served by the same service as the staff routes,
   // so that one set of rules decides both (ADR-005 R9).

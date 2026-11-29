@@ -1,5 +1,6 @@
 import type { ApplicationEntity } from '../applications/application.entity';
 import type { OfferEntity } from '../offers/offer.entity';
+import type { StatementRequestEntity } from '../statements/statement-request.entity';
 import {
   APPLICATION_STATUSES,
   type ApplicationStatus,
@@ -18,6 +19,7 @@ describe('the borrower status of an application', () => {
     ['REFERRED', 'RECEIVED'],
     ['RECOMMENDED', 'RECEIVED'],
     ['ESCALATED', 'RECEIVED'],
+    ['STATEMENTS_REQUESTED', 'STATEMENTS_NEEDED'],
     ['AUTO_APPROVED', 'RECEIVED'],
     ['APPROVED', 'RECEIVED'],
     ['READY_FOR_BOOKING', 'SIGNED'],
@@ -79,9 +81,74 @@ describe('the borrower view', () => {
       requestedAmountCentavos: 20_000_000,
       requestedTenorMonths: 36,
       submittedAt: '2026-12-01T02:00:00.000Z',
+      statements: null,
       offer: null,
       loan: null,
     });
+  });
+
+  /**
+   * Spec: channel-intake, "What the app is told about a customer's
+   * applications"; statement-request, "What the borrower is told".
+   */
+  it('carries a request for bank statements as asked for and as received, and nothing of their analysis', () => {
+    const request = {
+      months: 3,
+      requestedAt: new Date('2026-12-01T03:00:00.000Z'),
+      receivedAt: null,
+      // Everything staff see of the analysis, none of which is told.
+      analysisResult: 'CONFIRMED',
+      monthsCovered: 3,
+      averageMonthlyIncomeCentavos: 5_480_000,
+      declaredMonthlyIncomeCentavos: 5_600_000,
+      tolerancePercent: 10,
+      policyVersion: 'v2',
+      accountReference: 'SAV-10007356',
+      analysisProvider: 'simulated-customer-profile',
+      analysisMode: 'simulated',
+      analysedAt: new Date('2026-12-01T04:00:00.000Z'),
+      requestedById: 'paolo-id',
+    } as unknown as StatementRequestEntity;
+
+    const waiting = toBorrowerView(
+      application({ status: 'STATEMENTS_REQUESTED' }),
+      null,
+      null,
+      request,
+    );
+    expect(waiting.borrowerStatus).toBe('STATEMENTS_NEEDED');
+    expect(waiting.statements).toEqual({
+      months: 3,
+      requestedAt: '2026-12-01T03:00:00.000Z',
+      receivedAt: null,
+    });
+
+    const received = toBorrowerView(
+      application({ status: 'REFERRED' }),
+      null,
+      null,
+      {
+        ...request,
+        receivedAt: new Date('2026-12-01T04:00:00.000Z'),
+      },
+    );
+    expect(received.borrowerStatus).toBe('RECEIVED');
+    expect(received.statements).toEqual({
+      months: 3,
+      requestedAt: '2026-12-01T03:00:00.000Z',
+      receivedAt: '2026-12-01T04:00:00.000Z',
+    });
+    const told = JSON.stringify(received);
+    for (const hidden of [
+      'CONFIRMED',
+      '5480000',
+      'v2',
+      'SAV-',
+      'paolo',
+      'tolerance',
+    ]) {
+      expect(told).not.toContain(hidden);
+    }
   });
 
   it('carries the offer once prepared, each part naming its provider, and reads as an offer ready until it is accepted', () => {

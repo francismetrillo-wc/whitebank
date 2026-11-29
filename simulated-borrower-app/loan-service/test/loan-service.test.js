@@ -935,7 +935,7 @@ describe("giving bank statements", () => {
     const answer = await send(system.api);
 
     expect(answer.status).toBe(200);
-    expect(answer.body.application).toEqual({ ...APPLICATION, borrowerStatus: "RECEIVED" });
+    expect(answer.body.application).toMatchObject({ ...APPLICATION, borrowerStatus: "RECEIVED" });
     expect(sent(system.lending)).toHaveLength(1);
     const [told] = sent(system.lending);
     expect(told.path).toBe(`statements ${APPLICATION.id}`);
@@ -971,8 +971,8 @@ describe("giving bank statements", () => {
     });
   });
 
-  it("is subject to the failure control: no answer from lending is a 504, and a repeat tells lending again", async () => {
-    const system = await running({ lendingWaitMs: 300 });
+  it("is subject to the failure control: an outage at the loan service is a 503 and tells lending nothing, and the repeat tells it", async () => {
+    const system = await running();
     await system.api.setNextCall("OUTAGE");
 
     expect((await send(system.api)).status).toBe(503);

@@ -18,7 +18,11 @@ import { IdParam } from '../common/id-param';
 import { RequestValidationException } from '../common/problem-details';
 import { EditionTwoOnly } from '../config/edition.guard';
 import type { BorrowerApplicationView } from './borrower-view';
-import { ChannelApplicationDto, PRINTABLE_ASCII_1_TO_100 } from './channel.dto';
+import {
+  ChannelApplicationDto,
+  ChannelStatementsDto,
+  PRINTABLE_ASCII_1_TO_100,
+} from './channel.dto';
 
 /**
  * What the borrower's app may do, through its own backend: send a complete
@@ -100,5 +104,26 @@ export class ChannelController {
   ): Promise<BorrowerApplicationView> {
     assertEmptyBody(body);
     return this.applications.acceptOffer(id, channel);
+  }
+
+  /**
+   * A customer's bank statements are given, as the app's backend reports
+   * it, for an application that waits for them. Lending has them analysed
+   * by the customer profile service, for its own applicant, and returns
+   * the application to review. Statements received before are answered as
+   * they stand, so a repeat is safe.
+   */
+  @Post('applications/:id/statements')
+  @HttpCode(200)
+  receiveStatements(
+    @IdParam() id: string,
+    @Body() body: ChannelStatementsDto,
+    @CurrentUser() channel: AuthenticatedUser,
+  ): Promise<BorrowerApplicationView> {
+    return this.applications.receiveStatements(
+      id,
+      body.customerReference,
+      channel,
+    );
   }
 }

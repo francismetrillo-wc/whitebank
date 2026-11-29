@@ -73,6 +73,16 @@ export function createApi(config) {
         "POST",
         `${customer(reference)}/applications/${encodeURIComponent(applicationId)}/offer/acceptance`,
       ),
+    /**
+     * The borrower gives the bank statements lending asked for.
+     * @param {string} reference
+     * @param {string} applicationId
+     */
+    giveStatements: (reference, applicationId) =>
+      call(
+        "POST",
+        `${customer(reference)}/applications/${encodeURIComponent(applicationId)}/statements`,
+      ),
     simulation: () => call("GET", "/simulation"),
     /** @param {string} service @param {string} nextCall */
     setNextCall: (service, nextCall) =>

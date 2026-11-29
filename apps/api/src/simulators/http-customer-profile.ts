@@ -4,6 +4,7 @@ import {
   type CustomerProfile,
   type CustomerProfilePort,
   RELEASE_PROVIDER_MODE,
+  type StatementAnalysis,
 } from '@whitebank/contracts';
 import type { EnvironmentVariables } from '../config/env.validation';
 import {
@@ -70,6 +71,51 @@ export class HttpCustomerProfile implements CustomerProfilePort {
         account === null
           ? null
           : { accountReference: account.accountReference as string },
+    };
+  }
+
+  /**
+   * The analysis of a customer's latest months of statements. An answer is
+   * used only when it is about the customer and the months asked for and
+   * its figures are whole and consistent: months covered within the months
+   * asked, an average of zero when none is covered and above zero
+   * otherwise. Anything else is the service not answering.
+   */
+  async analyseStatements(
+    customerReference: string,
+    months: number,
+  ): Promise<StatementAnalysis> {
+    const { status, body } = await callOutside(
+      SIMULATED_CUSTOMER_PROFILE,
+      `${baseOf(this.config.get('CUSTOMER_PROFILE_URL', { infer: true }))}/customers/${encodeURIComponent(customerReference)}/statement-analysis?months=${months}`,
+      { waitMs: this.config.get('PROVIDER_TIMEOUT_MS', { infer: true }) },
+    );
+    if (
+      status !== 200 ||
+      !isRecord(body) ||
+      body.customerReference !== customerReference ||
+      !isReference(body.accountReference) ||
+      body.monthsAsked !== months ||
+      !Number.isInteger(body.monthsCovered) ||
+      (body.monthsCovered as number) < 0 ||
+      (body.monthsCovered as number) > months ||
+      !isCentavos(body.averageMonthlyIncomeCentavos) ||
+      (body.monthsCovered === 0) !== (body.averageMonthlyIncomeCentavos === 0)
+    ) {
+      throw new Error(
+        'The customer profile service gave a statement analysis that cannot be used.',
+      );
+    }
+    return {
+      provider: {
+        provider: SIMULATED_CUSTOMER_PROFILE,
+        mode: RELEASE_PROVIDER_MODE,
+      },
+      customerReference,
+      accountReference: body.accountReference,
+      monthsAsked: months,
+      monthsCovered: body.monthsCovered as number,
+      averageMonthlyIncomeCentavos: body.averageMonthlyIncomeCentavos,
     };
   }
 }

@@ -540,7 +540,7 @@ describe("the statement analysis", () => {
     expect(answer.body.error).toBe("months must be a whole number from 1 to 12.");
   });
 
-  it("is not a way round: a caller cannot send the header the route reads", async () => {
+  it("reads the months from the address only: a header of that name is nothing to it", async () => {
     const api = await running();
     const answer = await api.call(
       "GET",

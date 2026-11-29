@@ -22,6 +22,7 @@ import {
   problemBox,
   receivedScreen,
   simulationScreen,
+  statementsScreen,
 } from "./views.js";
 
 const api = createApi(CONFIG);
@@ -79,6 +80,14 @@ const state = {
   /** The offer screen: whether a signing is on its way, and how one failed. */
   offer: {
     sending: false,
+    /** @type {{ status: number, body?: any } | null | undefined} */
+    failure: undefined,
+  },
+  /** The statements screen: a sending, how one failed, and which was given. */
+  statements: {
+    sending: false,
+    /** @type {string | null} */
+    doneId: null,
     /** @type {{ status: number, body?: any } | null | undefined} */
     failure: undefined,
   },
@@ -142,6 +151,9 @@ const picture = () =>
     state.received,
     state.offer.sending,
     state.offer.failure === undefined ? 0 : state.offer.failure,
+    state.statements.sending,
+    state.statements.doneId,
+    state.statements.failure === undefined ? 0 : state.statements.failure,
     seenIds(),
   ]);
 /** The picture the screen was last drawn from. */
@@ -218,6 +230,16 @@ function render() {
       failure: state.offer.failure,
       onAccept: acceptOffer,
     });
+  } else if (statementsOnScreen()) {
+    const application = statementsOnScreen();
+    content = statementsScreen({
+      application,
+      account: state.dashboard.account,
+      sending: state.statements.sending,
+      done: state.statements.doneId === application.id,
+      failure: state.statements.failure,
+      onUpload: giveStatements,
+    });
   } else {
     content = [
       problemBox(state.dashboardFailure),
@@ -241,6 +263,39 @@ function offerOnScreen() {
       (/** @type {any} */ one) => one.id === id && one.offer,
     ) ?? null
   );
+}
+
+/** The application whose statements screen the address names, if it is one of this customer's. */
+function statementsOnScreen() {
+  const id = /^\/statements\/(.+)$/.exec(route())?.[1];
+  if (!id || !state.dashboard) return null;
+  return (
+    state.dashboard.applications.find((/** @type {any} */ one) => one.id === id) ??
+    null
+  );
+}
+
+/**
+ * The borrower gives the statements on the screen. Pressing again after a
+ * failure is safe: lending answers a repeat as the application stands.
+ */
+async function giveStatements() {
+  const application = statementsOnScreen();
+  if (!application || state.statements.sending) return;
+  state.statements.sending = true;
+  state.statements.failure = undefined;
+  render();
+  try {
+    await api.giveStatements(state.customer, application.id);
+    state.statements.sending = false;
+    state.statements.doneId = application.id;
+    await refresh({ announce: true, force: true });
+  } catch (failure) {
+    state.statements.sending = false;
+    state.statements.failure = /** @type {any} */ (failure);
+    await readSimulation();
+  }
+  render();
 }
 
 /**
@@ -370,6 +425,7 @@ function onRoute() {
   }
   // A failure belongs to the visit it happened on.
   state.offer = { sending: false, failure: undefined };
+  state.statements = { sending: false, doneId: null, failure: undefined };
   render();
   screen.focus();
 }

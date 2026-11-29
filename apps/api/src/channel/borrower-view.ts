@@ -6,13 +6,15 @@ import type {
 import type { BorrowerLoanView } from '../booking/booking.service';
 import type { OfferEntity } from '../offers/offer.entity';
 import { type OfferView, toOfferView } from '../offers/offer.views';
+import type { StatementRequestEntity } from '../statements/statement-request.entity';
 
 /**
- * Where an application stands, as its borrower is told. Five words, and
+ * Where an application stands, as its borrower is told. Six words, and
  * never why: a score, a reason or a rule is staff's to see.
  */
 export const BORROWER_STATUSES = [
   'RECEIVED',
+  'STATEMENTS_NEEDED',
   'OFFER_READY',
   'SIGNED',
   'RELEASED',
@@ -35,6 +37,8 @@ export function borrowerStatusOf(
     case 'RECOMMENDED':
     case 'ESCALATED':
       return 'RECEIVED';
+    case 'STATEMENTS_REQUESTED':
+      return 'STATEMENTS_NEEDED';
     case 'AUTO_APPROVED':
     case 'APPROVED':
       return offerAwaitsBorrower ? 'OFFER_READY' : 'RECEIVED';
@@ -64,6 +68,16 @@ export interface BorrowerApplicationView {
   /** ISO 8601, UTC. */
   submittedAt: string;
   /**
+   * The bank statements asked for, and when they were received. Null when
+   * none was asked for. Nothing of their analysis is told.
+   */
+  statements: {
+    months: number;
+    /** ISO 8601, UTC. */
+    requestedAt: string;
+    receivedAt: string | null;
+  } | null;
+  /**
    * The offer, once prepared: the terms, what the loan costs, the account
    * the funds go to and the agreement, each part naming the provider that
    * produced it. Null until then.
@@ -82,6 +96,7 @@ export function toBorrowerView(
   application: ApplicationEntity,
   offer: OfferEntity | null = null,
   loan: BorrowerLoanView | null = null,
+  statements: StatementRequestEntity | null = null,
 ): BorrowerApplicationView {
   if (
     application.status === 'DRAFT' ||
@@ -103,6 +118,13 @@ export function toBorrowerView(
     requestedAmountCentavos: application.requestedAmountCentavos,
     requestedTenorMonths: application.requestedTenorMonths,
     submittedAt: application.submittedAt.toISOString(),
+    statements: statements
+      ? {
+          months: statements.months,
+          requestedAt: statements.requestedAt.toISOString(),
+          receivedAt: statements.receivedAt?.toISOString() ?? null,
+        }
+      : null,
     offer: offer ? toOfferView(offer) : null,
     loan,
   };

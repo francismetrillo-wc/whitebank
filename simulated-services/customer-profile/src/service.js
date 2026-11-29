@@ -12,9 +12,6 @@ import { firstIncome, firstState } from "./customers.js";
 
 export const SIMULATED_CUSTOMER_PROFILE = "simulated-customer-profile";
 
-/** Where the `months` of a query reaches the route. */
-const MONTHS_HEADER = "x-statement-months";
-
 /** How many of an account's transactions a profile shows, newest first. */
 const LATEST_TRANSACTIONS = 20;
 
@@ -67,7 +64,7 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
       ? customer.incomeMonths
       : firstIncome(customer.customerReference);
 
-  const service = createService({
+  return createService({
     name: "customer profile service",
     provider: SIMULATED_CUSTOMER_PROFILE,
     holdMs,
@@ -105,15 +102,17 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
         // A step, not a screen's refresh: the failure control applies.
         method: "GET",
         path: "/customers/:reference/statement-analysis",
-        handle: ({ params, headers }) => {
+        handle: ({ params, query }) => {
           const customer = state.customers.find(
             (one) => one.customerReference === params.reference,
           );
           if (!customer) {
             throw new HttpError(404, "There is no customer with this reference.");
           }
-          const asked = headers[MONTHS_HEADER];
-          if (typeof asked !== "string" || !/^([1-9]|1[0-2])$/.test(asked)) {
+          // Given once, as a whole number from 1 to 12.
+          const given = query.getAll("months");
+          const asked = given.length === 1 ? given[0] : "";
+          if (!/^([1-9]|1[0-2])$/.test(asked)) {
             throw new HttpError(
               400,
               "months must be a whole number from 1 to 12.",
@@ -218,17 +217,4 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
       },
     ],
   });
-
-  // The kit hands a route its parameters, body and headers, not the query.
-  // The one query this service reads is carried to its route in a header
-  // of this service's own, set (or removed) on every request so that a
-  // caller cannot send it.
-  service.server.prependListener("request", (request) => {
-    const query = new URL(request.url ?? "/", "http://service").searchParams;
-    const given = query.getAll("months");
-    if (given.length === 1) request.headers[MONTHS_HEADER] = given[0];
-    else delete request.headers[MONTHS_HEADER];
-  });
-
-  return service;
 }
