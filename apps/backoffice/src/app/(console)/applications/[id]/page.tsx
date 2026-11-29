@@ -10,6 +10,7 @@ import { DecisionPanel } from "@/components/decision-panel";
 import { Notice } from "@/components/notice";
 import { PendingButton } from "@/components/pending-button";
 import { ReviewCard } from "@/components/review-card";
+import { StatementsCard } from "@/components/statements-card";
 import { PageNotice } from "@/components/role-notice";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -50,10 +51,12 @@ import {
 } from "@/lib/lending";
 import { workFor } from "@/lib/navigation";
 import { reviewNotice } from "@/lib/review";
+import { statementNotice } from "@/lib/statements";
 import { getCurrentUser } from "@/lib/session";
 import { systemStatusOnce } from "@/lib/system-status";
 import { runDecisionAction, saveDraftAction } from "../actions";
 import { prepareOfferAction } from "../offer-actions";
+import { runStatementAnalysisAction } from "../statement-actions";
 
 /** One value of a query parameter, however many times it was given. */
 const one = (value: string | string[] | undefined): string | undefined =>
@@ -103,6 +106,7 @@ async function ApplicationPage({
   const ran = runNotice(one(query.run));
   const reviewed = reviewNotice(one(query.review), application.review);
   const offerProblem = offerNotice(one(query.offer));
+  const statementProblem = statementNotice(one(query.statements));
   const bookingProblem = bookingNotice(
     one(query.booking),
     application.bookingActions,
@@ -332,6 +336,11 @@ async function ApplicationPage({
           {offerProblem.text}
         </Notice>
       )}
+      {statementProblem && (
+        <Notice testId="statement-notice" tone={statementProblem.tone}>
+          {statementProblem.text}
+        </Notice>
+      )}
 
       {editionTwo ? (
         // What was asked and decided at the left; what happens next and
@@ -346,6 +355,15 @@ async function ApplicationPage({
             {allDecisions}
           </div>
           <div data-testid="case-side" className="wb-stack">
+            {/* Edition 2.0 only: draws nothing when an application carries
+                no statements part. */}
+            <StatementsCard
+              application={application}
+              runAnalysisAction={runStatementAnalysisAction.bind(
+                null,
+                application.id,
+              )}
+            />
             {reviewCard}
             {!application.loanAccount && bookingCard}
             {offerCards}

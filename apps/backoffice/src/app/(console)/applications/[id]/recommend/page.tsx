@@ -1,3 +1,4 @@
+import { StatementAnalysis } from "@/components/statements-card";
 import { redirect } from "next/navigation";
 import { Fact } from "@/components/applicant-card";
 import { ConsolePage } from "@/components/console-page";
@@ -12,11 +13,7 @@ import {
 } from "@/components/ui/card";
 import { moneyOrDash, tenorOrDash } from "@/lib/applications";
 import { scoreText } from "@/lib/decisions";
-import {
-  getApplication,
-  listReviewReasons,
-  loadForPage,
-} from "@/lib/lending";
+import { getApplication, listReviewReasons, loadForPage } from "@/lib/lending";
 import { termsText } from "@/lib/review";
 import { recommendFormFor } from "@/lib/review-form";
 import { recommendAction } from "../../review-actions";
@@ -54,9 +51,9 @@ async function RecommendPage({
           Recommend on {application.reference}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Your recommendation goes to an approver, who approves it, declines
-          it or returns it to you. Once it is sent you cannot change it
-          unless it is returned.
+          Your recommendation goes to an approver, who approves it, declines it
+          or returns it to you. Once it is sent you cannot change it unless it
+          is returned.
         </p>
       </header>
 
@@ -92,6 +89,23 @@ async function RecommendPage({
           </dl>
         </CardContent>
       </Card>
+
+      {/* Edition 2.0: what the borrower's statements showed, where the
+          recommendation that rests on it is made. */}
+      {application.statements?.analysis && (
+        <Card data-testid="recommend-statements">
+          <CardHeader>
+            <CardTitle>Bank statements</CardTitle>
+            <CardDescription>
+              Asked for by {application.statements.requestedBy.fullName} and
+              given by the borrower in the app.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StatementAnalysis statements={application.statements} />
+          </CardContent>
+        </Card>
+      )}
 
       <RecommendForm
         action={recommendAction.bind(null, application.id)}

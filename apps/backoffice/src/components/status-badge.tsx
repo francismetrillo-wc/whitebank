@@ -10,6 +10,7 @@ const VARIANTS: Record<
   SUBMITTED: "outline",
   AUTO_APPROVED: "default",
   REFERRED: "secondary",
+  STATEMENTS_REQUESTED: "secondary",
   DECLINED: "destructive",
   RECOMMENDED: "secondary",
   ESCALATED: "secondary",
