@@ -674,6 +674,35 @@ checked at least that often. Edition 1.0 announces nothing, has no such
 route (404) and its console opens no stream. The borrower's page is a
 different program and still asks its own backend every three seconds.
 
+**A loan officer can ask for bank statements (the PRD's F2, steps 03 to
+05).** On a referred application, after reading the case, the loan officer
+presses **Request bank statements** and confirms. The application becomes
+"Bank statements requested" and leaves his work queue: it now waits for
+its borrower. The borrower's page shows the request; **Upload statements**
+answers it. Lending then asks the customer profile service, by itself, for
+the last three months of income into that customer's account, compares the
+average with the income declared, and returns the application to review
+with the result: "Income confirmed", or not. The officer sees it on the
+application's page and again on the page where he recommends.
+
+- **What is simulated, plainly.** No file is uploaded or kept. The bank
+  already holds its own customer's account, so the "upload" is a press and
+  the statements are the customer profile service's record of three
+  months of income, which is synthetic. The page and the case history
+  both say so.
+- **Who decides what.** The service gives months and an average. Whether
+  they bear out the declared income is lending's: confirmed when every
+  month asked for is covered and the declared income is at most 10% above
+  the average, the tolerance policy v2 already uses, stored with the
+  result. The automated decision is not made again: the analysis is
+  evidence for a person's recommendation.
+- **If the service does not answer**, the statements are still received,
+  the analysis reads "not available", and the loan officer can run it
+  again. A run that still gets no answer records nothing and can be
+  repeated.
+- One request for an application. The borrower is told that statements
+  are needed and that they were received, and nothing of the analysis.
+
 **The console of edition 2.0 looks like the project's prototype.** The
 project team's prototype shows staff one shell: a dark sidebar of grouped
 links, a top bar, its own palette and type, counts above each list, and an
@@ -873,6 +902,7 @@ Where the tests for each thing are:
 | Edition 2.0: the funds released to the account the offer names, credited once whatever is retried; a release to another account, or an account that costs more than was signed, not stored; the loan in what the app is told | `apps/api/test/release.e2e-spec.ts` |
 | Edition 2.0: a committed change is announced and one that is rolled back is not; the stream of changes, who may listen, that it says nothing of what changed, that it ends, and that the listener recovers when its connection is cut; the console's relay and when a page is read again | `apps/api/test/changes.e2e-spec.ts`, `apps/backoffice/src/lib/live.test.ts`, `apps/backoffice/src/app/live/route.test.ts`, `apps/backoffice/src/components/live-updates.test.tsx`, `qa/tests/live.v2.spec.ts`, and for edition 1.0 having none of it `qa/tests/live.ui.spec.ts` |
 | Edition 2.0: the console's frame and look after the prototype; each role's links and that every one leads to a page; the views, counts and stages; the Bookings page and that its panel offers a user only the API's act; that the stylesheet cannot reach edition 1.0 and no page asks another site for anything | `apps/backoffice/src/lib/console-look.test.ts`, `list-views.test.ts`, `navigation.test.ts`, `src/app/prototype-look.test.ts`, `src/components/console-shell.test.tsx`, `shell-frame.test.tsx`, `bookings-board.test.tsx`, `look-parts.test.tsx`, `qa/tests/frame.v2.spec.ts`, and for edition 1.0 having none of it `qa/tests/frame.ui.spec.ts` |
+| Edition 2.0: asking a referred applicant for bank statements; who may and when; the receipt from the app and that another customer's is refused; the analysis and exactly where "confirmed" ends; a service that does not answer and the analysis run again; what the borrower is and is not told; the database's guards; and that edition 1.0 has none of it | `apps/api/src/statements/statement-rules.spec.ts`, `apps/api/test/statements.e2e-spec.ts`, `apps/api/src/simulators/outside-adapters.spec.ts`, `apps/backoffice/src/lib/statements.test.ts`, `src/components/statements-card.test.tsx`, `simulated-services/customer-profile/test`, `simulated-borrower-app/*/test`, `qa/tests/statements.v2.spec.ts` |
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
 | The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 

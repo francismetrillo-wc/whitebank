@@ -39,7 +39,13 @@ export function StatementAnalysis({
         <Badge
           data-testid="analysis-result"
           data-tone={analysis.tone}
-          variant={analysis.tone === "bad" ? "destructive" : "secondary"}
+          variant={
+            analysis.tone === "good"
+              ? "default"
+              : analysis.tone === "bad"
+                ? "destructive"
+                : "secondary"
+          }
         >
           {analysis.result}
         </Badge>

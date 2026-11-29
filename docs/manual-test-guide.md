@@ -61,7 +61,7 @@ are shown as far as the slice reaches, and four are deferred on purpose.
 | PRD flow | In this build | Tested below as |
 |---|---|---|
 | F1 Auto-approved personal loan | **Whole**, from the borrower's screen to the borrower's balance | Flow 1 |
-| F2 Referred applicant with counter-offer | **Whole**, except the request for bank statements and their analysis (documents are deferred) | Flow 2 |
+| F2 Referred applicant with counter-offer | **Whole**, all ten steps: the referral, the review, the request for bank statements, the borrower giving them in the app, their analysis, the counter-offer, approval, signature, booking and release. The statements are not files: the "upload" is a press and the analysis is the simulated customer profile service's | Flow 2 |
 | F3 Branch-assisted application with income mismatch | **The pipeline**: a staff-assisted application, the income mismatch, the referral, review and approval. The loan officer captures it; there is no branch officer role and no scanned payslip | Flow 3 |
 | F4 Email or file intake | Deferred: no intake of files, no extraction | none |
 | F5 Home loan through committee | Deferred: one product, no collateral, no committee. What it shares with this build, an amount above an approver's authority being stopped and passed up, is in Flow 3 | Flow 3, in part |
@@ -101,30 +101,61 @@ are shown as far as the slice reaches, and four are deferred on purpose.
 
 Browser test: `journey.v2.spec.ts`, "F1: …".
 
-## Flow 2 · F2: a referred applicant and a counter-offer (edition 2.0)
+## Flow 2 · F2: a referred applicant, bank statements and a counter-offer (edition 2.0)
+
+The numbers in brackets are the boxes of the PRD's F2.
 
 1. **App:** switch **Signed in as** to **Joel Reyes** (₱8,120.40). Apply
    for **₱200,000** over **36 months**. *Expect:* **Received**, and it
-   stays so; the page never says why.
-2. **Console, as `paolo.tan`:** open the application. *Expect:*
-   **Referred for review**, score 612, grade C, reason `R-THIN-FILE`,
-   recommended terms ₱100,000.00. Press **Recommend**: amount `120,000`,
-   tenor `36`, reason `RV-INCOME-VERIFIED`, a rationale. Send.
+   stays so; the page never says why. (This is before the PRD's F2
+   begins: its first box is the referral.)
+2. **Console, as `paolo.tan`, Work queue** [01, 02]. *Expect:* his case is
+   there. Open it. *Expect:* **Referred for review**, the **Review**
+   stage, score 612, grade C, reason `R-THIN-FILE`, recommended terms
+   ₱100,000.00, and a **Bank statements** card saying none were asked for.
+3. **Request bank statements** [03], then **Confirm and request
+   statements**. *Expect:* **Bank statements requested**; the card says
+   Paolo Tan asked and that it waits for the borrower; no **Recommend**;
+   the case is gone from **Work queue** and still in **Applications**.
+   Leave the application's page open.
+4. **App, as Joel** [04]. *Expect, without reloading:* **Bank statements
+   needed**, and "WhiteBank needs the last 3 months of bank statements
+   for APP-…". Press **Give bank statements**. *Expect:* the savings
+   account ending 7356, and that no file is uploaded or kept. Press
+   **Upload statements**. *Expect:* "Statements received"; back home,
+   **Received** again; two notifications under the bell.
+5. **Console** [05]. *Expect, without reloading:* **Referred for review**
+   again, back in the **Work queue**, and on the card **Income
+   confirmed**, Simulated: 3 of 3 months, an average of ₱54,800.00
+   against ₱56,000.00 declared. The case history has the receipt, by the
+   app, and the analysis, by the system.
+6. **Recommend** [06]. *Expect:* the same analysis on this page. Amount
+   `120,000`, tenor `36`, reason `RV-INCOME-VERIFIED`, a rationale. Send.
    *Expect:* **Recommended, awaiting approval**, and no Approve for Paolo.
    (Leave the reason out first to see it asked for.)
-3. **Console, as `rina.aquino`:** Approvals, open it. *Expect:* "₱120,000.00
-   against your authority of ₱1,000,000.00". **Approve**, confirm.
-   *Expect:* **Approved**, ₱120,000.00 over 36 months at 1.60% a month.
-4. **App, as Joel.** *Expect:* "Your offer is ready". Open it: 35
+7. **Console, as `rina.aquino`:** Approvals, open it [07]. *Expect:*
+   "₱120,000.00 against your authority of ₱1,000,000.00". **Approve**,
+   confirm. *Expect:* **Approved**, ₱120,000.00 over 36 months at 1.60% a
+   month.
+8. **App, as Joel** [08]. *Expect:* "Your offer is ready". Open it: 35
    instalments of ₱5,253.33 and a last one of ₱5,253.45, ₱189,120.00 to
    repay. **Accept and sign**.
-5. **Console:** `marco.bautista` submits for booking, `ella.reyes` checks.
-   *Expect:* **Booked**, 36 instalments, the last ₱5,253.45, "Released to
-   the savings account ending 7356".
-6. **App.** *Expect:* balance **₱128,120.40**, "Loan proceeds
-   +₱120,000.00".
+9. **Console:** `marco.bautista` submits for booking, `ella.reyes` checks
+   [09, 10]. *Expect:* **Booked**, 36 instalments, the last ₱5,253.45,
+   "Released to the savings account ending 7356".
+10. **App.** *Expect:* balance **₱128,120.40**, "Loan proceeds
+    +₱120,000.00".
 
-Browser test: `journey.v2.spec.ts`, "F2: …".
+To see the analysis fail safely: before step 4's **Upload statements**,
+open **Simulation** in the app and set the customer profile service to an
+outage. *Expect* in the console: **Analysis not available**, and **Run
+the analysis again**, which gives **Income confirmed**.
+
+Steps 3 to 5 may be left out: Paolo may recommend straight from step 2,
+as before.
+
+Browser tests: `statements.v2.spec.ts` (steps 2 to 6) and
+`journey.v2.spec.ts`, "F2: …" (the rest).
 
 ## Flow 3 · F3: a staff-assisted application with an income mismatch, stopped at an authority limit (edition 2.0)
 

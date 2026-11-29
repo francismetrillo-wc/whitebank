@@ -24,6 +24,7 @@ are in `docs/adr/`; cite the rule when one applies, for example `ADR-001 R4`.
 | The borrower's app (a web page) and its loan microservice | `simulated-borrower-app/app/`, `simulated-borrower-app/loan-service/` |
 | How a change reaches a console page without a reload (edition 2.0) | `apps/api/src/live/` (the listener and the stream), `apps/backoffice/src/lib/live.ts`, `src/app/live/`, `src/components/live-updates.tsx` |
 | How the console of edition 2.0 looks (the prototype's frame, palette and type) | `apps/backoffice/src/app/prototype-look.css` (every rule inside the one `[data-look="prototype"]` block), `src/components/console-shell.tsx`, `shell-frame.tsx`, `side-nav.tsx`, `bookings-board.tsx`, `look-parts.tsx`, `src/lib/console-look.ts`, `list-views.ts`, and `navigationGroups` in `src/lib/navigation.ts` |
+| Bank statements for a referred application (edition 2.0): the request, the receipt, the analysis | `apps/api/src/statements/` (the rules are the pure functions in `statement-rules.ts`), `simulated-services/customer-profile/` (the figures), `simulated-borrower-app/` (the borrower's screen and its relay), `apps/backoffice/src/lib/statements.ts` and `src/components/statements-card.tsx` |
 | Error format, request validation pipeline | `apps/api/src/common/`, `apps/api/src/app.setup.ts` |
 | Environment variable | `apps/api/src/config/env.validation.ts` and the matching `.env.example` |
 | Behaviour spec | `openspec/specs/<capability>/spec.md` (flat: one folder per capability) |

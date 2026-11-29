@@ -39,8 +39,11 @@ ADR-004 R3 says how a simulated provider keeps what it did.
   is announced on a database notification channel, and the stream of
   changes for staff exists; the staff console is framed and dressed after
   the project's prototype, with views of each role's own list, counts of
-  the rows listed and the stages of an application. That is the whole
-  list. Adding to it is a change to this rule.
+  the rows listed and the stages of an application; a loan officer may
+  ask a referred applicant for bank statements, which the borrower gives
+  in the app and the customer profile service analyses, the application
+  waiting meanwhile in a status of its own (`STATEMENTS_REQUESTED`). That
+  is the whole list. Adding to it is a change to this rule.
   (Amended 2026-11-29 by change `add-live-console-updates`: the
   announcement of a committed change and the stream of changes.)
   (Amended 2026-11-29 by change `match-prototype-look`: the console's
@@ -49,6 +52,10 @@ ADR-004 R3 says how a simulated provider keeps what it did.
   edition mark, and an API that states no edition gets the console of
   edition 1.0. The look decides nothing: a view, a count and a stage are
   read from what the API returned, ADR-002 R4.)
+  (Amended 2026-11-29 by change `add-statement-request`: the request for
+  bank statements, its status and its analysis. Whether the statements
+  bear out a declared income is decided in lending, by policy v2's
+  tolerance; the service's figures are stored as given, ADR-001 R5.)
 - R3: A route that exists only in edition 2.0 is answered in edition 1.0
   with status 404 and `/problems/not-found`, before the caller's role is
   looked at, so that 1.0 does not reveal what it lacks.
