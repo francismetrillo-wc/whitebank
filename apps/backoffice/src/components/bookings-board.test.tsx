@@ -298,6 +298,7 @@ describe("BookingsBoardView", () => {
     );
     // Every row's Checklist link is named alike; its reference describes it.
     const checklist = screen.getByRole("link", { name: "Checklist" });
+    expect(checklist.getAttribute("aria-describedby")).toMatch(/^\S+$/);
     expect(
       document.getElementById(
         checklist.getAttribute("aria-describedby") as string,

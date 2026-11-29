@@ -254,6 +254,14 @@ describe("PrototypeShell", () => {
     expect(document.getElementById(described)?.textContent).toBe(
       "2 rows in this view",
     );
+    // aria-describedby is a list of ids separated by spaces: an id with a
+    // space in it would name nothing, and the count would go unread.
+    for (const link of screen.getAllByRole("link")) {
+      const id = link.getAttribute("aria-describedby");
+      if (id === null) continue;
+      expect(id).toMatch(/^[A-Za-z][\w-]*$/);
+      expect(document.querySelectorAll(`#${id}`)).toHaveLength(1);
+    }
     const released = screen.getByRole("link", { name: "Disbursements" });
     expect(
       document.getElementById(

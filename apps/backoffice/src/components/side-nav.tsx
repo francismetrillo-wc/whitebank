@@ -65,7 +65,9 @@ export function SideNav({
           {group.links.map((link) => {
             const Icon = ICONS[link.icon];
             const count = counts[link.href] ?? 0;
-            const counted = `count-${group.title}-${link.label}`;
+            // An id has no spaces: aria-describedby is a list of ids
+            // separated by spaces, and one with a space in it names nothing.
+            const counted = `count-${link.href.replace(/[^a-z0-9]+/gi, "-")}`;
             return (
               <Link
                 key={link.href}
