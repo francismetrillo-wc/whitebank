@@ -13,6 +13,7 @@ import {
   openApp,
   openInConsole,
   recommendTerms,
+  setFailure,
 } from "./support-v2";
 
 /**
@@ -291,6 +292,59 @@ test.describe("Edition 2.0: bank statements for a referred application (F2, step
       staff.getByRole("button", { name: "Run the analysis again" }),
     ).toHaveCount(0);
     await expectNoSidewaysScroll(staff);
+  });
+
+  /** Scenario: The loan service gives no answer (simulated-borrower-app). */
+  test("the loan service gives Joel Reyes no answer: his page learns the statements were received, and lending has them once", async ({
+    page,
+    context,
+  }) => {
+    await openApp(page, "joel");
+    const reference = await applyInApp(page, "₱200,000", "36 months");
+
+    const staff = await context.newPage();
+    await signInAs(staff, "paolo");
+    const application = await openInConsole(staff, reference);
+    await askForStatements(staff, reference);
+
+    // The request is on his page. Then the app's own backend is set to do
+    // the work and lose the answer.
+    await inApp(page, "nav-home").click();
+    await expect(inApp(page, "application-status")).toHaveText(
+      "Bank statements needed",
+      { timeout: 10_000 },
+    );
+    await setFailure(page, "Loan service", "timeout");
+    await inApp(page, "nav-home").click();
+    await inApp(page, "statements-link").click();
+    await expect(inApp(page, "statements-reference")).toContainText(reference);
+
+    // He presses once. The loan service tells lending and never answers
+    // him. The failure is used up by that press, so his page reads his
+    // dashboard again as it does every few seconds, and finds that lending
+    // has the statements: it says so, and asks nothing more of him.
+    await inApp(page, "upload-statements").click();
+    await expect(inApp(page, "statements-done")).toContainText(
+      "Statements received",
+      { timeout: 40_000 },
+    );
+    await expect(inApp(page, "upload-statements")).toHaveCount(0);
+    await expect(inApp(page, "problem")).toHaveCount(0);
+    await expectNoSidewaysScroll(page);
+
+    // Lending received them once, and analysed them once.
+    await staff.goto(application.path);
+    await expect(status(staff)).toHaveText("Referred for review");
+    const history = part(staff, "history-entry");
+    await expect(
+      history.filter({ hasText: "gave the last 3 months of bank statements" }),
+    ).toHaveCount(1);
+    await expect(
+      history.filter({ hasText: "Statement analysis by" }),
+    ).toHaveCount(1);
+    await expect(
+      part(staff, "statement-analysis").getByTestId("analysis-result"),
+    ).toHaveText("Income confirmed");
   });
 
   /** Scenario: Only a loan officer may ask (in the console: it is not offered). */

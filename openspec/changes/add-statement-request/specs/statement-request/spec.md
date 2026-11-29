@@ -137,12 +137,21 @@ SHALL NOT be run again on an application that has left review, so that
 what a recommendation or a decision rested on stays as it was; if an
 approver returns the application to review, it may be run again then. An
 answer the service gives that cannot be used SHALL be treated as no
-answer.
+answer: one that names no account, one that covers more months than were
+asked for or fewer than none, one with a figure that is not a whole
+number of centavos, and one whose average is not zero exactly when it
+covers no month.
 
 #### Scenario: The service is down when the statements arrive
 - **GIVEN** Joel Reyes's application, `STATEMENTS_REQUESTED`, and the customer profile service set to an outage
 - **WHEN** the borrower's app reports the statements
 - **THEN** the answer is 200, the application is `REFERRED`, the statements are received, the analysis is `UNAVAILABLE`, and the history has an entry of the action `STATEMENT_ANALYSIS_UNAVAILABLE` that says the service gave no answer that could be used and the analysis can be run again
+
+#### Scenario: An answer that cannot be used
+- **GIVEN** a customer profile service that answers 200 with no account, with more months covered than asked for, with an average for no months, and with a figure that is not a whole number
+- **WHEN** lending reads each answer
+- **THEN** each is refused as no answer, and none is stored as an analysis
+- **AND** statements reported while the service answers with no account are received, their analysis is recorded as `UNAVAILABLE` with no figure, and running it again against the same answer is refused with 503
 
 #### Scenario: Paolo Tan runs it again
 - **GIVEN** that application, and the service answering
@@ -174,6 +183,32 @@ answer.
 - **WHEN** Paolo Tan runs the analysis again on each
 - **THEN** each is refused with status 409 and `/problems/wrong-state`
 
+### Requirement: The database keeps a request as it was recorded
+The database SHALL hold at most one statement request for an
+application. It SHALL refuse to delete a request or to empty the table,
+to change the months asked for, who asked or when, to change or remove a
+receipt once recorded, and to change an analysis that was made. An
+analysis recorded as `UNAVAILABLE` MAY be replaced by one that was made,
+and by nothing else. It SHALL refuse an analysis `CONFIRMED` on fewer
+months than were asked for, and an application `STATEMENTS_REQUESTED`
+that holds approved terms. The migration SHALL be undone cleanly, leaving
+the schema as it was before it.
+
+#### Scenario: One request, kept as recorded
+- **GIVEN** an application whose statements were received and analysed
+- **WHEN** a second request for it is inserted; and the request is deleted, its months changed, its receipt moved, its result changed, its average changed, and the table truncated
+- **THEN** the database refuses each
+
+#### Scenario: What cannot be recorded at all
+- **GIVEN** an edition `2.0` database
+- **WHEN** an application waiting for statements is given approved terms; and an analysis is recorded as confirmed on 2 of 3 months
+- **THEN** the database refuses each
+
+#### Scenario: The migration is undone
+- **GIVEN** a database with every migration run
+- **WHEN** this migration is undone, and run again
+- **THEN** the table is gone and the earlier constraints are as they were before it; and after running again they are as this change made them
+
 ### Requirement: None of this in edition 1.0
 In edition `1.0` the three routes SHALL be answered with status 404 and
 `/problems/not-found`, whoever calls them, and no application SHALL carry
@@ -197,7 +232,12 @@ analysis as the API returned it: the months, the average, the declared
 income, the result in words, the provider, and that it is simulated. It
 SHALL show the same analysis on the page where a recommendation is made.
 When the analysis is not available it SHALL say so and offer to run it
-again, to a user the API says may.
+again, to a user the API says may. When an act is not taken, the console
+SHALL return to the application's page and say why in words: that the
+request was refused because the application has changed, that the
+customer profile service still gave no answer and nothing was recorded,
+that lending failed, or that lending could not be reached. It SHALL
+decide none of these itself: each follows the API's answer.
 
 #### Scenario: F2 with its statements, in a browser
 - **GIVEN** an edition `2.0` system, and Joel Reyes's application for ₱200,000 over 36 months, referred
@@ -205,6 +245,11 @@ again, to a user the API says may.
 - **THEN** the application reads "Bank statements requested" and leaves Paolo Tan's work queue; Joel Reyes's page asks for his statements and then says they were received; the application returns to "Referred for review" without being reloaded
 - **AND** the application's page and the recommendation page both show 3 months, an average of ₱54,800.00 against ₱56,000.00 declared, "Income confirmed", and that the analysis is simulated
 - **AND** Paolo Tan's recommendation of ₱120,000 over 36 months with the reason `RV-INCOME-VERIFIED` is accepted
+
+#### Scenario: An act that was not taken
+- **GIVEN** the console's two acts, asking for statements and running the analysis again
+- **WHEN** the API answers 409, 503, 500, and does not answer
+- **THEN** the application's page is shown again saying, in turn, that the request was not taken, that the customer profile service still gave no answer and nothing was recorded, that the lending service failed, and that it could not be reached; and after an act that was taken it says none of these
 
 #### Scenario: The words for an analysis
 - **GIVEN** an analysis that is confirmed, one that is not, and one that is not available

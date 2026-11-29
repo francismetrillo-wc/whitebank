@@ -980,6 +980,34 @@ describe("giving bank statements", () => {
     expect((await send(system.api)).status).toBe(200);
   });
 
+  /** Spec: simulated-borrower-app, "The loan service gives no answer". */
+  it("the loan service did the work and did not answer: lending was told, the page was not, and the repeat tells lending again", async () => {
+    const system = await running();
+    await system.api.put("/simulation/loan-service", { nextCall: "TIMEOUT" });
+
+    const unanswered = await system.api.unanswered(
+      "POST",
+      `/customers/CUS-0002/applications/${APPLICATION.id}/statements`,
+      undefined,
+      1500,
+    );
+
+    // A timeout does the work and loses the answer: lending has the report.
+    expect(unanswered).toBe(true);
+    expect(sent(system.lending)).toHaveLength(1);
+
+    // The page tries again. The relay decides nothing about a repeat: it
+    // tells lending once more, and lending answers it as the application
+    // stands, having received the statements once.
+    const again = await send(system.api);
+    expect(again.status).toBe(200);
+    expect(sent(system.lending)).toHaveLength(2);
+    expect(sent(system.lending).map((one) => one.body)).toEqual([
+      { customerReference: "CUS-0002" },
+      { customerReference: "CUS-0002" },
+    ]);
+  });
+
   it("passes the borrower's status and statements through on the dashboard", async () => {
     const system = await running();
     const asked = {

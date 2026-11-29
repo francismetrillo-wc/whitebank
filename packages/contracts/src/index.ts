@@ -21,7 +21,7 @@
  * release; the other two are named so that records can say which mode
  * produced them (PRD requirement LND-IH-008).
  */
-export type ProviderMode = "simulated" | "sandbox" | "live";
+export type ProviderMode = 'simulated' | 'sandbox' | 'live';
 
 /** Carried on everything a provider returns, so results can be labelled. */
 export interface ProviderInfo {
@@ -31,7 +31,7 @@ export interface ProviderInfo {
 }
 
 /** The mode of every adapter shipped in this release. */
-export const RELEASE_PROVIDER_MODE: ProviderMode = "simulated";
+export const RELEASE_PROVIDER_MODE: ProviderMode = 'simulated';
 
 /** Who a provider is being asked about. */
 export interface SubjectIdentity {
@@ -48,23 +48,23 @@ export interface SubjectIdentity {
  * only so long. Anything else an adapter throws is its own fault and is
  * recorded as an error.
  */
-export type UnavailableReason = "OUTAGE" | "TIMEOUT" | "ERROR";
+export type UnavailableReason = 'OUTAGE' | 'TIMEOUT' | 'ERROR';
 
 /** Thrown by an adapter whose provider cannot be reached. */
 export class ProviderUnavailableError extends Error {
   constructor(
     readonly provider: string,
-    readonly reason: UnavailableReason = "OUTAGE",
+    readonly reason: UnavailableReason = 'OUTAGE',
   ) {
     super(`${provider} is unavailable (${reason})`);
-    this.name = "ProviderUnavailableError";
+    this.name = 'ProviderUnavailableError';
   }
 }
 
 // ---------------------------------------------------------- credit bureau
 
 /** A full file has enough history to carry a bureau score. A thin one has not. */
-export type BureauFileDepth = "FULL" | "THIN";
+export type BureauFileDepth = 'FULL' | 'THIN';
 
 export interface BureauReport {
   readonly provider: ProviderInfo;
@@ -81,7 +81,7 @@ export interface CreditBureauPort {
 }
 
 /** What the lending code asks its container for. An adapter is bound to it elsewhere. */
-export const CREDIT_BUREAU_PORT = "CreditBureauPort";
+export const CREDIT_BUREAU_PORT = 'CreditBureauPort';
 
 // ------------------------------------------------- screening (KYC and AML)
 
@@ -96,7 +96,7 @@ export interface ScreeningPort {
   screen(subject: SubjectIdentity): Promise<ScreeningResult>;
 }
 
-export const SCREENING_PORT = "ScreeningPort";
+export const SCREENING_PORT = 'ScreeningPort';
 
 // ------------------------------------------------------------ core banking
 
@@ -195,7 +195,7 @@ export interface CoreBankingPort {
   openLoanAccount(request: OpenLoanAccountRequest): Promise<LoanAccount>;
 }
 
-export const CORE_BANKING_PORT = "CoreBankingPort";
+export const CORE_BANKING_PORT = 'CoreBankingPort';
 
 /**
  * The core's quote, as a port of its own, so that nothing written against
@@ -206,7 +206,7 @@ export interface LoanQuotePort {
   quoteLoan(request: LoanQuoteRequest): Promise<LoanQuote>;
 }
 
-export const LOAN_QUOTE_PORT = "LoanQuotePort";
+export const LOAN_QUOTE_PORT = 'LoanQuotePort';
 
 // ------------------------------------------------------------ disbursement
 
@@ -248,7 +248,7 @@ export interface DisbursementPort {
   release(request: ReleaseFundsRequest): Promise<DisbursementReceipt>;
 }
 
-export const DISBURSEMENT_PORT = "DisbursementPort";
+export const DISBURSEMENT_PORT = 'DisbursementPort';
 
 // ------------------------------------------------- fraud check (edition 2.0)
 
@@ -262,7 +262,7 @@ export interface FraudCheckPort {
   check(subject: SubjectIdentity): Promise<FraudCheckResult>;
 }
 
-export const FRAUD_CHECK_PORT = "FraudCheckPort";
+export const FRAUD_CHECK_PORT = 'FraudCheckPort';
 
 // -------------------------------------------- customer profile (edition 2.0)
 
@@ -308,7 +308,7 @@ export interface CustomerProfilePort {
   ): Promise<StatementAnalysis>;
 }
 
-export const CUSTOMER_PROFILE_PORT = "CustomerProfilePort";
+export const CUSTOMER_PROFILE_PORT = 'CustomerProfilePort';
 
 // ------------------------------------------------- e-signature (edition 2.0)
 
@@ -348,4 +348,4 @@ export interface ESignaturePort {
   getEnvelope(envelopeReference: string): Promise<Envelope>;
 }
 
-export const ESIGNATURE_PORT = "ESignaturePort";
+export const ESIGNATURE_PORT = 'ESignaturePort';

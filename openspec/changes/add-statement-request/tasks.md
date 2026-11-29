@@ -7,7 +7,7 @@
 
 - [x] 2.1 Customer profile service: seeded income and the statement-analysis route. Verify: tests for every scenario of its requirement.
 - [x] 2.2 Loan microservice: the relay route. Verify: tests for "The microservice relays and decides nothing", and that an unknown route or method is still refused.
-- [x] 2.3 The page: the request on the dashboard, the statements screen, the two notifications. Verify: unit tests of the logic and the views for "Joel Reyes gives his statements" and "The loan service gives no answer".
+- [x] 2.3 The page: the request on the dashboard, the statements screen, the two notifications. Verify: unit tests of the logic and the views for "Joel Reyes gives his statements"; for "The loan service gives no answer", the microservice's test of a timeout and a repeat, and the browser test of task 4.3's file.
 
 ## 3. Lending
 
@@ -22,7 +22,7 @@
 
 - [x] 4.1 The status's words, tone and stage; the work queue and the counts leave it out. Verify: unit tests, among them the console-look scenarios "The tone of each status" and "The stage of each status" with the new status.
 - [x] 4.2 The statements card, the confirmation page, the analysis on the recommendation page, the server actions. Verify: unit tests for "The words for an analysis", that a link is offered only when the API says so, and of each action's refusals.
-- [x] 4.3 Browser test "F2 with its statements, in a browser", at desktop and phone size. Verify: `pnpm qa` passes with every earlier test unchanged, except the tests that name every status and so take in the new one: `application.types.spec.ts`, `edition-two-moves.spec.ts`, `borrower-view.spec.ts` in the API, and `console-look.test.ts` and `applications.test.ts` in the console.
+- [x] 4.3 Browser test "F2 with its statements, in a browser", at desktop and phone size. Verify: `pnpm qa` passes with every earlier test unchanged, except the tests that name every status and so take in the new one: `application.types.spec.ts`, `edition-two-moves.spec.ts`, `borrower-view.spec.ts` in the API, and `console-look.test.ts` and `applications.test.ts` in the console; and except the HTTP-level tests that empty the lending tables by name or count the migrations, which take in the new table: `case-history.e2e-spec.ts`, `decisions.e2e-spec.ts`, `lending-schema.e2e-spec.ts`, `migrations.e2e-spec.ts`, `channel.e2e-spec.ts` (the borrower's fields) and `test/support/api.ts`. The same file holds the browser tests of the outage and of "The loan service gives no answer".
 
 ## 5. Documents and integration
 

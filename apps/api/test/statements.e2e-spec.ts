@@ -1,3 +1,5 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import type {
@@ -871,6 +873,91 @@ describe('Edition 2.0: bank statements for a referred application (HTTP, real Po
       expect(last(application).summary).toContain(
         '2 of 3 months covered, an average monthly income of ₱90,000.00 against ₱56,000.00 declared. Income not confirmed:',
       );
+    });
+  });
+
+  // ------------------------------------ an answer that cannot be used
+
+  describe('an answer from the service that cannot be used', () => {
+    let standIn: Server;
+    let other: TestApi;
+
+    beforeAll(async () => {
+      // In front of the real service: every call is passed on as it is,
+      // and the analysis comes back as the service gave it, less its
+      // account.
+      const real = outside.env.CUSTOMER_PROFILE_URL;
+      standIn = createServer((incoming, outgoing) => {
+        void (async () => {
+          const sent: Buffer[] = [];
+          for await (const chunk of incoming) sent.push(chunk as Buffer);
+          const headers = new Headers();
+          for (const [name, value] of Object.entries(incoming.headers)) {
+            if (
+              typeof value === 'string' &&
+              !['host', 'connection', 'content-length'].includes(name)
+            ) {
+              headers.set(name, value);
+            }
+          }
+          const answer = await fetch(`${real}${incoming.url}`, {
+            method: incoming.method,
+            headers,
+            body: sent.length > 0 ? Buffer.concat(sent) : undefined,
+          });
+          const text = await answer.text();
+          const analysis =
+            answer.ok && incoming.url?.includes('/statement-analysis');
+          outgoing
+            .writeHead(answer.status, { 'content-type': 'application/json' })
+            .end(
+              analysis
+                ? JSON.stringify({
+                    ...(JSON.parse(text) as object),
+                    accountReference: null,
+                  })
+                : text,
+            );
+        })().catch(() => outgoing.writeHead(502).end());
+      });
+      await new Promise<void>((resolve) =>
+        standIn.listen(0, '127.0.0.1', resolve),
+      );
+      other = await startEditionTwo({
+        clock: new TestClock(now),
+        env: {
+          ...outside.env,
+          CUSTOMER_PROFILE_URL: `http://127.0.0.1:${(standIn.address() as AddressInfo).port}`,
+        },
+      });
+    });
+    afterAll(async () => {
+      await other.close();
+      await new Promise((resolve) => standIn.close(resolve));
+    });
+
+    /** Scenario: An answer that cannot be used. */
+    it('is treated as no answer: the statements are received, nothing of it is stored, and the analysis can be run again', async () => {
+      const referred = await joelReferred(other);
+      await act(referred.id, 'statement-request', 'paolo', other).expect(201);
+
+      await report(referred.id, 'CUS-0002', other).expect(200);
+
+      const application = await open(referred.id, 'paolo', other);
+      expect(application.status).toBe('REFERRED');
+      expect(application.statements?.analysis).toMatchObject({
+        result: 'UNAVAILABLE',
+        monthsCovered: null,
+        averageMonthlyIncomeCentavos: null,
+        accountReference: null,
+        provider: null,
+      });
+      expect(application.statementActions?.canRunAnalysis).toBe(true);
+      // And running it again against the same answer records nothing.
+      await act(referred.id, 'statement-analysis', 'paolo', other).expect(503);
+      expect(
+        (await open(referred.id, 'paolo', other)).statements?.analysis?.result,
+      ).toBe('UNAVAILABLE');
     });
   });
 

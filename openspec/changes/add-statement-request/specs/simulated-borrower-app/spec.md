@@ -27,5 +27,6 @@ SHALL decide nothing.
 
 #### Scenario: The loan service gives no answer
 - **GIVEN** Joel Reyes's statements screen, and the loan microservice set to a timeout
-- **WHEN** he presses "Upload statements", sees that the service did not answer, and presses again
-- **THEN** the page says the statements were received, and lending has received them once
+- **WHEN** he presses "Upload statements" once, and the microservice tells lending and gives the page no answer
+- **THEN** the page, which reads his dashboard again every few seconds, says the statements were received without a second press and shows no failure; and lending has received them once and analysed them once
+- **AND** when a page that gave up first sends the same statements again, the microservice tells lending again and relays its answer, which is that of statements already received

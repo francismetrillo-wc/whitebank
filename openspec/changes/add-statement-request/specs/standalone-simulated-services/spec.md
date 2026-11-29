@@ -7,8 +7,11 @@ seeded customer and SHALL answer
 customer's account, the months asked for, the months it covers, each
 month's income, and their average in whole centavos, rounded down, naming
 itself as the provider in mode `simulated`. `months` SHALL be a whole
-number from 1 to 12. The route SHALL be subject to the service's one-call
-failure control. The income SHALL NOT be transactions of the account and
+number from 1 to 12. A customer it knows and holds fewer months for, or
+none, SHALL be answered 200 with the months it covers, down to no months
+and an average of 0; a state file written before income was held SHALL be
+read with the seeded figures. The route SHALL be subject to the service's
+one-call failure control. The income SHALL NOT be transactions of the account and
 SHALL NOT change a balance.
 
 #### Scenario: Joel Reyes's last three months
@@ -20,6 +23,11 @@ SHALL NOT change a balance.
 - **GIVEN** the same service
 - **WHEN** 2 months are asked for, and 6
 - **THEN** the first covers the latest 2 with their average, and the second covers 3 of 6 asked
+
+#### Scenario: A customer with fewer months, or none
+- **GIVEN** the service holding 2 months for Joel Reyes, and a customer it knows with no income held
+- **WHEN** 3 months are asked for each
+- **THEN** the first is answered 200 with 2 of 3 months covered and their average, and the second 200 with no months covered, an average of 0 and no month listed
 
 #### Scenario: A request that cannot be answered
 - **GIVEN** the same service

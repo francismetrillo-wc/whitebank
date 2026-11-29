@@ -123,7 +123,8 @@ The numbers in brackets are the boxes of the PRD's F2.
    for APP-…". Press **Give bank statements**. *Expect:* the savings
    account ending 7356, and that no file is uploaded or kept. Press
    **Upload statements**. *Expect:* "Statements received"; back home,
-   **Received** again; two notifications under the bell.
+   **Received** again; under the bell, **Bank statements needed** and
+   **Statements received** above the one for the application.
 5. **Console** [05]. *Expect, without reloading:* **Referred for review**
    again, back in the **Work queue**, and on the card **Income
    confirmed**, Simulated: 3 of 3 months, an average of ₱54,800.00

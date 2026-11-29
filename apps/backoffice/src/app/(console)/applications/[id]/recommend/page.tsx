@@ -1,8 +1,8 @@
-import { StatementAnalysis } from "@/components/statements-card";
 import { redirect } from "next/navigation";
 import { Fact } from "@/components/applicant-card";
 import { ConsolePage } from "@/components/console-page";
 import { RecommendForm } from "@/components/review-forms";
+import { StatementAnalysis } from "@/components/statements-card";
 import { PageNotice } from "@/components/role-notice";
 import {
   Card,
@@ -13,7 +13,11 @@ import {
 } from "@/components/ui/card";
 import { moneyOrDash, tenorOrDash } from "@/lib/applications";
 import { scoreText } from "@/lib/decisions";
-import { getApplication, listReviewReasons, loadForPage } from "@/lib/lending";
+import {
+  getApplication,
+  listReviewReasons,
+  loadForPage,
+} from "@/lib/lending";
 import { termsText } from "@/lib/review";
 import { recommendFormFor } from "@/lib/review-form";
 import { recommendAction } from "../../review-actions";
@@ -51,9 +55,9 @@ async function RecommendPage({
           Recommend on {application.reference}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Your recommendation goes to an approver, who approves it, declines it
-          or returns it to you. Once it is sent you cannot change it unless it
-          is returned.
+          Your recommendation goes to an approver, who approves it, declines
+          it or returns it to you. Once it is sent you cannot change it
+          unless it is returned.
         </p>
       </header>
 

@@ -48,12 +48,15 @@ describe("applicationActions", () => {
     "RECOMMENDED",
     "ESCALATED",
     "APPROVED",
-  ])("offers a %s application neither", (status) => {
-    expect(applicationActions(status)).toEqual({
-      canEdit: false,
-      canSubmit: false,
-    });
-  });
+  ])(
+    "offers a %s application neither",
+    (status) => {
+      expect(applicationActions(status)).toEqual({
+        canEdit: false,
+        canSubmit: false,
+      });
+    },
+  );
 
   it("offers nothing for a status it does not know", () => {
     expect(applicationActions("ARCHIVED")).toEqual({
