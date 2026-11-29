@@ -8,9 +8,12 @@ import {
   isText,
   reference,
 } from "@whitebank/sim-kit";
-import { firstState } from "./customers.js";
+import { firstIncome, firstState } from "./customers.js";
 
 export const SIMULATED_CUSTOMER_PROFILE = "simulated-customer-profile";
+
+/** Where the `months` of a query reaches the route. */
+const MONTHS_HEADER = "x-statement-months";
 
 /** How many of an account's transactions a profile shows, newest first. */
 const LATEST_TRANSACTIONS = 20;
@@ -54,7 +57,17 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
     },
   });
 
-  return createService({
+  /**
+   * The months of income held for a customer, oldest first. State written
+   * before income was held has none: a known customer has the seeded months.
+   * @param {import("./customers.js").Customer} customer
+   */
+  const incomeOf = (customer) =>
+    Array.isArray(customer.incomeMonths)
+      ? customer.incomeMonths
+      : firstIncome(customer.customerReference);
+
+  const service = createService({
     name: "customer profile service",
     provider: SIMULATED_CUSTOMER_PROFILE,
     holdMs,
@@ -86,6 +99,43 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
             throw new HttpError(404, "There is no customer with this reference.");
           }
           return { body: profile(customer) };
+        },
+      },
+      {
+        // A step, not a screen's refresh: the failure control applies.
+        method: "GET",
+        path: "/customers/:reference/statement-analysis",
+        handle: ({ params, headers }) => {
+          const customer = state.customers.find(
+            (one) => one.customerReference === params.reference,
+          );
+          if (!customer) {
+            throw new HttpError(404, "There is no customer with this reference.");
+          }
+          const asked = headers[MONTHS_HEADER];
+          if (typeof asked !== "string" || !/^([1-9]|1[0-2])$/.test(asked)) {
+            throw new HttpError(
+              400,
+              "months must be a whole number from 1 to 12.",
+            );
+          }
+          const monthsAsked = Number(asked);
+          const months = incomeOf(customer).slice(-monthsAsked);
+          const total = months.reduce((sum, one) => sum + one.incomeCentavos, 0);
+          return {
+            body: {
+              customerReference: customer.customerReference,
+              accountReference: customer.account?.accountReference ?? null,
+              monthsAsked,
+              monthsCovered: months.length,
+              averageMonthlyIncomeCentavos:
+                months.length === 0 ? 0 : Math.floor(total / months.length),
+              months: months.map(({ month, incomeCentavos }) => ({
+                month,
+                incomeCentavos,
+              })),
+            },
+          };
         },
       },
       {
@@ -168,4 +218,17 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
       },
     ],
   });
+
+  // The kit hands a route its parameters, body and headers, not the query.
+  // The one query this service reads is carried to its route in a header
+  // of this service's own, set (or removed) on every request so that a
+  // caller cannot send it.
+  service.server.prependListener("request", (request) => {
+    const query = new URL(request.url ?? "/", "http://service").searchParams;
+    const given = query.getAll("months");
+    if (given.length === 1) request.headers[MONTHS_HEADER] = given[0];
+    else delete request.headers[MONTHS_HEADER];
+  });
+
+  return service;
 }

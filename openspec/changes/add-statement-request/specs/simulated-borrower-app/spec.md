@@ -3,7 +3,8 @@
 ### Requirement: Giving bank statements
 When lending waits for a customer's bank statements, the page SHALL say
 so on the dashboard, with the reference of the application and a way to
-give them. The screen SHALL say which account's statements are meant,
+give them, and the application's status SHALL read "Bank statements
+needed". The screen SHALL say which account's statements are meant,
 that this page stands in for the upload, and that no file is uploaded or
 kept. Pressing "Upload statements" SHALL send the answer through the loan
 microservice. When lending has it, the page SHALL say the statements were

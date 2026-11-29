@@ -3,11 +3,15 @@
 ### Requirement: A loan officer asks a referred applicant for bank statements
 In edition `2.0` a loan officer SHALL be able to ask for the last three
 months of bank statements on an application that is `REFERRED` with a
-complete decision and has never had such a request. The application SHALL
+complete decision and has never had such a request, whatever channel it
+came through: the request is shown to its applicant in the app, which
+lists a customer's applications from every channel. The application SHALL
 become `STATEMENTS_REQUESTED`, the request SHALL be recorded with who
 asked and when, and the case history SHALL say so, in one transaction.
 While an application is `STATEMENTS_REQUESTED` no recommendation SHALL be
-accepted. The application SHALL state, for the signed-in user, whether
+accepted. A request and what came of it SHALL stay with the application
+when it later returns to review, and SHALL be shown then as before. The
+application SHALL state, for the signed-in user, whether
 statements may be asked for and whether an analysis may be run again; the
 console SHALL offer only what it states.
 
@@ -15,7 +19,7 @@ console SHALL offer only what it states.
 - **GIVEN** Joel Reyes's application for ₱200,000.00 over 36 months, referred with a thin credit file
 - **WHEN** Paolo Tan asks for bank statements
 - **THEN** the answer is 201, the application is `STATEMENTS_REQUESTED`, and it carries a request for 3 months made by Paolo Tan, with nothing received and no analysis
-- **AND** its case history ends with an entry by Paolo Tan, from `REFERRED` to `STATEMENTS_REQUESTED`, that says three months of bank statements were asked for through the app
+- **AND** its case history ends with an entry of the action `STATEMENTS_REQUESTED` by Paolo Tan, from `REFERRED` to `STATEMENTS_REQUESTED`, that says three months of bank statements were asked for through the app
 
 #### Scenario: Only a loan officer may ask
 - **GIVEN** the same referred application
@@ -26,6 +30,16 @@ console SHALL offer only what it states.
 - **GIVEN** a draft, an automatically approved application, a declined one, a recommended one, and one referred while the credit bureau did not answer
 - **WHEN** Paolo Tan asks each for bank statements
 - **THEN** each is refused with status 409 and `/problems/wrong-state`, and none has a request
+
+#### Scenario: An application a staff member captured
+- **GIVEN** an application for Joel Reyes captured and submitted by Paolo Tan, referred
+- **WHEN** Paolo Tan asks for bank statements, and the borrower's app reads Joel Reyes's applications
+- **THEN** the request is made, and the app is told `STATEMENTS_NEEDED` for that application, whose channel is `STAFF_ASSISTED`
+
+#### Scenario: Returned by an approver afterwards
+- **GIVEN** Joel Reyes's application, its statements analysed, recommended by Paolo Tan and returned to him by Rina Aquino
+- **WHEN** Paolo Tan opens it
+- **THEN** it is `REFERRED`, it still carries the request and the analysis, and it states that statements may not be asked for again
 
 #### Scenario: One request for an application
 - **GIVEN** Joel Reyes's application, its statements received and analysed
@@ -48,8 +62,10 @@ and SHALL write a history entry for the receipt, by the app, and one for
 the analysis, by the system and marked simulated, in one transaction.
 The analysis SHALL be `CONFIRMED` when the months covered are the months
 asked for and the declared income is at most 10% above the service's
-average monthly income, and `NOT_CONFIRMED` otherwise. Lending SHALL
-store the service's figures as given and calculate none of them. The
+average monthly income, and `NOT_CONFIRMED` otherwise. The 10% is the
+tolerance of policy `v2`, and the analysis SHALL record that policy
+version and that tolerance beside its result. Lending SHALL store the
+service's figures as given and calculate none of them. The
 automated decision SHALL NOT be made again. A repeat after the statements
 were received SHALL be answered as the application stands and record
 nothing. The borrower SHALL be told `STATEMENTS_NEEDED` while lending
@@ -58,8 +74,8 @@ waits, and never the analysis or its result.
 #### Scenario: Joel Reyes's statements confirm his income
 - **GIVEN** Joel Reyes's application, `STATEMENTS_REQUESTED`, with a declared income of ₱56,000.00, and the customer profile service holding ₱54,600.00, ₱54,800.00 and ₱55,000.00 for his last three months
 - **WHEN** the borrower's app reports the statements for `CUS-0002`
-- **THEN** the answer is 200, the application is `REFERRED`, and its analysis is `CONFIRMED`: 3 months covered, an average of ₱54,800.00 against ₱56,000.00 declared, within 10%, from `simulated-customer-profile` in mode `simulated`, for the account `SAV-10007356`
-- **AND** its history gains an entry by the WhiteBank app (simulated) that the statements were received and no file is kept, and one by the system, marked simulated, with those figures and "Income confirmed"
+- **THEN** the answer is 200, the application is `REFERRED`, and its analysis is `CONFIRMED`: 3 months covered, an average of ₱54,800.00 against ₱56,000.00 declared, within the 10% of policy `v2`, from `simulated-customer-profile` in mode `simulated`, for the account `SAV-10007356`
+- **AND** its history gains an entry of the action `STATEMENTS_RECEIVED` by the WhiteBank app (simulated) that the statements were received and no file is kept, and one of the action `STATEMENT_ANALYSIS_RECORDED` by the system, marked simulated, with those figures and "Income confirmed"
 - **AND** it still has one decision record, unchanged
 
 #### Scenario: A declared income the statements do not bear out
@@ -98,6 +114,11 @@ waits, and never the analysis or its result.
 - **WHEN** the borrower's app reports them again
 - **THEN** the answer is 200 with the application as it stands, the customer profile service is not asked again, and the history has no new entry
 
+#### Scenario: Reported twice at the same moment
+- **GIVEN** Joel Reyes's application, `STATEMENTS_REQUESTED`
+- **WHEN** the borrower's app reports the statements twice at once
+- **THEN** both are answered 200, and the history has one receipt and one analysis
+
 #### Scenario: Staff may not report statements
 - **GIVEN** Joel Reyes's application, `STATEMENTS_REQUESTED`
 - **WHEN** Paolo Tan, Rina Aquino, Marco Bautista and Ella Reyes each call the route of the borrower's app
@@ -116,7 +137,7 @@ An analysis that was made SHALL NOT be run again.
 #### Scenario: The service is down when the statements arrive
 - **GIVEN** Joel Reyes's application, `STATEMENTS_REQUESTED`, and the customer profile service set to an outage
 - **WHEN** the borrower's app reports the statements
-- **THEN** the answer is 200, the application is `REFERRED`, the statements are received, the analysis is `UNAVAILABLE`, and the history says the service did not answer and the analysis can be run again
+- **THEN** the answer is 200, the application is `REFERRED`, the statements are received, the analysis is `UNAVAILABLE`, and the history has an entry of the action `STATEMENT_ANALYSIS_UNAVAILABLE` that says the service did not answer and the analysis can be run again
 
 #### Scenario: Paolo Tan runs it again
 - **GIVEN** that application, and the service answering
@@ -127,6 +148,11 @@ An analysis that was made SHALL NOT be run again.
 - **GIVEN** that application, and the service set to a timeout
 - **WHEN** Paolo Tan runs the analysis again
 - **THEN** he is refused with status 503 and `/problems/service-unavailable`, the analysis is still `UNAVAILABLE`, and the history has no new entry
+
+#### Scenario: Only a loan officer may run it again
+- **GIVEN** an application whose analysis is `UNAVAILABLE`
+- **WHEN** Rina Aquino, Marco Bautista, Ella Reyes and the borrower's app each run the analysis again, and it is asked for with no session
+- **THEN** each of the four is refused with status 403, the request with no session with status 401, and the analysis is still `UNAVAILABLE`
 
 #### Scenario: Nothing to run again
 - **GIVEN** an application whose analysis is `CONFIRMED`, one whose statements are not yet received, and one never asked
@@ -148,7 +174,9 @@ a statements part.
 In edition `2.0` the console SHALL show a referred application's loan
 officer a link to ask for bank statements, leading to a page where it is
 confirmed. It SHALL show the status "Bank statements requested" in the
-waiting tone, at the Review stage, outside the loan officer's work queue.
+waiting tone, at the Review stage, outside the loan officer's work queue,
+and counted under none of the headings above the Applications list, as a
+draft and a declined application are counted under none.
 It SHALL show the request, when the statements were received, and the
 analysis as the API returned it: the months, the average, the declared
 income, the result in words, the provider, and that it is simulated. It

@@ -13,16 +13,16 @@
 
 - [ ] 3.1 Migration: `STATEMENTS_REQUESTED` in the status check, and the `statement_requests` table. Verify: the migration runs up and down; an HTTP-level test that the database refuses a second request for an application.
 - [ ] 3.2 The status and its two moves in edition 2.0; the pure rule for the analysis. Verify: unit tests for "Confirmed at exactly ten per cent, not above it", "Fewer months than were asked for", and the moves of each edition.
-- [ ] 3.3 `POST /api/applications/:id/statement-request`. Verify: HTTP-level tests for the five scenarios of its requirement.
-- [ ] 3.4 `POST /api/channel/applications/:id/statements`. Verify: HTTP-level tests for the nine scenarios of its requirement, with a stand-in for the customer profile service.
-- [ ] 3.5 `POST /api/applications/:id/statement-analysis`. Verify: HTTP-level tests for the four scenarios of its requirement.
+- [ ] 3.3 `POST /api/applications/:id/statement-request`. Verify: HTTP-level tests for the seven scenarios of its requirement.
+- [ ] 3.4 `POST /api/channel/applications/:id/statements`. Verify: HTTP-level tests for the ten scenarios of its requirement and for "The service is down when the statements arrive", against the customer profile service started as a process; the channel-intake scenario "The borrower status follows the application" with the sixth word.
+- [ ] 3.5 `POST /api/applications/:id/statement-analysis`. Verify: HTTP-level tests for "Paolo Tan runs it again", "Still no answer", "Only a loan officer may run it again" and "Nothing to run again".
 - [ ] 3.6 Edition 1.0: Verify: HTTP-level test "The routes are not found in edition 1.0"; the access matrix and the README test pass with the three routes' rows.
 
 ## 4. The console
 
-- [ ] 4.1 The status's words, tone and stage; the work queue leaves it out. Verify: unit tests.
+- [ ] 4.1 The status's words, tone and stage; the work queue and the counts leave it out. Verify: unit tests, among them the console-look scenarios "The tone of each status" and "The stage of each status" with the new status.
 - [ ] 4.2 The statements card, the confirmation page, the analysis on the recommendation page, the server actions. Verify: unit tests for "The words for an analysis", that a link is offered only when the API says so, and of each action's refusals.
-- [ ] 4.3 Browser test "F2 with its statements, in a browser", at desktop and phone size. Verify: `pnpm qa` passes with every earlier test unchanged, except where a test names every status.
+- [ ] 4.3 Browser test "F2 with its statements, in a browser", at desktop and phone size. Verify: `pnpm qa` passes with every earlier test unchanged, except the tests that name every status and so take in the new one: `application.types.spec.ts`, `edition-two-moves.spec.ts`, `borrower-view.spec.ts` in the API, and `console-look.test.ts` and `applications.test.ts` in the console.
 
 ## 5. Documents and integration
 

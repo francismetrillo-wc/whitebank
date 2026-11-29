@@ -90,6 +90,7 @@ statements: null | {
     averageMonthlyIncomeCentavos: number | null;
     declaredMonthlyIncomeCentavos: number;
     tolerancePercent: number;
+    policyVersion: string;
     accountReference: string | null;
     provider: { provider: string; mode: string } | null;
     analysedAt: string;
@@ -125,6 +126,22 @@ the transaction opens. No answer, or an unusable one, is stored as
 **5. Lending takes the customer from its own record.** The app's backend
 names the customer; lending refuses with 404 unless that is the
 application's applicant, and asks the service about its own applicant.
+
+**7. Any channel.** A request may be made on an application a staff
+member captured: its applicant is a customer, and the app lists a
+customer's applications from every channel.
+
+**8. A request stays with its application.** If an approver later returns
+the case to the officer, the request and its analysis are still there and
+still shown. There is no second request.
+
+**9. The tolerance is policy v2's.** `V2.incomeMismatchPercent`, read from
+the policy and stored on the row with the policy version, so the result
+can be read again as it was made (ADR-003 R3).
+
+**10. The history actions** are `STATEMENTS_REQUESTED`,
+`STATEMENTS_RECEIVED`, `STATEMENT_ANALYSIS_RECORDED` and
+`STATEMENT_ANALYSIS_UNAVAILABLE`.
 
 **6. The decision is not made again.** Nothing of the decision record
 changes. The officer's reason `RV-INCOME-VERIFIED` is his to choose.

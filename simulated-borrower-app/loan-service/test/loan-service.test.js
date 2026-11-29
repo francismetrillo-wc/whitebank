@@ -72,6 +72,22 @@ function lendingStandIn() {
       },
       {
         method: "POST",
+        path: "/api/channel/applications/:id/statements",
+        handle: ({ params, body, headers }) => {
+          received.push({ path: `statements ${params.id}`, body, headers });
+          if (next) {
+            const answer = next;
+            next = null;
+            return answer;
+          }
+          return {
+            status: 200,
+            body: { ...listed[0], borrowerStatus: "RECEIVED" },
+          };
+        },
+      },
+      {
+        method: "POST",
         path: "/api/channel/applications/:id/offer/acceptance",
         handle: ({ params, body, headers }) => {
           received.push({ path: `accept ${params.id}`, body, headers });
@@ -904,5 +920,137 @@ describe("notifications", () => {
       "OFFER_READY",
       "RECEIVED",
     ]);
+  });
+});
+
+describe("giving bank statements", () => {
+  const send = (/** @type {Awaited<ReturnType<typeof started>>} */ api, customer = "CUS-0002", id = APPLICATION.id) =>
+    api.post(`/customers/${customer}/applications/${id}/statements`);
+  const sent = (/** @type {ReturnType<typeof lendingStandIn>} */ lending) =>
+    lending.received.filter((one) => one.path.startsWith("statements"));
+
+  it("sends lending the customer reference and nothing else, as the channel identity, and relays its 200", async () => {
+    const system = await running();
+
+    const answer = await send(system.api);
+
+    expect(answer.status).toBe(200);
+    expect(answer.body.application).toEqual({ ...APPLICATION, borrowerStatus: "RECEIVED" });
+    expect(sent(system.lending)).toHaveLength(1);
+    const [told] = sent(system.lending);
+    expect(told.path).toBe(`statements ${APPLICATION.id}`);
+    expect(told.body).toEqual({ customerReference: "CUS-0002" });
+    expect(told.headers.authorization).toBe(`Bearer ${KEY}`);
+  });
+
+  it("relays lending's 409 with its status and its sentence, having decided nothing", async () => {
+    const system = await running();
+    system.lending.answerNext(409, {
+      type: "/problems/wrong-state",
+      detail: "No statements are asked for this application.",
+    });
+
+    const answer = await send(system.api);
+
+    expect(answer.status).toBe(409);
+    expect(answer.body).toMatchObject({
+      error: "No statements are asked for this application.",
+      type: "/problems/wrong-state",
+      service: "lending system",
+    });
+    expect(sent(system.lending)[0].body).toEqual({ customerReference: "CUS-0002" });
+  });
+
+  it("names the customer in the path, whoever it is, and the application as given", async () => {
+    const system = await running();
+    await send(system.api, "CUS-0001", "an-id");
+
+    expect(sent(system.lending)[0]).toMatchObject({
+      path: "statements an-id",
+      body: { customerReference: "CUS-0001" },
+    });
+  });
+
+  it("is subject to the failure control: no answer from lending is a 504, and a repeat tells lending again", async () => {
+    const system = await running({ lendingWaitMs: 300 });
+    await system.api.setNextCall("OUTAGE");
+
+    expect((await send(system.api)).status).toBe(503);
+    expect(sent(system.lending)).toEqual([]);
+    expect((await send(system.api)).status).toBe(200);
+  });
+
+  it("passes the borrower's status and statements through on the dashboard", async () => {
+    const system = await running();
+    const asked = {
+      ...APPLICATION,
+      borrowerStatus: "STATEMENTS_NEEDED",
+      statements: {
+        months: 3,
+        requestedAt: "2026-12-01T03:00:00.000Z",
+        receivedAt: null,
+      },
+    };
+    system.lending.list([asked]);
+
+    const { body } = await system.api.get("/customers/CUS-0001/dashboard");
+
+    expect(body.applications).toEqual([asked]);
+    expect(body.notifications.map((/** @type {any} */ one) => one.kind)).toEqual([
+      "STATEMENTS_NEEDED",
+      "RECEIVED",
+    ]);
+  });
+});
+
+describe("notifications of statements", () => {
+  const statements = {
+    months: 3,
+    requestedAt: "2026-12-01T03:00:00.000Z",
+    receivedAt: null,
+  };
+
+  it("tell when statements are asked for, with the application's reference and its own id", () => {
+    const listed = notificationsOf([{ ...APPLICATION, statements }]);
+
+    expect(listed.map((one) => [one.kind, one.at, one.id])).toEqual([
+      ["STATEMENTS_NEEDED", "2026-12-01T03:00:00.000Z", `${APPLICATION.id}:statements_needed`],
+      ["RECEIVED", APPLICATION.submittedAt, `${APPLICATION.id}:received`],
+    ]);
+    expect(listed[0].reference).toBe("APP-000001");
+  });
+
+  it("tell when they are received, newest first, before an offer", () => {
+    const received = {
+      ...APPLICATION,
+      statements: { ...statements, receivedAt: "2026-12-01T04:00:00.000Z" },
+      offer: {
+        amountCentavos: 15_000_000,
+        preparedAt: "2026-12-01T05:00:00.000Z",
+        acceptedAt: null,
+      },
+    };
+
+    expect(notificationsOf([received]).map((one) => one.kind)).toEqual([
+      "OFFER_READY",
+      "STATEMENTS_RECEIVED",
+      "STATEMENTS_NEEDED",
+      "RECEIVED",
+    ]);
+  });
+
+  it("put the later step first when asked and received at the same moment, and none when there are no statements", () => {
+    const atOnce = {
+      ...APPLICATION,
+      statements: { ...statements, receivedAt: statements.requestedAt },
+    };
+    expect(notificationsOf([atOnce]).map((one) => one.kind)).toEqual([
+      "STATEMENTS_RECEIVED",
+      "STATEMENTS_NEEDED",
+      "RECEIVED",
+    ]);
+    expect(
+      notificationsOf([{ ...APPLICATION, statements: null }]).map((one) => one.kind),
+    ).toEqual(["RECEIVED"]);
   });
 });

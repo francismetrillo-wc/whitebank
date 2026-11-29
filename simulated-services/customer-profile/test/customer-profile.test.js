@@ -442,3 +442,160 @@ describe("the state of the customer profile service", () => {
     expect((await api.get("/customers/CUS-0004")).body.account).toBeNull();
   });
 });
+
+describe("the statement analysis", () => {
+  const joel = [
+    { month: "2026-09", incomeCentavos: 5_460_000 },
+    { month: "2026-10", incomeCentavos: 5_480_000 },
+    { month: "2026-11", incomeCentavos: 5_500_000 },
+  ];
+
+  it("gives Joel Reyes's last three months and their average", async () => {
+    const api = await running();
+    const answer = await api.get("/customers/CUS-0002/statement-analysis?months=3");
+
+    expect(answer.status).toBe(200);
+    expect(answer.body).toEqual({
+      customerReference: "CUS-0002",
+      accountReference: "SAV-10007356",
+      monthsAsked: 3,
+      monthsCovered: 3,
+      averageMonthlyIncomeCentavos: 5_480_000,
+      months: joel,
+      provider: { provider: "simulated-customer-profile", mode: "simulated" },
+    });
+  });
+
+  it("covers the latest 2 months when 2 are asked for", async () => {
+    const api = await running();
+    const { body } = await api.get("/customers/CUS-0002/statement-analysis?months=2");
+
+    expect(body.monthsAsked).toBe(2);
+    expect(body.monthsCovered).toBe(2);
+    expect(body.months).toEqual(joel.slice(1));
+    expect(body.averageMonthlyIncomeCentavos).toBe(5_490_000);
+  });
+
+  it("covers 3 of 6 when 6 are asked for", async () => {
+    const api = await running();
+    const { body } = await api.get("/customers/CUS-0002/statement-analysis?months=6");
+
+    expect(body.monthsAsked).toBe(6);
+    expect(body.monthsCovered).toBe(3);
+    expect(body.months).toEqual(joel);
+    expect(body.averageMonthlyIncomeCentavos).toBe(5_480_000);
+  });
+
+  it("holds the seeded income of every customer", async () => {
+    const api = await running();
+    const averages = {};
+    for (const customer of ["CUS-0001", "CUS-0003", "CUS-0004", "CUS-0005"]) {
+      averages[customer] = (
+        await api.get(`/customers/${customer}/statement-analysis?months=3`)
+      ).body.months.map((/** @type {any} */ one) => one.incomeCentavos);
+    }
+    expect(averages).toEqual({
+      "CUS-0001": [7_800_000, 7_800_000, 7_800_000],
+      "CUS-0003": [6_000_000, 6_000_000, 6_000_000],
+      "CUS-0004": [7_000_000, 7_000_000, 7_000_000],
+      "CUS-0005": [18_000_000, 18_000_000, 18_000_000],
+    });
+  });
+
+  it("rounds the average down, in whole centavos", async () => {
+    const dataDir = directory();
+    const state = /** @type {any} */ (firstState());
+    state.customers[1].incomeMonths = [
+      { month: "2026-09", incomeCentavos: 100 },
+      { month: "2026-10", incomeCentavos: 100 },
+      { month: "2026-11", incomeCentavos: 101 },
+    ];
+    writeFileSync(join(dataDir, "customer-profile.json"), JSON.stringify(state));
+    const api = await running({ dataDir });
+
+    const { body } = await api.get("/customers/CUS-0002/statement-analysis?months=3");
+    expect(body.averageMonthlyIncomeCentavos).toBe(100);
+  });
+
+  it("answers 404 for an unknown customer", async () => {
+    const api = await running();
+    expect(
+      (await api.get("/customers/CUS-9999/statement-analysis?months=3")).status,
+    ).toBe(404);
+  });
+
+  it.each([
+    ["0", "?months=0"],
+    ["13", "?months=13"],
+    ["abc", "?months=abc"],
+    ["1.5", "?months=1.5"],
+    ["empty", "?months="],
+    ["none", ""],
+    ["twice", "?months=1&months=2"],
+  ])("answers 400 for months %s", async (_name, query) => {
+    const api = await running();
+    const answer = await api.get(`/customers/CUS-0002/statement-analysis${query}`);
+
+    expect(answer.status).toBe(400);
+    expect(answer.body.error).toBe("months must be a whole number from 1 to 12.");
+  });
+
+  it("is not a way round: a caller cannot send the header the route reads", async () => {
+    const api = await running();
+    const answer = await api.call(
+      "GET",
+      "/customers/CUS-0002/statement-analysis",
+      undefined,
+      { headers: { "X-Statement-Months": "3" } },
+    );
+    expect(answer.status).toBe(400);
+  });
+
+  it("is a step: an outage is met by the first call and the second succeeds", async () => {
+    const api = await running();
+    await api.setNextCall("OUTAGE");
+
+    expect(
+      (await api.get("/customers/CUS-0002/statement-analysis?months=3")).status,
+    ).toBe(503);
+    expect(
+      (await api.get("/customers/CUS-0002/statement-analysis?months=3")).status,
+    ).toBe(200);
+  });
+
+  it("changes no balance and adds no transaction", async () => {
+    const api = await running();
+    await api.get("/customers/CUS-0002/statement-analysis?months=3");
+
+    const { account } = (await api.get("/customers/CUS-0002")).body;
+    expect(account.balanceCentavos).toBe(812_040);
+    expect(account.transactions).toEqual([]);
+  });
+
+  it("answers with what a customer's incomeMonths holds when it is shorter than asked, and nothing for an unseeded customer without it", async () => {
+    const dataDir = directory();
+    const state = /** @type {any} */ (firstState());
+    state.customers[1].incomeMonths = joel.slice(1);
+    state.customers[2].customerReference = "CUS-7777";
+    delete state.customers[2].incomeMonths;
+    writeFileSync(join(dataDir, "customer-profile.json"), JSON.stringify(state));
+    const api = await running({ dataDir });
+
+    const short = (await api.get("/customers/CUS-0002/statement-analysis?months=3")).body;
+    expect([short.monthsAsked, short.monthsCovered, short.averageMonthlyIncomeCentavos]).toEqual([3, 2, 5_490_000]);
+    const none = (await api.get("/customers/CUS-7777/statement-analysis?months=3")).body;
+    expect([none.monthsCovered, none.averageMonthlyIncomeCentavos, none.months]).toEqual([0, 0, []]);
+  });
+
+  it("reads a state file written before income was held, with the seeded figures", async () => {
+    const dataDir = directory();
+    const state = /** @type {any} */ (firstState());
+    for (const customer of state.customers) delete customer.incomeMonths;
+    writeFileSync(join(dataDir, "customer-profile.json"), JSON.stringify(state));
+    const api = await running({ dataDir });
+
+    const { body } = await api.get("/customers/CUS-0002/statement-analysis?months=3");
+    expect(body.months).toEqual(joel);
+    expect(body.averageMonthlyIncomeCentavos).toBe(5_480_000);
+  });
+});
