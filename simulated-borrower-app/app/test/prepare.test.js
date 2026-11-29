@@ -1,7 +1,7 @@
 // @ts-check
 import { createServer } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
-import { PREPARED, prepare, prepareIfAsked } from "../prepare.js";
+import { PATIENCE, PREPARED, prepare, prepareIfAsked } from "../prepare.js";
 import { applicationOf } from "../src/logic.js";
 
 /**
@@ -185,41 +185,65 @@ describe("the application prepared when the stack starts", () => {
   });
 
   it("waits 20 seconds for an answer, 3 seconds between tries, and tries 10 times, unless told otherwise", async () => {
-    /** @type {(number | undefined)[]} */
-    const waits = [];
-    let calls = 0;
-    const timeout = AbortSignal.timeout;
-    const later = globalThis.setTimeout;
+    expect(PATIENCE).toEqual({ tries: 10, waitMs: 3_000, timeoutMs: 20_000 });
+    expect(Object.isFrozen(PATIENCE)).toBe(true);
+
+    // Told nothing about patience, it is given its own clock and its own
+    // pause to use, so that the test waits for neither and patches nothing
+    // that other code shares.
+    /** @type {number[]} */
+    const deadlines = [];
     /** @type {number[]} */
     const pauses = [];
-    AbortSignal.timeout = (ms) => {
-      waits.push(ms);
-      return timeout.call(AbortSignal, ms);
-    };
-    // @ts-expect-error: a stand-in that does not wait, and records how long it was asked to.
-    globalThis.setTimeout = (run, ms) => {
-      pauses.push(ms);
-      return later(run, 0);
-    };
-    try {
-      const outcome = await prepare({
-        loanServiceUrl: "http://127.0.0.1:9",
-        send: () => {
-          calls += 1;
-          return Promise.reject(new TypeError("fetch failed"));
-        },
-        log: () => undefined,
-      });
+    let calls = 0;
 
-      expect(outcome).toBe("NOT_MADE");
-    } finally {
-      AbortSignal.timeout = timeout;
-      globalThis.setTimeout = later;
-    }
+    const outcome = await prepare({
+      loanServiceUrl: "http://127.0.0.1:9",
+      send: () => {
+        calls += 1;
+        return Promise.reject(new TypeError("fetch failed"));
+      },
+      log: () => undefined,
+      deadline: (ms) => {
+        deadlines.push(ms);
+        return new AbortController().signal;
+      },
+      pause: (ms) => {
+        pauses.push(ms);
+        return Promise.resolve();
+      },
+    });
+
+    expect(outcome).toBe("NOT_MADE");
     expect(calls).toBe(10);
-    expect(waits).toEqual(Array(10).fill(20_000));
+    expect(deadlines).toEqual(Array(10).fill(20_000));
     // Between tries only: nothing is waited for after the last.
-    expect(pauses.filter((ms) => ms === 3_000)).toHaveLength(9);
+    expect(pauses).toEqual(Array(9).fill(3_000));
+  });
+
+  it("gives each try the deadline it was told, and the try ends when the deadline does", async () => {
+    /** @type {(AbortSignal | null | undefined)[]} */
+    const signals = [];
+    /** @type {typeof fetch} */
+    const send = (_input, init) => {
+      signals.push(init?.signal);
+      // Never answers: only the deadline ends the try.
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      });
+    };
+
+    const outcome = await prepare({
+      loanServiceUrl: "http://127.0.0.1:9",
+      tries: 2,
+      timeoutMs: 30,
+      send,
+      ...quietly().options,
+    });
+
+    expect(outcome).toBe("NOT_MADE");
+    expect(signals).toHaveLength(2);
+    expect(signals.every((signal) => signal?.aborted === true)).toBe(true);
   });
 
   /** Scenario: It gives up. */

@@ -53,7 +53,18 @@ in the app still does that).
    served throughout.
 6. **Nothing of it reaches a browser.** `prepare.js` is not among the
    files the server serves, and the address it uses is not in
-   `config.js`.
+   `config.js`. The one thing a browser can
+   learn is the word in the health answer (decision 7), which names no
+   customer, reference, key or address.
+7. **The health answer says what became of it.** The page is healthy
+   before the preparation is done, so "the stack is up" does not mean
+   "the application is there". `/health` carries one word for it: `not
+   asked`, `pending`, `made`, `already there`, `not made`. It answers 200
+   whichever it is: a preparation that failed does not make the page
+   unhealthy, and Compose's `--wait` does not wait for it. The test in
+   the running stack waits for the word before it asks lending; without
+   that, a test that asked first would make the application itself and
+   prove nothing. (Added after the code review, which found that race.)
 
 ## Risks / Trade-offs
 
@@ -61,11 +72,18 @@ in the app still does that).
   app, at the time the stack started. That is what happened, by a
   stand-in for the borrower; the documents say so. Lending cannot tell it
   from one a person sent, by design.
-- The loan microservice's one-call failure control applies to this call
-  as to any other. A failure set and left unused when only the page's
+- The one-call failure controls apply to this call as to any other: the
+  loan microservice's, and the customer profile service's, whose profile
+  the route reads before it tells lending, even when the application is
+  already there. A failure set and left unused when only the page's
   server is restarted is used up by the preparation, which then tries
   again and succeeds. A failure is normally set after the stack is up,
-  from the page, for the step it is meant for.
+  from the page, for the step it is meant for. The README says so.
+- A try that timed out may still be running in lending when the next
+  arrives. Lending handles two with one key, but if it answered the
+  second with a 4xx the log would say "not made" of an application that
+  exists. Not seen; the health word and the log would both be wrong in
+  the same way, and a restart of the page's server corrects them.
 - That the application is referred and in the work queue after a start on
   fresh data is checked by hand after a reset, and by lending's own tests
   of an application like it. The test in the running stack cannot check

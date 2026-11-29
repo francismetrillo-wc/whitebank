@@ -82,6 +82,19 @@ async function program(env) {
   return { base: `http://127.0.0.1:${port}`, child, logged, output: () => output };
 }
 
+/**
+ * What the health answer says became of the prepared application. It
+ * answers 200 whatever that is.
+ * @param {string} base
+ */
+async function prepared(base) {
+  const response = await fetch(`${base}/health`);
+  expect(response.status).toBe(200);
+  const health = await response.json();
+  expect(Object.keys(health).sort()).toEqual(["preparedApplication", "service", "status"]);
+  return health.preparedApplication;
+}
+
 describe("the page's server, run as a program", () => {
   it("sends the one prepared application when the setting names a loan microservice", async () => {
     const service = await loanService(201);
@@ -92,7 +105,17 @@ describe("the page's server, run as a program", () => {
     expect(service.received).toEqual([
       { url: "/customers/CUS-0002/applications", key: "prepared-f2-joel-reyes" },
     ]);
-    expect((await fetch(`${running.base}/health`)).status).toBe(200);
+    expect(await prepared(running.base)).toBe("made");
+  });
+
+  /** Scenario: The health answer says what became of it. */
+  it("says in its health answer that the application was already there", async () => {
+    const service = await loanService(200);
+
+    const running = await program({ PREPARE_LOAN_SERVICE_URL: service.url });
+    await running.logged(/prepared application: already there/);
+
+    expect(await prepared(running.base)).toBe("already there");
   });
 
   it("goes on serving the page when the application could not be made", async () => {
@@ -102,7 +125,7 @@ describe("the page's server, run as a program", () => {
     await running.logged(/prepared application: not made, the loan service answered 422/);
 
     expect(running.child.exitCode).toBeNull();
-    expect((await fetch(`${running.base}/health`)).status).toBe(200);
+    expect(await prepared(running.base)).toBe("not made");
     const page = await fetch(`${running.base}/`);
     expect(page.status).toBe(200);
     expect(await page.text()).toMatch(/Simulation\./);
@@ -115,14 +138,15 @@ describe("the page's server, run as a program", () => {
 
     const running = await program({ PREPARE_LOAN_SERVICE_URL: nowhere });
 
-    expect((await fetch(`${running.base}/health`)).status).toBe(200);
+    expect(await prepared(running.base)).toBe("pending");
+    expect((await fetch(`${running.base}/`)).status).toBe(200);
     expect(running.output()).not.toMatch(/prepared application/);
   });
 
   it("sends nothing and says nothing of it without the setting", async () => {
     const running = await program({});
 
-    expect((await fetch(`${running.base}/health`)).status).toBe(200);
+    expect(await prepared(running.base)).toBe("not asked");
     // Long enough for a call to a local address to have been made.
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(running.output()).not.toMatch(/prepared application/);

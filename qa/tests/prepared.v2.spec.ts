@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSidewaysScroll, part, signInAs } from "./support";
-import { loanServiceUrl, nothingSet } from "./support-v2";
+import { appUrl, loanServiceUrl, nothingSet } from "./support-v2";
 
 /**
  * Edition 2.0: the application the stack starts with (spec:
@@ -9,11 +9,14 @@ import { loanServiceUrl, nothingSet } from "./support-v2";
  * so the page's server sends his application when it starts, through the
  * loan microservice, once for a database.
  *
- * What this can show: that the application was there before this test
- * asked, because a repeat with its key is answered 200 and not 201. What
- * it cannot show on a stack that has been used: that it is still
- * referred. Someone may have taken it further by hand, which is what it
- * is there for.
+ * What this can show: that the page's server says the preparation ended
+ * with the application made or already there, and that lending has it,
+ * because a repeat with its key is answered 200 and not 201. The health
+ * answer is waited for first: the page is healthy before the preparation
+ * is done, and a test that asked lending at once could make the
+ * application itself. What it cannot show on a stack that has been used:
+ * that it is still referred. Someone may have taken it further by hand,
+ * which is what it is there for.
  */
 
 /** What prepare.js sends, written out: the test does not import what it tests. */
@@ -39,11 +42,29 @@ test.describe("Edition 2.0: the application prepared when the stack starts", () 
     page,
     request,
   }) => {
+    // The preparation may still be trying: it is given all the time it
+    // can take, which is longer than a test is otherwise allowed.
+    test.setTimeout(300_000);
     const send = () =>
       request.post(
         `${loanServiceUrl}/customers/${PREPARED.customer}/applications`,
         { headers: { "Idempotency-Key": PREPARED.key }, data: PREPARED.body },
       );
+
+    // The stack's own word for what became of the preparation.
+    const prepared = async () =>
+      (
+        (await (await request.get(`${appUrl}/health`)).json()) as {
+          preparedApplication: string;
+        }
+      ).preparedApplication;
+    await expect
+      .poll(prepared, {
+        message: "the preparation has ended",
+        timeout: 240_000,
+      })
+      .not.toBe("pending");
+    expect(["made", "already there"]).toContain(await prepared());
 
     // 200, not 201: lending had it before this test asked.
     const first = await send();

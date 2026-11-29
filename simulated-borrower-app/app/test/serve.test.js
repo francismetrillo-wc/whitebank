@@ -34,6 +34,14 @@ describe("the borrower's page, as served", () => {
     },
   );
 
+  it("says in its health answer that no application was asked to be prepared, when none was", async () => {
+    expect(await (await fetch(`${base}/health`)).json()).toEqual({
+      status: "ok",
+      service: "borrower's app (simulated)",
+      preparedApplication: "not asked",
+    });
+  });
+
   it("serves nothing else: not its own server, its tests or a path outside it", async () => {
     for (const path of ["/serve.js", "/prepare.js", "/package.json", "/test/logic.test.js", "/../loan-service/src/main.js", "/src/app.js"]) {
       expect((await fetch(base + path)).status).toBe(404);

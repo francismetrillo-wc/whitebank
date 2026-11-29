@@ -10,11 +10,15 @@ builds what it sends, and carrying the safe-retry key
 however often the server starts. It SHALL wait at most 20 seconds for
 each answer. While the microservice cannot be reached, gives no answer in
 that time, or answers 5xx, it SHALL try again, up to 10 tries in all, 3
-seconds apart, and then give up; a 4xx SHALL NOT be tried again. The
-page SHALL be served before the preparation is done and whether or not
-it succeeds. It SHALL log one line saying whether the application was
-made, was there already, or was not made, and nothing about the person.
-Without the setting it SHALL send nothing. The page SHALL NOT be served the
+seconds apart, and then give up. Any other answer below 500 is a refusal
+and SHALL NOT be tried again. The page SHALL be served before the
+preparation is done and whether or not it succeeds. It SHALL log one
+line saying whether the application was made, was there already, or was
+not made, with the status the microservice answered or that it could not
+be reached, and nothing about the person. The server's `/health` answer
+SHALL say what became of the preparation in one word or two: `not
+asked`, `pending`, `made`, `already there` or `not made`, and SHALL
+answer 200 whichever it is. Without the setting it SHALL send nothing. The page SHALL NOT be served the
 preparation's code or its address. The Docker Compose stack SHALL set it.
 
 #### Scenario: What is sent
@@ -53,6 +57,11 @@ preparation's code or its address. The Docker Compose stack SHALL set it.
 - **THEN** it still answers `/health` with 200 and serves the page
 - **AND** started with the setting naming a microservice that answers 201, that microservice receives the one application
 
+#### Scenario: The health answer says what became of it
+- **GIVEN** the page's server started as a program
+- **WHEN** it is started without the setting; with a microservice that is not there; with one that answers 201, one that answers 200, and one that refuses
+- **THEN** its `/health` answers 200 each time and says, in turn, `not asked`, `pending`, `made`, `already there` and `not made`, and names nothing else of the preparation
+
 #### Scenario: Not asked for
 - **GIVEN** a server started without `PREPARE_LOAN_SERVICE_URL`
 - **WHEN** it starts
@@ -64,6 +73,6 @@ preparation's code or its address. The Docker Compose stack SHALL set it.
 - **THEN** the first is answered 404, and the second names the loan microservice's public address and nothing of the preparation
 
 #### Scenario: In the running stack
-- **GIVEN** the Docker Compose stack, started
+- **GIVEN** the Docker Compose stack, started, and the page's `/health` no longer saying `pending`
 - **WHEN** the same application is sent to the loan microservice again with the key `prepared-f2-joel-reyes`
-- **THEN** the answer is 200 with the application made when the stack started, not a new one; and a loan officer who opens it in the console of edition 2.0 sees Joel Reyes, ₱200,000.00 over 36 months, received from the borrower's app
+- **THEN** the health answer says `made` or `already there`; the answer to the repeat is 200 with the application made when the stack started, not a new one; and a loan officer who opens it in the console of edition 2.0 sees Joel Reyes, ₱200,000.00 over 36 months, received from the borrower's app

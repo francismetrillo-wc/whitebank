@@ -29,6 +29,19 @@ const loanServiceUrl =
 // not by the page as "no answer".
 const requestTimeoutMs = Number(process.env.PAGE_TIMEOUT_MS ?? 18_000);
 
+/**
+ * What became of the application prepared at start (prepare.js), as the
+ * health answer gives it: "not asked", "pending", "made", "already there"
+ * or "not made". A word and nothing else: no customer, no reference.
+ */
+let preparedApplication = "not asked";
+const PREPARED_WORDS = {
+  NOT_ASKED: "not asked",
+  MADE: "made",
+  ALREADY_THERE: "already there",
+  NOT_MADE: "not made",
+};
+
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -72,7 +85,13 @@ export const server = createServer((request, response) => {
   if (path === "/health") {
     response
       .writeHead(200, { ...HEADERS, "Content-Type": "application/json" })
-      .end(JSON.stringify({ status: "ok", service: "borrower's app (simulated)" }));
+      .end(
+        JSON.stringify({
+          status: "ok",
+          service: "borrower's app (simulated)",
+          preparedApplication,
+        }),
+      );
     return;
   }
   if (path === "/config.js") {
@@ -107,8 +126,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`borrower's app (simulated) listening on ${port}`);
   });
   // Not awaited, and it never throws: the page is served meanwhile, and
-  // whether or not the application could be made.
-  void prepareIfAsked(process.env);
+  // whether or not the application could be made. The health answer says
+  // which, so that whoever started the stack can know without the log.
+  if (process.env.PREPARE_LOAN_SERVICE_URL) preparedApplication = "pending";
+  void prepareIfAsked(process.env).then((outcome) => {
+    preparedApplication = PREPARED_WORDS[outcome];
+  });
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => server.close(() => process.exit(0)));
   }

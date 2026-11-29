@@ -38,6 +38,16 @@ export const PREPARED = Object.freeze({
 /** @typedef {"MADE" | "ALREADY_THERE" | "NOT_MADE"} Outcome */
 
 /**
+ * How patient the preparation is, unless told otherwise: how many tries,
+ * how long between them, and how long it waits for each answer.
+ */
+export const PATIENCE = Object.freeze({
+  tries: 10,
+  waitMs: 3_000,
+  timeoutMs: 20_000,
+});
+
+/**
  * Sends the prepared application, trying again while the loan microservice
  * cannot be reached or fails, and never throwing: the page is served
  * whether this works or not.
@@ -52,16 +62,20 @@ export const PREPARED = Object.freeze({
  *   timeoutMs?: number,
  *   send?: typeof fetch,
  *   log?: (line: string) => void,
+ *   pause?: (ms: number) => Promise<unknown>,
+ *   deadline?: (ms: number) => AbortSignal,
  * }} options
  * @returns {Promise<Outcome>}
  */
 export async function prepare({
   loanServiceUrl,
-  tries = 10,
-  waitMs = 3_000,
-  timeoutMs = 20_000,
+  tries = PATIENCE.tries,
+  waitMs = PATIENCE.waitMs,
+  timeoutMs = PATIENCE.timeoutMs,
   send = fetch,
   log = console.log,
+  pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  deadline = (ms) => AbortSignal.timeout(ms),
 }) {
   const url = `${loanServiceUrl.replace(/\/+$/, "")}/customers/${PREPARED.customerReference}/applications`;
   const body = JSON.stringify(applicationOf(PREPARED.chosen));
@@ -77,7 +91,7 @@ export async function prepare({
           "Idempotency-Key": PREPARED.key,
         },
         body,
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: deadline(timeoutMs),
       });
       last = response.status;
       // The answer is not read: what was made is lending's to show.
@@ -94,7 +108,7 @@ export async function prepare({
       return "ALREADY_THERE";
     }
     if (last !== null && last < 500) break;
-    if (attempt < tries) await new Promise((resolve) => setTimeout(resolve, waitMs));
+    if (attempt < tries) await pause(waitMs);
   }
 
   log(

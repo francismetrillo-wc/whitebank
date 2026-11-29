@@ -502,10 +502,19 @@ has no other way in for it and does not know the difference.
   and lending answers a key it has seen with the application first made.
   A restart makes no second one. After `docker compose down -v`, the next
   start makes it again.
-- The page's server logs one line: `prepared application: made`, `already
-  there, nothing made`, or `not made` with the status the loan
-  microservice answered. It tries for about half a minute. If it gave up,
-  `docker compose restart borrower-app` tries again, safely.
+- The page's server says what became of it in two places. Its health
+  answer, http://localhost:4002/health, carries `preparedApplication`:
+  `pending`, `made`, `already there`, `not made`, or `not asked`. And it
+  logs one line: `prepared application: made`, `already there, nothing
+  made`, or `not made` with the status the loan microservice answered or
+  that it could not be reached. The page is served, and healthy,
+  whichever it is.
+- It tries up to ten times, three seconds apart, waiting at most 20
+  seconds for each answer. If it gave up, `docker compose restart
+  borrower-app` tries again, safely.
+- It is a call like any other to the loan microservice, so it uses up a
+  failure set on **Simulation** for the loan service or the customer
+  profile service, if one was left set when the page's server starts.
 - The setting is `PREPARE_LOAN_SERVICE_URL` on the `borrower-app` service
   in `docker-compose.yml`. Without it nothing is sent
   (`simulated-borrower-app/app/prepare.js`).
