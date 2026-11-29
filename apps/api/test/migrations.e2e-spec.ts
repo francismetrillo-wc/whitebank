@@ -306,7 +306,8 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
    * migrations run down and up on a database holding edition 1.0 data, and
    * on an empty one.
    */
-  it('undoes the receiving accounts, the offers and the channel intake with an edition 1.0 loan booked, and applies them again', async () => {
+  it('undoes the statement requests, the receiving accounts, the offers and the channel intake with an edition 1.0 loan booked, and applies them again', async () => {
+    const STATEMENTS = 'AddStatementRequests1796515200000';
     const RECEIVING = 'AddReceivingAccounts1796428800000';
     const OFFERS = 'CreateOffers1796342400000';
     const CHANNEL = 'AddChannelIntake1796256000000';
@@ -326,7 +327,15 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     await bookingAct(app, tokens.marco, draft.id, 'booking').expect(200);
     await bookingAct(app, tokens.ella, draft.id, 'booking/check').expect(200);
     const before = await applied();
-    expect(before.slice(-3)).toEqual([CHANNEL, OFFERS, RECEIVING]);
+    expect(before.slice(-4)).toEqual([CHANNEL, OFFERS, RECEIVING, STATEMENTS]);
+    const statusCheck = async () =>
+      (
+        await database.query<{ definition: string }[]>(
+          `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+           WHERE conname = 'applications_status_is_known'`,
+        )
+      )[0].definition;
+    expect(await statusCheck()).toContain('STATEMENTS_REQUESTED');
     const guard = async () =>
       (
         await database.query<{ prosrc: string }[]>(
@@ -346,7 +355,13 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     const withReceivingAccounts = await guard();
     expect(withReceivingAccounts).toContain('receiving_account_reference');
 
-    // ---- down, one at a time: the receiving accounts
+    // ---- down, one at a time: the statement requests
+    await database.undoLastMigration();
+    expect(await exists('statement_requests')).toBe(false);
+    expect(await statusCheck()).not.toContain('STATEMENTS_REQUESTED');
+    expect(await statusCheck()).toContain('READY_FOR_BOOKING');
+
+    // ---- the receiving accounts
     await database.undoLastMigration();
     for (const table of [
       'bookings',
@@ -370,7 +385,7 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     expect(await columns('applicants')).not.toContain(
       'core_customer_reference',
     );
-    expect(await applied()).toEqual(before.slice(0, -3));
+    expect(await applied()).toEqual(before.slice(0, -4));
     // The loan of edition 1.0 is as it was.
     expect(
       await database.query(
@@ -387,6 +402,8 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
 
     expect(await applied()).toEqual(before);
     expect(await exists('offers')).toBe(true);
+    expect(await exists('statement_requests')).toBe(true);
+    expect(await statusCheck()).toContain('STATEMENTS_REQUESTED');
     expect(await guard()).toBe(withReceivingAccounts);
     expect(
       await database.query(
@@ -412,10 +429,10 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     await clearLendingData(app);
 
     // ---- and on a database with nothing in it
-    for (let undone = 0; undone < 3; undone += 1) {
+    for (let undone = 0; undone < 4; undone += 1) {
       await database.undoLastMigration();
     }
-    expect(await applied()).toEqual(before.slice(0, -3));
+    expect(await applied()).toEqual(before.slice(0, -4));
     await database.runMigrations();
     expect(await applied()).toEqual(before);
   });
