@@ -130,4 +130,13 @@ describe("an application's page", () => {
   it("puts the status of edition 2.0 into words", () => {
     expect(statusLabel("READY_FOR_BOOKING")).toBe("Ready for booking");
   });
+
+  it("says on a narrow screen that the table scrolls sideways, so that no column is out of sight unknown", () => {
+    render(<ApplicationsTable applications={[summary({})]} />);
+
+    const hint = screen.getByTestId("scroll-hint");
+    expect(hint.textContent).toBe("Scroll sideways to see every column.");
+    // Hidden from the width at which the whole table shows.
+    expect(hint.className).toContain("sm:hidden");
+  });
 });

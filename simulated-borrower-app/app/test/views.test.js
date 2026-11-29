@@ -426,6 +426,105 @@ describe("the offer screen", () => {
   });
 });
 
+describe("the dashboard, with more than one application", () => {
+  const offered = (/** @type {Record<string, unknown>} */ overrides = {}) =>
+    application({
+      borrowerStatus: "OFFER_READY",
+      offer: { amountCentavos: 15_000_000, tenorMonths: 24 },
+      ...overrides,
+    });
+  const dashboard = (/** @type {any[]} */ applications) =>
+    dashboardScreen({
+      customer: MARIA,
+      account: firstAccount,
+      applications,
+      notifications: [],
+    });
+
+  it("an earlier application whose offer still waits can be opened: it is listed under the newest, with its own link", () => {
+    draw(
+      dashboard([
+        offered({ id: "id-3", reference: "APP-000003" }),
+        offered({ id: "id-2", reference: "APP-000002" }),
+        application({ id: "id-1", reference: "APP-000001", borrowerStatus: "RELEASED" }),
+      ]),
+    );
+
+    expect(text("application-reference")).toBe("APP-000003");
+    const others = [...document.querySelectorAll('[data-testid="other-offer"]')];
+    expect(others).toHaveLength(1);
+    expect(text("other-offer-reference")).toBe("APP-000002");
+    expect(others[0].textContent).toContain("₱150,000.00 over 24 months");
+    expect(
+      document
+        .querySelector('[data-testid="other-offer-link"]')
+        ?.getAttribute("href"),
+    ).toBe("#/offer/id-2");
+    expect(document.querySelector("h3")?.textContent).toBe(
+      "Another offer is waiting for you",
+    );
+  });
+
+  it("says how many when more than one waits, and nothing when none does", () => {
+    draw(
+      dashboard([
+        application({ id: "id-4", reference: "APP-000004" }),
+        offered({ id: "id-3", reference: "APP-000003" }),
+        offered({ id: "id-2", reference: "APP-000002" }),
+      ]),
+    );
+    expect(document.querySelector("h3")?.textContent).toBe(
+      "2 other offers are waiting for you",
+    );
+
+    draw(dashboard([offered({ id: "id-2" }), application({ id: "id-1" })]));
+    expect(document.querySelector('[data-testid="other-offers"]')).toBeNull();
+  });
+});
+
+describe("the dashboard, with a counter-offer", () => {
+  it("shows what was offered, and beside it what was asked for, so that neither is taken for the other", () => {
+    draw(
+      dashboardScreen({
+        customer: MARIA,
+        account: firstAccount,
+        applications: [
+          application({
+            borrowerStatus: "RELEASED",
+            requestedAmountCentavos: 20_000_000,
+            requestedTenorMonths: 36,
+            offer: { amountCentavos: 12_000_000, tenorMonths: 36 },
+          }),
+        ],
+        notifications: [],
+      }),
+    );
+
+    expect(text("application-terms")).toBe("₱120,000.00 over 36 months");
+    expect(text("application-asked")).toBe(
+      "You asked for ₱200,000.00 over 36 months.",
+    );
+  });
+
+  it("says nothing more when the offer is for what was asked, or when there is no offer yet", () => {
+    draw(
+      dashboardScreen({
+        customer: MARIA,
+        account: firstAccount,
+        applications: [
+          application({
+            borrowerStatus: "OFFER_READY",
+            offer: { amountCentavos: 15_000_000, tenorMonths: 24 },
+          }),
+        ],
+        notifications: [],
+      }),
+    );
+    expect(text("application-terms")).toBe("₱150,000.00 over 24 months");
+    expect(document.querySelector('[data-testid="application-asked"]')).toBeNull();
+  });
+});
+
 describe("the dashboard, with a loan", () => {
   const loan = {
     accountReference: "LN-000001",

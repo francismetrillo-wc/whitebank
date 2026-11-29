@@ -53,7 +53,12 @@ ADR-004 R3 says how a simulated provider keeps what it did.
   thing added to edition 1.0 is that its health answer states its edition,
   which is how the two systems are told apart. A requirement written
   before this decision describes both editions unless a later requirement
-  says that it applies in its place in edition 2.0.
+  says that it applies in its place in edition 2.0. A fault found in what
+  edition 1.0 does is corrected, in the code both editions share, and the
+  correction is recorded in the evidence log with the test that holds it:
+  what this rule forbids is edition 2.0 altering edition 1.0, not edition
+  1.0 being put right.
+  (Amended 2026-11-29 by change `fix-what-qa-found`: the last sentence.)
 - R5: The borrower's app reaches lending as one seeded identity,
   `whitebank.app`, with the role `CHANNEL_APP`, by a service credential
   sent as a bearer token and compared in constant time. It is not a staff

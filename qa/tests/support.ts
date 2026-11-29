@@ -205,3 +205,54 @@ export async function expectNothingArmed(page: Page): Promise<void> {
   }
   expect(leftArmed, "a simulated failure was left armed").toEqual([]);
 }
+
+/**
+ * Corrections made to the console both editions share (ADR-005 R4, as
+ * amended), each checked in a browser against whichever console the test
+ * is pointed at.
+ */
+export const corrections = {
+  /** An income of zero is said plainly at its field, and nothing is saved. */
+  async incomeOfZero(page: Page): Promise<void> {
+    await signInAs(page, "paolo");
+    await page.goto("/applications/new");
+    await part(page, "applicant-choice").filter({ hasText: "Maria Santos" }).click();
+    await page.waitForURL(/applicantId=/);
+    await field(page, "Amount (₱)").fill("150,000");
+    await field(page, "Tenor (months)").fill("24");
+    await field(page, "Declared monthly income (₱)").fill("0");
+    await page.getByRole("button", { name: "Save draft" }).click();
+
+    await expect(part(page, "declaredMonthlyIncome-error")).toHaveText(
+      "Enter an income above zero, or leave it empty until it is known.",
+    );
+    await expect(shown(page.locator("main"))).not.toContainText(
+      /Centavos|must not be less than/,
+    );
+    // Still the form, with what was typed: nothing was saved.
+    expect(new URL(page.url()).pathname).toBe("/applications/new");
+    await expect(field(page, "Amount (₱)")).toHaveValue("150,000");
+  },
+
+  /** A table wider than a phone says that it scrolls; a wide screen needs no telling. */
+  async tablesSayTheyScroll(page: Page): Promise<void> {
+    await signInAs(page, "marco");
+    await page.goto("/bookings");
+    await expect(page.getByRole("heading", { name: "Bookings" })).toBeVisible();
+    const narrow = (page.viewportSize()?.width ?? 1280) < 640;
+    const hint = page.getByTestId("scroll-hint");
+    // The list may be empty in a system as first started: then there is
+    // no table, and nothing to say about one.
+    if ((await page.getByTestId("booking-row").count()) > 0) {
+      if (narrow) {
+        await expect(hint.first()).toBeVisible();
+        await expect(hint.first()).toHaveText(
+          "Scroll sideways to see every column.",
+        );
+      } else {
+        await expect(hint.first()).toBeHidden();
+      }
+    }
+    await expectNoSidewaysScroll(page);
+  },
+};

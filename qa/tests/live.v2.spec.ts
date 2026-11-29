@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { field, part, signInAs, status } from "./support";
 import {
   applyInApp,
+  failESignatureOnce,
   inApp,
   nothingSet,
   openApp,
@@ -96,6 +97,49 @@ test.describe("Edition 2.0: the console shows a change without being reloaded", 
     await expect(
       page.getByRole("link", { name: "Submit for booking", exact: true }),
     ).toBeVisible();
+    expect(await stillOpen(page)).toBe(true);
+  });
+
+  test("an offer prepared at another desk shows on Marco Bautista's open page, which no longer offers to prepare it", async ({
+    page,
+    browser,
+    request,
+    baseURL,
+  }) => {
+    const app = await page.context().newPage();
+    await openApp(app);
+    await failESignatureOnce(request, "OUTAGE");
+    const reference = await applyInApp(app, "₱150,000", "24 months");
+
+    await signInAs(page, "marco");
+    const open = listening(page);
+    await openInConsole(page, reference, "bookings");
+    await open;
+    await expect(part(page, "offer-state")).toHaveText(
+      "No offer has been prepared.",
+    );
+    await expect(
+      page.getByRole("button", { name: "Prepare the offer" }),
+    ).toBeVisible();
+    await leaveOpen(page);
+
+    const desk = await browser.newContext({ baseURL });
+    const ellas = await desk.newPage();
+    await signInAs(ellas, "ella");
+    await openInConsole(ellas, reference, "bookings");
+    await ellas.getByRole("button", { name: "Prepare the offer" }).click();
+    await expect(part(ellas, "offer-state")).toHaveText(
+      "Sent to the borrower, awaiting acceptance",
+    );
+    await desk.close();
+
+    await expect(part(page, "offer-state")).toHaveText(
+      "Sent to the borrower, awaiting acceptance",
+      { timeout: 5_000 },
+    );
+    await expect(
+      page.getByRole("button", { name: "Prepare the offer" }),
+    ).toHaveCount(0);
     expect(await stillOpen(page)).toBe(true);
   });
 

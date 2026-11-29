@@ -4,6 +4,7 @@ import { PageNotice } from "@/components/role-notice";
 import { StatusBadge } from "@/components/status-badge";
 import { describeBookingItem } from "@/lib/bookings";
 import { listBookings, loadForPage } from "@/lib/lending";
+import { ScrollHint } from "@/components/scroll-hint";
 
 /**
  * What loan operations work on: every application that is approved or
@@ -38,67 +39,70 @@ async function BookingsPage() {
           approved.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table
-            aria-label="Bookings"
-            data-testid="bookings-list"
-            className="w-full text-left text-sm"
-          >
-            <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Reference
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Applicant
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Approved terms
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Booking
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Last change
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const described = describeBookingItem(item);
-                return (
-                  <tr
-                    key={item.id}
-                    data-testid="booking-row"
-                    className="border-b last:border-b-0"
-                  >
-                    <td className="px-4 py-3 font-medium">
-                      <Link
-                        href={`/applications/${item.id}`}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {item.reference}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">{item.applicant.fullName}</td>
-                    <td className="px-4 py-3 tabular-nums">
-                      {described.terms}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td className="px-4 py-3">{described.standing}</td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {described.changed}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="flex flex-col gap-2">
+          <ScrollHint />
+          <div className="overflow-x-auto rounded-lg border">
+            <table
+              aria-label="Bookings"
+              data-testid="bookings-list"
+              className="w-full text-left text-sm"
+            >
+              <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Reference
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Applicant
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Approved terms
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Booking
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Last change
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const described = describeBookingItem(item);
+                  return (
+                    <tr
+                      key={item.id}
+                      data-testid="booking-row"
+                      className="border-b last:border-b-0"
+                    >
+                      <td className="px-4 py-3 font-medium">
+                        <Link
+                          href={`/applications/${item.id}`}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {item.reference}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">{item.applicant.fullName}</td>
+                      <td className="px-4 py-3 tabular-nums">
+                        {described.terms}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={item.status} />
+                      </td>
+                      <td className="px-4 py-3">{described.standing}</td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {described.changed}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </main>

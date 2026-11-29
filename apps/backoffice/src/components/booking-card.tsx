@@ -20,6 +20,7 @@ import {
   describeLoan,
   earlierAttemptText,
 } from "@/lib/bookings";
+import { ScrollHint } from "@/components/scroll-hint";
 
 /** Marks what a simulated service produced, wherever it is shown. */
 function Simulated() {
@@ -106,7 +107,10 @@ export function BookingCard({
           <section data-testid="booking" className="flex flex-col gap-3">
             <h3 className="text-sm font-medium">The booking</h3>
             <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Fact label="To be booked" value={described.terms} />
+              <Fact
+                label={status === "BOOKED" ? "Booked" : "To be booked"}
+                value={described.terms}
+              />
               <Fact label="Attempts" value={described.attempts} />
               <Fact label="Prepared" value={described.made} />
               <Fact label="Checked" value={described.checked} />
@@ -156,6 +160,7 @@ export function BookingCard({
               </h3>
               {loan.simulated && <Simulated />}
             </div>
+            <ScrollHint />
             <div className="overflow-x-auto rounded-lg border">
               <table
                 aria-label="Repayment schedule"

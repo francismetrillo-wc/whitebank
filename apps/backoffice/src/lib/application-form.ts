@@ -50,15 +50,30 @@ export const wholeMonths = z
     return Number(text);
   });
 
-export const applicationFormSchema = z.object({
-  requestedAmount: pesoAmount("150,000 or 150,000.50"),
-  requestedTenorMonths: wholeMonths,
-  declaredMonthlyIncome: pesoAmount("78,000"),
-  monthlyObligations: pesoAmount("12,000, or 0 if there are none"),
-  consentCreditBureau: z.boolean(),
-  consentDataProcessing: z.boolean(),
-  consentTerms: z.boolean(),
-});
+export const applicationFormSchema = z
+  .object({
+    requestedAmount: pesoAmount("150,000 or 150,000.50"),
+    requestedTenorMonths: wholeMonths,
+    declaredMonthlyIncome: pesoAmount("78,000"),
+    monthlyObligations: pesoAmount("12,000, or 0 if there are none"),
+    consentCreditBureau: z.boolean(),
+    consentDataProcessing: z.boolean(),
+    consentTerms: z.boolean(),
+  })
+  .check((context) => {
+    // An income of nothing is not an income. The API refuses it too, in
+    // the words of its own field names; here it is said plainly, at the
+    // field. Obligations of 0 are a real answer and are left alone.
+    if (context.value.declaredMonthlyIncome === 0) {
+      context.issues.push({
+        code: "custom",
+        path: ["declaredMonthlyIncome"],
+        message:
+          "Enter an income above zero, or leave it empty until it is known.",
+        input: context.value.declaredMonthlyIncome,
+      });
+    }
+  });
 
 /** What the form holds: text as typed, and ticks. */
 export type ApplicationFormInput = z.input<typeof applicationFormSchema>;
@@ -127,7 +142,9 @@ export function formForApplication(
  * What a browser posted, as form input. A ticked box arrives as its value
  * and an unticked one does not arrive at all.
  */
-export function formInputFromFormData(formData: FormData): ApplicationFormInput {
+export function formInputFromFormData(
+  formData: FormData,
+): ApplicationFormInput {
   const text = (name: string): string => {
     const value = formData.get(name);
     return typeof value === "string" ? value : "";

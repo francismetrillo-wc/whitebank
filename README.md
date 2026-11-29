@@ -483,6 +483,13 @@ To see an application that is not approved, apply as **Ramon Cruz**: the
 page reads "Not approved" and gives no reason; the console shows the
 reason code to staff.
 
+**Every flow, to follow by hand.** [docs/manual-test-guide.md](docs/manual-test-guide.md)
+has twelve flows as numbered steps with what to expect at each: these two,
+a staff-assisted application with an income mismatch stopped at an
+authority limit, the decline, a return, each failure with its retry, and
+edition 1.0. It also says, for each of the PRD's eight flows, what this
+build shows and what it defers.
+
 - **The borrower's app** (http://localhost:4002) opens with Maria Santos
   signed in; "Signed in as" switches to the other seeded customers. The
   sign-in is simulated: nobody types a password, and that is stated, not
@@ -822,7 +829,9 @@ Where the tests for each thing are:
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
 | The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 
-`pnpm qa` is the full pass on top of that. It runs its layers in order:
+`pnpm qa` is the full pass on top of that. The browser tests of the two
+editions run side by side, since the two systems share nothing; inside
+each, tests run one at a time. It runs its layers in order:
 static checks, API unit tests, console unit tests, the tests of each
 simulated outside system, HTTP-level API tests against a real PostgreSQL,
 and system tests in which Playwright drives a browser (at desktop and phone
