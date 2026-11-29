@@ -461,14 +461,19 @@ http://localhost:4000 (password `whitebank-demo`).
 
 *F2, a loan referred, reviewed and approved at other terms.*
 
-1. In the app, switch **Signed in as** to **Joel Reyes** (savings account
-   ending 7356, ₱8,120.40 as first started). Apply for ₱200,000 over 36
-   months. The application reads **Received**, and stays so: lending has
-   referred it, and the page never says why.
-2. In the console, as `paolo.tan`: open the application (**Referred for
-   review**, reason `R-THIN-FILE`), press **Recommend**, and recommend
-   approval at ₱120,000 over 36 months with the reason `RV-INCOME-VERIFIED`
-   and a rationale.
+1. Nothing to do: Joel Reyes's application for ₱200,000 over 36 months
+   is already there. The stack sent it when it started (see "The
+   application the stack starts with" below), because the PRD's F2 begins
+   with his case already referred. In the app, as **Joel Reyes** (savings
+   account ending 7356, ₱8,120.40 as first started), it reads
+   **Received**, and stays so: the page never says why. To make another,
+   apply as him.
+2. In the console, as `paolo.tan`: open it from the **Work queue**
+   (**Referred for review**, reason `R-THIN-FILE`). Ask for bank
+   statements first if you wish (see "A loan officer can ask for bank
+   statements" below), then press **Recommend**, and recommend approval
+   at ₱120,000 over 36 months with the reason `RV-INCOME-VERIFIED` and a
+   rationale.
 3. As `rina.aquino`: open **Approvals**, the application, **Approve**, and
    confirm. Lending prepares the offer.
 4. In the app, as Joel Reyes: a notification says the offer is ready. Open
@@ -482,6 +487,28 @@ http://localhost:4000 (password `whitebank-demo`).
 To see an application that is not approved, apply as **Ramon Cruz**: the
 page reads "Not approved" and gives no reason; the console shows the
 reason code to staff.
+
+**The application the stack starts with.** Edition 2.0 does not start
+empty. When the borrower's page is started by `docker compose`, its server
+sends one application: Joel Reyes, ₱200,000 over 36 months, the three
+consents given. Nobody pressed Apply, and the consents are the stack's,
+given for a synthetic customer. It goes through the loan microservice's
+own route with the body the Apply screen builds, so lending receives and
+decides it as any application from the app, and its history reads "Sent
+by the WhiteBank app (simulated)" at the time the stack started. Lending
+has no other way in for it and does not know the difference.
+
+- It is made **once for a database**: it carries one fixed safe-retry key,
+  and lending answers a key it has seen with the application first made.
+  A restart makes no second one. After `docker compose down -v`, the next
+  start makes it again.
+- The page's server logs one line: `prepared application: made`, `already
+  there, nothing made`, or `not made` with the status the loan
+  microservice answered. It tries for about half a minute. If it gave up,
+  `docker compose restart borrower-app` tries again, safely.
+- The setting is `PREPARE_LOAN_SERVICE_URL` on the `borrower-app` service
+  in `docker-compose.yml`. Without it nothing is sent
+  (`simulated-borrower-app/app/prepare.js`).
 
 **Every flow, to follow by hand.** [docs/manual-test-guide.md](docs/manual-test-guide.md)
 has thirteen flows as numbered steps with what to expect at each: these two,
@@ -908,7 +935,7 @@ Where the tests for each thing are:
 | Edition 2.0: the console's frame and look after the prototype; each role's links and that every one leads to a page; the views, counts and stages; the Bookings page and that its panel offers a user only the API's act; that the stylesheet cannot reach edition 1.0 and no page asks another site for anything | `apps/backoffice/src/lib/console-look.test.ts`, `list-views.test.ts`, `navigation.test.ts`, `src/app/prototype-look.test.ts`, `src/components/console-shell.test.tsx`, `shell-frame.test.tsx`, `bookings-board.test.tsx`, `look-parts.test.tsx`, `qa/tests/frame.v2.spec.ts`, and for edition 1.0 having none of it `qa/tests/frame.ui.spec.ts` |
 | Edition 2.0: asking a referred applicant for bank statements; who may and when; the receipt from the app and that another customer's is refused; the analysis and exactly where "confirmed" ends; a service that does not answer and the analysis run again; what the borrower is and is not told; the database's guards; and that edition 1.0 has none of it | `apps/api/src/statements/statement-rules.spec.ts`, `apps/api/test/statements.e2e-spec.ts`, `apps/api/src/simulators/outside-adapters.spec.ts`, `apps/backoffice/src/lib/statements.test.ts`, `src/components/statements-card.test.tsx`, `simulated-services/customer-profile/test`, `simulated-borrower-app/*/test`, `qa/tests/statements.v2.spec.ts` |
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
-| The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
+| The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it; the one application the page's server sends when the stack starts, its tries, and that the page is served whether or not it could be made | `simulated-borrower-app/*/test`, and in the running stack `qa/tests/prepared.v2.spec.ts` |
 
 `pnpm qa` is the full pass on top of that. The browser tests of the two
 editions run side by side, since the two systems share nothing; inside

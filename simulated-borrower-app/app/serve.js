@@ -6,6 +6,10 @@
  *   PORT                      where to listen (4002)
  *   LOAN_SERVICE_PUBLIC_URL   where the browser finds the loan microservice
  *   PAGE_TIMEOUT_MS           how long the page waits for it (18000)
+ *   PREPARE_LOAN_SERVICE_URL  where this server finds the loan
+ *                             microservice, to send the one application
+ *                             the demonstration starts with (prepare.js).
+ *                             Unset: nothing is sent.
  *
  * The page is given one address, the loan microservice's, and its content
  * security policy lets it connect there and nowhere else: it cannot call
@@ -15,6 +19,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { prepareIfAsked } from "./prepare.js";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const loanServiceUrl =
@@ -101,6 +106,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   server.listen(port, process.env.HOST ?? "0.0.0.0", () => {
     console.log(`borrower's app (simulated) listening on ${port}`);
   });
+  // Not awaited, and it never throws: the page is served meanwhile, and
+  // whether or not the application could be made.
+  void prepareIfAsked(process.env);
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => server.close(() => process.exit(0)));
   }

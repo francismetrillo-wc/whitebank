@@ -240,6 +240,11 @@ services:
       PORT: '4002'
       # Where the browser finds the loan microservice.
       LOAN_SERVICE_PUBLIC_URL: http://localhost:4003
+      # Where this server finds it. Set, the server sends one application
+      # when it starts: Joel Reyes, ₱200,000 over 36 months, so that the
+      # PRD's F2 begins where it does, with his case already referred. It
+      # is made once for a database (simulated-borrower-app/app/prepare.js).
+      PREPARE_LOAN_SERVICE_URL: http://loan-service:4003
     ports:
       - '127.0.0.1:4002:4002'
     depends_on:

@@ -35,7 +35,7 @@ describe("the borrower's page, as served", () => {
   );
 
   it("serves nothing else: not its own server, its tests or a path outside it", async () => {
-    for (const path of ["/serve.js", "/package.json", "/test/logic.test.js", "/../loan-service/src/main.js", "/src/app.js"]) {
+    for (const path of ["/serve.js", "/prepare.js", "/package.json", "/test/logic.test.js", "/../loan-service/src/main.js", "/src/app.js"]) {
       expect((await fetch(base + path)).status).toBe(404);
     }
     expect((await fetch(`${base}/`, { method: "POST" })).status).toBe(405);
@@ -55,6 +55,8 @@ describe("the borrower's page, as served", () => {
 
     expect(config).toContain('"loanServiceUrl":"http://localhost:4003"');
     expect(config).not.toMatch(/key|token|secret|password|bearer/i);
+    // Nor anything of the application prepared at start (prepare.js).
+    expect(config).not.toMatch(/prepare|loan-service:|CUS-/i);
   });
 
   it("holds no credential and no address of lending in anything a browser can fetch", () => {
