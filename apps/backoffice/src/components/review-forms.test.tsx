@@ -221,6 +221,66 @@ describe("RecommendForm", () => {
     expect(field(/^Amount/).value).toBe("120,000");
   });
 
+  it("drops the server's earlier word once the browser itself finds a fault: the field says what is wrong, and the request is not sent", async () => {
+    const user = userEvent.setup();
+    const action = answering({
+      message:
+        "A reason and a rationale are needed, because this differs from the system's recommendation.",
+      fieldErrors: { reasonCode: "A reason code is required." },
+    });
+    renderForm(action);
+    await user.clear(field(/^Amount/));
+    await user.type(field(/^Amount/), "120,000");
+    await user.click(
+      screen.getByRole("button", { name: "Send the recommendation" }),
+    );
+    await screen.findByTestId("form-message");
+
+    // A reason is now chosen, and the rationale is too short to send.
+    await user.selectOptions(field(/^Reason/), "RV-INCOME-VERIFIED");
+    await user.type(field(/^Rationale/), "too short");
+    await user.click(
+      screen.getByRole("button", { name: "Send the recommendation" }),
+    );
+
+    expect((await screen.findByTestId("rationale-error")).textContent).toBe(
+      "Write at least 10 characters.",
+    );
+    expect(screen.queryByTestId("form-message")).toBeNull();
+    expect(action).toHaveBeenCalledTimes(1);
+
+    // Putting the field right does not bring the earlier word back:
+    // nothing has been sent since.
+    await user.type(field(/^Rationale/), ", now long enough to be a rationale");
+    await waitFor(() =>
+      expect(screen.queryByTestId("rationale-error")).toBeNull(),
+    );
+    expect(screen.queryByTestId("form-message")).toBeNull();
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops a recommendation of nothing in the browser: an amount of 0 and a tenor of 0 are said in words, and nothing is sent", async () => {
+    const user = userEvent.setup();
+    const action = acceptingAction();
+    renderForm(action);
+
+    await user.clear(field(/^Amount/));
+    await user.type(field(/^Amount/), "0");
+    await user.clear(field(/^Tenor/));
+    await user.type(field(/^Tenor/), "0");
+    await user.click(
+      screen.getByRole("button", { name: "Send the recommendation" }),
+    );
+
+    expect((await screen.findByTestId("amount-error")).textContent).toBe(
+      "Enter an amount above zero.",
+    );
+    expect(screen.getByTestId("tenorMonths-error").textContent).toBe(
+      "Enter a tenor of at least one month.",
+    );
+    expect(action).not.toHaveBeenCalled();
+  });
+
   it("offers the way back to the application", () => {
     renderForm(acceptingAction());
 
@@ -254,7 +314,9 @@ describe("ApproverActForm", () => {
 
     expect(screen.queryByLabelText(/^Reason/)).toBeNull();
     expect(screen.queryByLabelText(/^Note/)).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Confirm and approve" }));
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and approve" }),
+    );
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
   });
@@ -278,7 +340,9 @@ describe("ApproverActForm", () => {
     const action = acceptingAction();
     renderForm("decline", action);
 
-    await user.click(screen.getByRole("button", { name: "Confirm and decline" }));
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and decline" }),
+    );
 
     expect(await screen.findByText("Choose a reason.")).toBeTruthy();
     expect(screen.getByText("Write at least 10 characters.")).toBeTruthy();
@@ -292,7 +356,9 @@ describe("ApproverActForm", () => {
 
     await user.selectOptions(field(/^Reason/), "RV-AFFORDABILITY");
     await user.type(field(/^Note/), "Obligations were understated.");
-    await user.click(screen.getByRole("button", { name: "Confirm and decline" }));
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and decline" }),
+    );
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
     expect(posted(action).get("reasonCode")).toBe("RV-AFFORDABILITY");
@@ -307,13 +373,19 @@ describe("ApproverActForm", () => {
 
     expect(screen.queryByLabelText(/^Reason/)).toBeNull();
     await user.type(field(/^Note/), "too short");
-    await user.click(screen.getByRole("button", { name: "Confirm and return" }));
-    expect(await screen.findByText("Write at least 10 characters.")).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and return" }),
+    );
+    expect(
+      await screen.findByText("Write at least 10 characters."),
+    ).toBeTruthy();
     expect(action).not.toHaveBeenCalled();
 
     await user.clear(field(/^Note/));
     await user.type(field(/^Note/), "Please confirm the employment date.");
-    await user.click(screen.getByRole("button", { name: "Confirm and return" }));
+    await user.click(
+      screen.getByRole("button", { name: "Confirm and return" }),
+    );
 
     await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
     expect(posted(action).get("note")).toBe(
@@ -381,7 +453,11 @@ describe("ReviewCard", () => {
       review: withinAuthority,
     });
 
-    expect(links()).toEqual(["Approve", "Decline", "Return to the loan officer"]);
+    expect(links()).toEqual([
+      "Approve",
+      "Decline",
+      "Return to the loan officer",
+    ]);
     expect(screen.getByTestId("review-authority").textContent).toBe(
       "₱120,000.00 against your authority of ₱1,000,000.00.",
     );

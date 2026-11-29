@@ -356,6 +356,87 @@ describe("the loan microservice decides nothing", () => {
   });
 });
 
+describe("the page's own reads use no failure up", () => {
+  const dashboard = (/** @type {Awaited<ReturnType<typeof started>>} */ api) =>
+    api.get("/customers/CUS-0001/dashboard");
+  const nextCallOf = async (/** @type {Awaited<ReturnType<typeof started>>} */ service) =>
+    (await service.get("/control")).body.nextCall;
+
+  it("a dashboard read leaves the customer profile service's failure set, however often it is asked", async () => {
+    const { api, profile } = await running();
+    await profile.setNextCall("OUTAGE");
+
+    for (let read = 0; read < 3; read += 1) {
+      const answer = await dashboard(api);
+      expect(answer.status).toBe(200);
+      expect(answer.body.account.accountReference).toBe("SAV-10004821");
+    }
+
+    expect(await nextCallOf(profile)).toBe("OUTAGE");
+  });
+
+  it("the list of customers and a dashboard read leave the loan service's own failure set", async () => {
+    const { api } = await running();
+    await api.setNextCall("OUTAGE");
+
+    expect((await api.get("/customers")).status).toBe(200);
+    expect((await dashboard(api)).status).toBe(200);
+
+    expect(await nextCallOf(api)).toBe("OUTAGE");
+  });
+
+  it("a timeout set at the customer profile service is not taken by a refresh either, and the page is answered at once", async () => {
+    const { api, profile } = await running();
+    await profile.setNextCall("TIMEOUT");
+    const started = Date.now();
+
+    expect((await dashboard(api)).status).toBe(200);
+
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(await nextCallOf(profile)).toBe("TIMEOUT");
+  });
+
+  it("applying still meets the failure a refresh left alone: 503 naming the service, nothing sent to lending, and the setting used up", async () => {
+    const { api, lending, profile } = await running();
+    await profile.setNextCall("OUTAGE");
+    await dashboard(api);
+    await api.get("/customers");
+
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(503);
+    expect(failed.body.service).toBe("customer profile service");
+    expect(
+      lending.received.filter((one) => one.path === "applications"),
+    ).toEqual([]);
+    expect(await nextCallOf(profile)).toBe("OK");
+  });
+
+  it("applying still meets the loan service's own failure after any number of refreshes", async () => {
+    const { api, lending } = await running();
+    await api.setNextCall("OUTAGE");
+    await dashboard(api);
+    await dashboard(api);
+
+    const failed = await apply(api, chosen());
+
+    expect(failed.status).toBe(503);
+    expect(
+      lending.received.filter((one) => one.path === "applications"),
+    ).toEqual([]);
+    expect((await apply(api, chosen())).status).toBe(201);
+  });
+
+  it("a service that is really down is still reported by the dashboard: that is not the control's doing", async () => {
+    const { api } = await running({ customerProfileUrl: "http://127.0.0.1:9" });
+
+    const answer = await dashboard(api);
+
+    expect(answer.status).toBe(503);
+    expect(answer.body.service).toBe("customer profile service");
+  });
+});
+
 describe("a service that fails is reported as it failed", () => {
   it("the customer profile service unavailable: 503 naming it, nothing sent to lending, and the next try goes through", async () => {
     const { api, lending, profile } = await running();

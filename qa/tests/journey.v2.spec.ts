@@ -285,6 +285,15 @@ test.describe("Edition 2.0: the two flows, from the borrower's screen to the bor
       { data: { nextCall: "TIMEOUT" } },
     );
     expect(set.status()).toBe(200);
+    // Another borrower's page is open somewhere and refreshes itself, as
+    // pages do. A screen that refreshes is not the step the failure was
+    // set for, and does not take it.
+    for (let read = 0; read < 3; read += 1) {
+      const dashboard = await request.get(
+        `${loanServiceUrl}/customers/CUS-0002/dashboard`,
+      );
+      expect(dashboard.status()).toBe(200);
+    }
     await signInAs(page, "ella");
     await takeAct(page, application, "Check and book", "Confirm, check and book");
 

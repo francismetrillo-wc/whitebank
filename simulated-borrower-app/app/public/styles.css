@@ -470,3 +470,25 @@ legend {
 [hidden] {
   display: none !important;
 }
+
+/* Offers of earlier applications, under the newest application's card. */
+.other-offers {
+  border-top: 1px solid var(--line, #e3e6ef);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+
+.other-offers h3 {
+  font-size: 0.95rem;
+  margin: 0 0 8px;
+}
+
+.other-offers .row {
+  align-items: center;
+  gap: 12px;
+}
+
+.other-offers .button {
+  margin-top: 0;
+  white-space: nowrap;
+}

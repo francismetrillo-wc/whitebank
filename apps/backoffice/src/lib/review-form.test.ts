@@ -26,13 +26,17 @@ const counterOffer: RecommendFormInput = {
 };
 
 const errorsOf = (
-  schema: { safeParse: (input: unknown) => { success: boolean; error?: unknown } },
+  schema: {
+    safeParse: (input: unknown) => { success: boolean; error?: unknown };
+  },
   input: unknown,
 ) => {
   const parsed = schema.safeParse(input);
   return parsed.success
     ? {}
-    : fieldErrorsFromIssues(parsed.error as Parameters<typeof fieldErrorsFromIssues>[0]);
+    : fieldErrorsFromIssues(
+        parsed.error as Parameters<typeof fieldErrorsFromIssues>[0],
+      );
 };
 
 describe("recommendFormSchema", () => {
@@ -59,6 +63,30 @@ describe("recommendFormSchema", () => {
     });
   });
 
+  it("says plainly that nothing is not a recommendation: an amount of 0 and a tenor of 0, each at its field", () => {
+    const errors = errorsOf(recommendFormSchema, {
+      ...counterOffer,
+      amount: "0",
+      tenorMonths: "0",
+    });
+
+    expect(errors).toEqual({
+      amount: "Enter an amount above zero.",
+      tenorMonths: "Enter a tenor of at least one month.",
+    });
+    expect(JSON.stringify(errors)).not.toMatch(/Centavos|tenorMonths must/);
+  });
+
+  it("does not judge the lending rules: one centavo over one month is well formed, and the API's to refuse", () => {
+    expect(
+      errorsOf(recommendFormSchema, {
+        ...counterOffer,
+        amount: "0.01",
+        tenorMonths: "1",
+      }),
+    ).toEqual({});
+  });
+
   it("needs neither for a decline, whatever is left in the fields", () => {
     expect(
       recommendFormSchema.safeParse({
@@ -83,7 +111,9 @@ describe("recommendFormSchema", () => {
   it("catches a tenor that is not a whole number of months", () => {
     expect(
       errorsOf(recommendFormSchema, { ...counterOffer, tenorMonths: "2.5" }),
-    ).toEqual({ tenorMonths: "Enter a whole number of months, for example 24." });
+    ).toEqual({
+      tenorMonths: "Enter a whole number of months, for example 24.",
+    });
   });
 
   it("does not itself ask for a reason: whether one is needed is the API's to say", () => {
@@ -98,7 +128,10 @@ describe("recommendFormSchema", () => {
 
   it("holds a rationale that is given to 10 to 500 characters, not counting spaces around it", () => {
     expect(
-      errorsOf(recommendFormSchema, { ...counterOffer, rationale: "too short" }),
+      errorsOf(recommendFormSchema, {
+        ...counterOffer,
+        rationale: "too short",
+      }),
     ).toEqual({ rationale: "Write at least 10 characters." });
     expect(
       errorsOf(recommendFormSchema, {
@@ -243,11 +276,13 @@ describe("textFields", () => {
     data.set("note", "Please confirm the employment date.");
     data.set("upload", new Blob(["x"]));
 
-    expect(textFields(data, ["note", "reasonCode", "upload"] as const)).toEqual({
-      note: "Please confirm the employment date.",
-      reasonCode: "",
-      upload: "",
-    });
+    expect(textFields(data, ["note", "reasonCode", "upload"] as const)).toEqual(
+      {
+        note: "Please confirm the employment date.",
+        reasonCode: "",
+        upload: "",
+      },
+    );
   });
 });
 

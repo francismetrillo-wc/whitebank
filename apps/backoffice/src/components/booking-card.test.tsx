@@ -169,6 +169,32 @@ describe("BookingCard", () => {
     expect(text("booking")).toContain("Checked by Ella Reyes");
   });
 
+  it("names the terms as what was booked once the loan is booked, and as what is to be booked before", () => {
+    const { unmount } = render(
+      <BookingCard
+        application={application({
+          status: "BOOKED",
+          booking: mariaChecked,
+          loanAccount: mariaLoan,
+          disbursement: mariaDisbursement,
+        })}
+      />,
+    );
+    expect(text("booking")).toContain("Booked₱150,000.00");
+    expect(text("booking")).not.toContain("To be booked");
+    unmount();
+
+    render(
+      <BookingCard
+        application={application({
+          status: "BOOKING_PENDING_CHECK",
+          booking: mariaChecked,
+        })}
+      />,
+    );
+    expect(text("booking")).toContain("To be booked₱150,000.00");
+  });
+
   /** Scenario: The receiving account on a booked loan (edition 2.0). */
   it("in edition 2.0 the disbursement reads where the funds went, marked Simulated; in edition 1.0 it has no such line", () => {
     const booked = (disbursement: typeof mariaDisbursement) =>

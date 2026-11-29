@@ -7,6 +7,7 @@ import {
   type Decision,
   describeDecision,
 } from "@/lib/decisions";
+import { ScrollHint } from "@/components/scroll-hint";
 
 /**
  * One decision in full, as the API recorded it: the outcome, the score and
@@ -139,10 +140,13 @@ export function DecisionPanel({
 
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-medium">Rules</h3>
+        <ScrollHint />
         <div className="overflow-x-auto">
+          {/* Wide enough to be read: on a narrow screen it scrolls in its
+              box, and no rule's name is squeezed into a word a line. */}
           <table
             data-testid="decision-rules"
-            className="w-full text-left text-sm"
+            className="w-full min-w-[40rem] text-left text-sm"
           >
             <thead className="border-b text-xs text-muted-foreground">
               <tr>

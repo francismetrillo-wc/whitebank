@@ -16,10 +16,12 @@ import {
   lastFour,
   nextCallWords,
   notificationWords,
+  otherOffersWaiting,
   rateText,
   statusSentence,
   statusWords,
   TENORS_MONTHS,
+  termsOf,
 } from "./logic.js";
 
 /**
@@ -143,8 +145,15 @@ export function dashboardScreen(dashboard) {
             h(
               "p",
               { class: "muted", testid: "application-terms" },
-              `${formatPesos(latest.requestedAmountCentavos)} over ${latest.requestedTenorMonths} months`,
+              termsOf(latest).terms,
             ),
+            termsOf(latest).asked
+              ? h(
+                  "p",
+                  { class: "muted", testid: "application-asked" },
+                  termsOf(latest).asked,
+                )
+              : null,
             h(
               "p",
               { class: "muted", testid: "application-sentence" },
@@ -169,6 +178,7 @@ export function dashboardScreen(dashboard) {
             { class: "muted", testid: "no-application" },
             "You have no loan application.",
           ),
+      otherOffers(applications),
     ),
     loanCard(applications),
     h(
@@ -177,6 +187,53 @@ export function dashboardScreen(dashboard) {
       "Apply for a personal loan",
     ),
   ];
+}
+
+/**
+ * Offers of earlier applications that still wait for the borrower, each
+ * with the way to open it. Nothing is drawn when there are none.
+ * @param {any[]} applications newest first
+ */
+function otherOffers(applications) {
+  const waiting = otherOffersWaiting(applications);
+  if (waiting.length === 0) return null;
+  return h(
+    "div",
+    { class: "other-offers", testid: "other-offers" },
+    h(
+      "h3",
+      {},
+      waiting.length === 1
+        ? "Another offer is waiting for you"
+        : `${waiting.length} other offers are waiting for you`,
+    ),
+    h(
+      "ul",
+      { class: "list" },
+      ...waiting.map((application) =>
+        h(
+          "li",
+          { class: "row", testid: "other-offer" },
+          h(
+            "span",
+            {},
+            h("span", { testid: "other-offer-reference" }, application.reference),
+            h("br", {}),
+            h("span", { class: "muted" }, termsOf(application).terms),
+          ),
+          h(
+            "a",
+            {
+              class: "button secondary",
+              href: `#/offer/${application.id}`,
+              testid: "other-offer-link",
+            },
+            "View offer",
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /**

@@ -2506,6 +2506,146 @@ waiting five minutes in a browser.
 
 ---
 
+## 2026-11-29 · Every user flow tested in a visible browser, then by QA, with the engineer away
+
+**What was asked.** The engineer, going away from the keyboard: start the
+`qa` job on GitHub once; make the QA pass faster by running the two
+editions' browser tests side by side; "cover the other USER FLOWS.
+automate test all of them and don't use headless so that you can really
+see if there are bugs. Then let QA test them also and find bugs to fix";
+and "please decide on things that are needed to accommodate our
+challenge, giving you full access to the github and decision making here.
+I expect when I come back later that all I have to do is manually test
+all the USER FLOWS and expect few or no bugs at all."
+
+**Decisions the agent took under that delegation, each the engineer's to
+undo.**
+1. *Which flows.* The PRD has eight. This build shows F1 and F2 whole and
+   the application-to-booking part of F3 and F6. The agent did not build
+   F4, F5, F7 or F8, or the roles F3 and F6 would add (a branch officer, a
+   compliance officer): the brief scores a narrow slice done correctly and
+   gives nothing for breadth, the plan deferred them on that ground, and
+   each would be code the engineer has to defend without the AI tool.
+   `docs/manual-test-guide.md` says, flow by flow, what is shown and what
+   is deferred.
+2. *Edition 1.0.* ADR-005 R4 said edition 1.0 does not change. QA found
+   faults in the console both editions share. The agent amended R4: a
+   fault of edition 1.0 is corrected in both editions and recorded; what
+   the rule forbids is edition 2.0 altering edition 1.0. `backup/1.0` is
+   untouched.
+3. *A failure belongs to a step.* See below; ADR-005 R7 amended.
+
+**The `qa` job on GitHub, run for the first time.** On a clean machine the
+static checks, every unit and HTTP-level test and 147 of 149 browser runs
+passed. The two that failed were one test at two sizes, and the fault was
+real: it pressed "Prepare the offer" on a page left open while another
+user prepared the offer, and since the console began to follow lending
+that page shows the offer by itself and has no such button. On the
+engineer's machine the test happened to press first; on GitHub's slower
+one the page won. The product was right and the test's premise was stale.
+Its page is now one that has not heard of the change, and a new test
+shows the page that has.
+
+**The QA pass, faster.** Edition 1.0 and edition 2.0 are separate systems
+with a database each, so their browser tests now run at the same time, as
+two runs with their own result files; inside each, tests still run one at
+a time. Measured on this machine before the new tests below were written:
+5 minutes 17 seconds, against 9 minutes 20 one after the other. With the
+new tests the two runs take 4 minutes 10 and 8 minutes 57 side by side,
+so the browser tests end after 8 minutes 57; one after the other they
+were not timed again. Edition 2.0's run is now the longer by far, and is
+what a further saving would have to divide. On GitHub the `qa` job keeps
+them one after the other: its machine has two processors.
+
+**A fault that showed only with two things running at once.** In that
+first side-by-side run a test set the customer profile service to lose
+the answer to its next call, for the credit of a loan's funds, and the
+booking then succeeded. A borrower's page was open in the engineer's own
+browser, refreshing every three seconds through the same service, and its
+refresh had taken the failure. A failure is set for a step, and a screen
+refreshing itself is not one. A read made only to show a screen is now
+marked by its caller, and a simulated service answers it without using
+its setting up.
+
+**The other flows, in a visible browser.** Nine new tests of the staff
+console in edition 2.0, at desktop and at phone size: the PRD's F3 as far
+as this build takes it (a staff-assisted application with a declared
+income above the income on file, referred, recommended, stopped at Ben
+Castro's ₱250,000 authority, escalated, approved by Rina Aquino, signed
+in the app, booked and released); an approver's decline, and the borrower
+told only "Not approved"; a return to the loan officer; an amount above
+the automatic limit and its counter-offer; the credit bureau and the
+customer profile service down at the decision; core banking and the
+disbursement service failing at the booking, each with its retry; and
+F6's automatic decline. All nine passed on their first run: these flows
+worked, and had no browser test.
+
+**Then QA.** Two agents on Sonnet that did not write the code, one for
+each edition so that neither could disturb the other, each told to find
+faults and not to fix them: to walk the README's flows as a first-time
+user, look at full-page pictures of every screen at two sizes, try
+awkward sequences (a button pressed twice, Back after a confirmation, two
+tabs, an action page opened by its address in the wrong state or role),
+bad input, and every failure switch. Neither found a wrong result, a rule
+the API did not enforce, data shown to the wrong person, or a flow that
+could not be completed. In edition 1.0 the money reconciled to the
+centavo for ten pairs of amount and tenor checked by the agent's own
+arithmetic, and Ben Castro's authority held exactly at ₱250,000.00
+against ₱250,000.01. Between them they reported eleven things.
+
+**Corrected.**
+- An offer could be left with no way to open it: the borrower's dashboard
+  showed the newest application only. Earlier offers that still wait are
+  now listed under it.
+- The dashboard read "Released" beside the amount asked for, not the
+  amount released. It now shows the offer's terms, and what was asked for
+  when they differ.
+- An income of zero, and a recommendation of zero, were refused in the
+  API's field names. The console says each in words at its field.
+- A table wider than a phone scrolled inside its box with nothing to say
+  so; a schedule's instalment column was out of sight. Each such table
+  now says that it scrolls.
+- A message from the server stayed above a form after the browser had
+  found a different fault in what was typed next.
+- A booked loan's terms were headed "To be booked".
+
+**Left as they are, with the reason.**
+- The simulated core's account numbers skip one after a retried booking:
+  the repeated request takes a number from the sequence and then finds
+  the account already there. No account is opened twice; the gap is in
+  the numbering only.
+- The borrower's page and the console write dates differently ("29 Nov
+  2026" and "Nov 29, 2026"): they stand for two different programs.
+- The page shows "Sending…" for eighteen seconds when its own backend is
+  set to time out: that is how long it waits, by design, so that a slow
+  answer is reported by the service that knows what happened.
+- An action page opened by its address in the wrong state leads back to
+  the application without a message.
+
+**Verified.** `pnpm qa` at `c597538`: 3,078 of 3,078 passed. API unit
+811. API over HTTP 1,170. Console 679. The outside services, the loan
+microservice and the borrower's page 237. In a browser 181: edition 1.0
+81 and edition 2.0 100, each test at desktop and at phone size, the two
+editions side by side. The whole pass took 11 minutes 41 seconds.
+
+**Independent checks.** A spec review and a code review, each by an agent
+on Sonnet that did not write the code: both approve, with no blocker.
+Their notes were acted on in a follow-up commit, which the full pass
+above covers and which neither reviewer was asked to read again: a test
+of the scroll hint that could pass without looking, a comment in the QA
+runner that overstated how far the two browser runs are apart, the `qa`
+job on GitHub kept to one run after the other with 40 minutes allowed, a
+server's message that came back once the field errors cleared, and a test
+that a recommendation of zero sends nothing.
+
+**Limits of this evidence.** Exploratory testing finds what it happens to
+try: the two agents listed what they did not reach (the phone view of a
+few pages, a reload in the middle of a booking, the fraud check's
+switch), and those are covered only by the scripted tests. The agents ran
+against a system already holding other tests' data, not a fresh one. The
+decisions listed at the top were taken without the engineer and wait for
+their review.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

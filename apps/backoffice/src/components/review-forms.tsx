@@ -7,11 +7,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  ACT_WORDS,
-  type ApproverAct,
-  type ReviewReason,
-} from "@/lib/review";
+import { ACT_WORDS, type ApproverAct, type ReviewReason } from "@/lib/review";
 import {
   ACT_FORM_SCHEMAS,
   type ActFormInput,
@@ -103,7 +99,7 @@ function RecommendFields({
       noValidate
       className="flex flex-col gap-6"
     >
-      <FormMessage message={state.message} />
+      <FormMessage message={serverMessage(state.message, form.formState)} />
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">What you recommend</legend>
@@ -280,7 +276,7 @@ function ApproverActFields({
       noValidate
       className="flex flex-col gap-6"
     >
-      <FormMessage message={state.message} />
+      <FormMessage message={serverMessage(state.message, form.formState)} />
 
       {act === "decline" && (
         <Field
@@ -364,6 +360,22 @@ function ReasonSelect({
       ))}
     </select>
   );
+}
+
+/**
+ * What the server said about the form as a whole, while it still applies.
+ * It was said about what was last sent. Once a later press of the button
+ * is stopped by the browser, because something typed since is not well
+ * formed, nothing new has been sent: the field says what is wrong, and
+ * the earlier word would only mislead. It stays dropped while the field
+ * is put right, and until the form is sent again and the server answers.
+ */
+function serverMessage(
+  message: string | null,
+  form: { submitCount: number; isSubmitSuccessful: boolean },
+): string | null {
+  const lastPressWasStopped = form.submitCount > 0 && !form.isSubmitSuccessful;
+  return lastPressWasStopped ? null : message;
 }
 
 function FormMessage({ message }: { message: string | null }) {

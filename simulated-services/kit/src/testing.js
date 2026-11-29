@@ -43,6 +43,9 @@ export async function started(service) {
     base,
     port,
     get: (/** @type {string} */ path) => call("GET", path),
+    /** A read made only to show a screen: it uses up no failure. */
+    getForDisplay: (/** @type {string} */ path) =>
+      call("GET", path, undefined, { headers: { "X-Read-For-Display": "1" } }),
     post: (/** @type {string} */ path, /** @type {unknown} */ body) =>
       call("POST", path, body),
     put: (/** @type {string} */ path, /** @type {unknown} */ body) =>

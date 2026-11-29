@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { listApprovals, loadForPage } from "@/lib/lending";
 import { describeApproval } from "@/lib/review";
+import { ScrollHint } from "@/components/scroll-hint";
 
 /**
  * What awaits an approver: the applications recommended to approvers and
@@ -36,75 +37,78 @@ async function ApprovalsPage() {
           Nothing is awaiting approval.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
-          <table
-            data-testid="approvals-list"
-            className="w-full text-left text-sm"
-          >
-            <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
-              <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Reference
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Applicant
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Recommended
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  By
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  For you
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const described = describeApproval(item);
-                return (
-                  <tr
-                    key={item.id}
-                    data-testid="approval-row"
-                    className="border-b last:border-b-0"
-                  >
-                    <td className="px-4 py-3 font-medium">
-                      <Link
-                        href={`/applications/${item.id}`}
-                        className="underline-offset-4 hover:underline"
-                      >
-                        {item.reference}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">{item.applicant.fullName}</td>
-                    <td className="px-4 py-3">
-                      <span className="tabular-nums">
-                        {described.recommended}
-                      </span>
-                      <span className="ml-2 inline-flex flex-wrap gap-1">
-                        {described.marks.map((mark) => (
-                          <Badge key={mark} variant="outline">
-                            {mark}
-                          </Badge>
-                        ))}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {described.by}, {described.waitingSince}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td className="px-4 py-3">{described.standing}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="flex flex-col gap-2">
+          <ScrollHint />
+          <div className="overflow-x-auto rounded-lg border">
+            <table
+              data-testid="approvals-list"
+              className="w-full text-left text-sm"
+            >
+              <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Reference
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Applicant
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Recommended
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    By
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-2 font-medium">
+                    For you
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((item) => {
+                  const described = describeApproval(item);
+                  return (
+                    <tr
+                      key={item.id}
+                      data-testid="approval-row"
+                      className="border-b last:border-b-0"
+                    >
+                      <td className="px-4 py-3 font-medium">
+                        <Link
+                          href={`/applications/${item.id}`}
+                          className="underline-offset-4 hover:underline"
+                        >
+                          {item.reference}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3">{item.applicant.fullName}</td>
+                      <td className="px-4 py-3">
+                        <span className="tabular-nums">
+                          {described.recommended}
+                        </span>
+                        <span className="ml-2 inline-flex flex-wrap gap-1">
+                          {described.marks.map((mark) => (
+                            <Badge key={mark} variant="outline">
+                              {mark}
+                            </Badge>
+                          ))}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {described.by}, {described.waitingSince}
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={item.status} />
+                      </td>
+                      <td className="px-4 py-3">{described.standing}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </main>

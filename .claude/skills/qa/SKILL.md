@@ -58,7 +58,7 @@ Docker Compose stack, runs the browser tests against it, and writes
 - The first line of `docs/qa/automation-test-report.md` is the result:
   PASSED, FAILED or INCOMPLETE. Only PASSED counts.
 - For a failure, read the Problems section, then `qa/results/` (traces and
-  screenshots). `pnpm --filter @whitebank/qa exec playwright show-report results/html` opens the browser report.
+  screenshots). `pnpm --filter @whitebank/qa exec playwright show-report results/html-edition-1` (or `-edition-2`) opens the browser report of that edition's run: `pnpm qa` runs the two editions' browser tests side by side, each with its own results.
 - Classify each failure: product defect, test defect, or environment.
 - Never weaken an assertion, skip a test, add a retry or edit the report to
   get a pass. A product defect is reported with the Scenario, the steps, what

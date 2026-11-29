@@ -358,6 +358,11 @@ test.describe("Edition 2.0: offer, signature and checklist", () => {
     const reference = await applyInApp(page, "₱150,000", "24 months");
 
     // Marco Bautista has the application open, with the button offered.
+    // His page does not hear of what follows: the stream of changes is cut
+    // for it, as a lost connection would. A page that does hear shows the
+    // offer by itself and no longer has the button to press, which the
+    // tests of the live updates show.
+    await page.route("**/live", (route) => route.abort());
     await signInAs(page, "marco");
     await openInConsole(page, reference, "bookings");
     await expect(

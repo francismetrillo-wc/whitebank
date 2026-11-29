@@ -7,7 +7,12 @@
  * and a store that keeps the service's state in one file. There is nothing
  * else: no framework and no dependency outside Node's standard library.
  */
-export { createService, HttpError, startFromEnvironment } from "./server.js";
+export {
+  createService,
+  HttpError,
+  READ_FOR_DISPLAY,
+  startFromEnvironment,
+} from "./server.js";
 export { createStore } from "./store.js";
 export {
   CALL_BEHAVIOURS,

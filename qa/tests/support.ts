@@ -205,3 +205,86 @@ export async function expectNothingArmed(page: Page): Promise<void> {
   }
   expect(leftArmed, "a simulated failure was left armed").toEqual([]);
 }
+
+/**
+ * Corrections made to the console both editions share (ADR-005 R4, as
+ * amended), each checked in a browser against whichever console the test
+ * is pointed at.
+ */
+export const corrections = {
+  /** An income of zero is said plainly at its field, and nothing is saved. */
+  async incomeOfZero(page: Page): Promise<void> {
+    await signInAs(page, "paolo");
+    await page.goto("/applications/new");
+    await part(page, "applicant-choice").filter({ hasText: "Maria Santos" }).click();
+    await page.waitForURL(/applicantId=/);
+    await field(page, "Amount (₱)").fill("150,000");
+    await field(page, "Tenor (months)").fill("24");
+    await field(page, "Declared monthly income (₱)").fill("0");
+    await page.getByRole("button", { name: "Save draft" }).click();
+
+    await expect(part(page, "declaredMonthlyIncome-error")).toHaveText(
+      "Enter an income above zero, or leave it empty until it is known.",
+    );
+    await expect(shown(page.locator("main"))).not.toContainText(
+      /Centavos|must not be less than/,
+    );
+    // Still the form, with what was typed: nothing was saved.
+    expect(new URL(page.url()).pathname).toBe("/applications/new");
+    await expect(field(page, "Amount (₱)")).toHaveValue("150,000");
+  },
+
+  /**
+   * A table wider than a phone says that it scrolls; a wide screen needs
+   * no telling. The test makes the rows it looks at: an application of
+   * Maria Santos's, approved, for the Applications list, the rules of its
+   * decision and the Bookings list; and one of Joel Reyes's, recommended,
+   * for the Approvals list.
+   */
+  async tablesSayTheyScroll(page: Page): Promise<void> {
+    const narrow = (page.viewportSize()?.width ?? 1280) < 640;
+    /** The hint above the table with this test id, on the screen now. */
+    const hintAbove = async (tableTestId: string) => {
+      const table = part(page, tableTestId);
+      await expect(table).toBeVisible();
+      // The hint is the element just before the box the table scrolls in.
+      const hint = table.locator(
+        "xpath=ancestor::div[contains(@class,'overflow-x-auto')][1]/preceding-sibling::*[@data-testid='scroll-hint'][1]",
+      );
+      await expect(hint).toHaveCount(1);
+      if (narrow) {
+        await expect(hint).toBeVisible();
+        await expect(hint).toHaveText("Scroll sideways to see every column.");
+      } else {
+        await expect(hint).toBeHidden();
+      }
+      await expectNoSidewaysScroll(page);
+    };
+
+    await signInAs(page, "paolo");
+    const approved = await submitFor(page, "Maria Santos", "150,000", "24");
+    await expect(status(page)).toHaveText("Approved automatically");
+    await hintAbove("decision-rules");
+    await page.goto("/applications");
+    await hintAbove("applications-list");
+
+    const referred = await submitFor(page, "Joel Reyes", "200,000", "36");
+    await page.getByRole("link", { name: "Recommend" }).click();
+    // The system's own terms, which need no reason.
+    await page.getByRole("button", { name: "Send the recommendation" }).click();
+    await page.waitForURL((url) => url.pathname === referred.path);
+    await signInAs(page, "rina");
+    await page.goto("/approvals");
+    await expect(
+      page.getByRole("link", { name: referred.reference }),
+    ).toBeVisible();
+    await hintAbove("approvals-list");
+
+    await signInAs(page, "marco");
+    await page.goto("/bookings");
+    await expect(
+      part(page, "booking-row").filter({ hasText: approved.reference }),
+    ).toBeVisible();
+    await hintAbove("bookings-list");
+  },
+};

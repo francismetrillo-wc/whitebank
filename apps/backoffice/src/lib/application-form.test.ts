@@ -69,6 +69,35 @@ describe("applicationFormSchema", () => {
     ).toBe(0);
   });
 
+  it.each(["0", "0.00", " 0 "])(
+    "says plainly, at the field, that an income of %j is not an income, and never in the API's field names",
+    (income) => {
+      const result = applicationFormSchema.safeParse({
+        ...typed,
+        declaredMonthlyIncome: income,
+      });
+
+      expect(result.success).toBe(false);
+      const errors = fieldErrorsFromSchema(result.error!);
+      expect(errors).toEqual({
+        declaredMonthlyIncome:
+          "Enter an income above zero, or leave it empty until it is known.",
+      });
+      expect(JSON.stringify(errors)).not.toMatch(/Centavos|must not be less/);
+    },
+  );
+
+  it("still lets an income be left empty in a draft, and takes one centavo as an income", () => {
+    expect(
+      applicationFormSchema.parse({ ...typed, declaredMonthlyIncome: "" })
+        .declaredMonthlyIncome,
+    ).toBeNull();
+    expect(
+      applicationFormSchema.parse({ ...typed, declaredMonthlyIncome: "0.01" })
+        .declaredMonthlyIncome,
+    ).toBe(1);
+  });
+
   it("says to enter an amount in pesos when the amount is not one", () => {
     const result = applicationFormSchema.safeParse({
       ...typed,

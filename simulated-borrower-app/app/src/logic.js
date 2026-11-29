@@ -103,6 +103,54 @@ export const statusSentence = (borrowerStatus) =>
   ] ?? "";
 
 /**
+ * The terms the dashboard shows for an application: what was offered once
+ * there is an offer, since that is what the borrower is asked to sign and
+ * what is released; what was asked for until then. When the two differ (a
+ * counter-offer), what was asked for is said beside it, so that neither
+ * figure is taken for the other.
+ * @param {{
+ *   requestedAmountCentavos: number,
+ *   requestedTenorMonths: number,
+ *   offer?: { amountCentavos: number, tenorMonths: number } | null,
+ * }} application
+ * @returns {{ terms: string, asked: string | null }}
+ */
+export function termsOf(application) {
+  const words = (/** @type {number} */ centavos, /** @type {number} */ months) =>
+    `${formatPesos(centavos)} over ${months} months`;
+  const asked = words(
+    application.requestedAmountCentavos,
+    application.requestedTenorMonths,
+  );
+  const offer = application.offer;
+  if (
+    !offer ||
+    !Number.isSafeInteger(offer.amountCentavos) ||
+    !Number.isSafeInteger(offer.tenorMonths)
+  ) {
+    return { terms: asked, asked: null };
+  }
+  const offered = words(offer.amountCentavos, offer.tenorMonths);
+  return {
+    terms: offered,
+    asked: offered === asked ? null : `You asked for ${asked}.`,
+  };
+}
+
+/**
+ * The applications, other than the newest, whose offer still waits for the
+ * borrower. The dashboard shows the newest application; without these, an
+ * offer would have no way to be opened once a later application was made.
+ * @template {{ borrowerStatus: string }} T
+ * @param {T[]} applications newest first
+ * @returns {T[]}
+ */
+export const otherOffersWaiting = (applications) =>
+  applications
+    .slice(1)
+    .filter((application) => application.borrowerStatus === "OFFER_READY");
+
+/**
  * A monthly rate from whole basis points, with integer arithmetic: 120 is
  * "1.20% a month".
  * @param {number} basisPoints

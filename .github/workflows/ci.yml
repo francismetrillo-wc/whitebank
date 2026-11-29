@@ -61,11 +61,17 @@ jobs:
   qa:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Its first run, on 29 November 2026, took 22 minutes with the two
+    # editions' browser tests one after the other.
+    timeout-minutes: 40
 
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       TURBO_TELEMETRY_DISABLED: '1'
+      # A runner has two cores for the whole stack and its browsers. The
+      # browser tests of the two editions run one after the other here;
+      # side by side is for a machine with cores to spare.
+      QA_BROWSER_RUNS: serial
 
     steps:
       - uses: actions/checkout@v4

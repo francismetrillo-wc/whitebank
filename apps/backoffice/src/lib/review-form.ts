@@ -47,6 +47,25 @@ export const recommendFormSchema = z
           input: form.tenorMonths,
         });
       }
+      // Nothing is not a recommendation. The API refuses it too, in the
+      // words of its own field names; here it is said plainly. Whether an
+      // amount or a tenor is allowed is still the API's to say.
+      if (form.amount === 0) {
+        context.issues.push({
+          code: "custom",
+          path: ["amount"],
+          message: "Enter an amount above zero.",
+          input: form.amount,
+        });
+      }
+      if (form.tenorMonths === 0) {
+        context.issues.push({
+          code: "custom",
+          path: ["tenorMonths"],
+          message: "Enter a tenor of at least one month.",
+          input: form.tenorMonths,
+        });
+      }
     }
     if (form.rationale !== "" && form.rationale.length < 10) {
       context.issues.push({
@@ -169,7 +188,9 @@ export const INITIAL_REVIEW_FORM_STATE: ReviewFormState = {
 };
 
 /** The messages of a failed schema check, one per field. */
-export function fieldErrorsFromIssues(error: z.ZodError): Record<string, string> {
+export function fieldErrorsFromIssues(
+  error: z.ZodError,
+): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const issue of error.issues) {
     const field = issue.path[0];
@@ -232,8 +253,6 @@ export function reviewFormMessage(problem: ProblemDetails): string {
  */
 export function isAboutTheForm(problem: ProblemDetails): boolean {
   return (
-    problem.status === 400 ||
-    problem.status === 422 ||
-    problem.status === 429
+    problem.status === 400 || problem.status === 422 || problem.status === 429
   );
 }

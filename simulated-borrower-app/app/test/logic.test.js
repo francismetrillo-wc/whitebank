@@ -17,8 +17,10 @@ import {
   newKey,
   nextCallWords,
   notificationWords,
+  otherOffersWaiting,
   rateText,
   statusSentence,
+  termsOf,
   statusWords,
   TENORS_MONTHS,
   unseen,
@@ -94,6 +96,73 @@ describe("an offer's rate and instalments are written exactly", () => {
         lastInstalmentCentavos: 525_345,
       }),
     ).toBe("35 instalments of ₱5,253.33 and a last one of ₱5,253.45");
+  });
+});
+
+describe("the terms the dashboard shows for an application", () => {
+  const asked = { requestedAmountCentavos: 20_000_000, requestedTenorMonths: 36 };
+
+  it("are what was asked for while there is no offer", () => {
+    expect(termsOf(asked)).toEqual({
+      terms: "₱200,000.00 over 36 months",
+      asked: null,
+    });
+    expect(termsOf({ ...asked, offer: null }).terms).toBe(
+      "₱200,000.00 over 36 months",
+    );
+  });
+
+  it("are what was offered once there is an offer, with what was asked for beside it when the two differ", () => {
+    expect(
+      termsOf({ ...asked, offer: { amountCentavos: 12_000_000, tenorMonths: 36 } }),
+    ).toEqual({
+      terms: "₱120,000.00 over 36 months",
+      asked: "You asked for ₱200,000.00 over 36 months.",
+    });
+    // A tenor that differs is a difference too.
+    expect(
+      termsOf({ ...asked, offer: { amountCentavos: 20_000_000, tenorMonths: 24 } })
+        .asked,
+    ).toBe("You asked for ₱200,000.00 over 36 months.");
+  });
+
+  it("say nothing more when the offer is for what was asked", () => {
+    expect(
+      termsOf({ ...asked, offer: { amountCentavos: 20_000_000, tenorMonths: 36 } }),
+    ).toEqual({ terms: "₱200,000.00 over 36 months", asked: null });
+  });
+
+  it("fall back to what was asked for when an offer carries no terms that can be shown", () => {
+    expect(
+      termsOf({
+        ...asked,
+        offer: /** @type {any} */ ({ state: "AWAITING_BORROWER" }),
+      }),
+    ).toEqual({ terms: "₱200,000.00 over 36 months", asked: null });
+  });
+});
+
+describe("offers of earlier applications that still wait", () => {
+  const one = (/** @type {string} */ reference, /** @type {string} */ borrowerStatus) => ({
+    reference,
+    borrowerStatus,
+  });
+
+  it("are every application but the newest whose offer is ready, newest first", () => {
+    expect(
+      otherOffersWaiting([
+        one("APP-000005", "OFFER_READY"),
+        one("APP-000004", "OFFER_READY"),
+        one("APP-000003", "SIGNED"),
+        one("APP-000002", "OFFER_READY"),
+        one("APP-000001", "RELEASED"),
+      ]).map((application) => application.reference),
+    ).toEqual(["APP-000004", "APP-000002"]);
+  });
+
+  it("are none when only the newest waits, or when there is nothing", () => {
+    expect(otherOffersWaiting([one("APP-000002", "OFFER_READY"), one("APP-000001", "RECEIVED")])).toEqual([]);
+    expect(otherOffersWaiting([])).toEqual([]);
   });
 });
 

@@ -40,6 +40,12 @@ export class HttpError extends Error {
  */
 
 /**
+ * The header a caller puts on a read made only to show a screen. Node
+ * gives header names in lower case.
+ */
+export const READ_FOR_DISPLAY = "x-read-for-display";
+
+/**
  * One simulated service.
  *
  * It answers in JSON and names itself, and the mode `simulated`, in every
@@ -48,6 +54,12 @@ export class HttpError extends Error {
  * (503 at once, nothing done), or with a timeout (the work is done and no
  * answer is given). The setting is used up by exactly one call; health,
  * the control and any route marked `exempt` do not use it (ADR-005 R7).
+ *
+ * Nor does a read made only to show a screen: a `GET` that carries the
+ * header `X-Read-For-Display: 1`. A failure is set for a step, and a
+ * screen that refreshes itself is not one. The same route can serve a
+ * screen and a step, so it is the caller that says which this is. Only a
+ * `GET` can be marked: a request that changes something is a step.
  *
  * @param {{
  *   name: string,
@@ -135,8 +147,12 @@ export function createService({ name, provider, routes, allowOrigin, holdMs }) {
     }
 
     // How this call is to be answered, used up as it is read.
-    const behaviour = found.route.exempt ? "OK" : nextCall;
-    if (!found.route.exempt) nextCall = "OK";
+    const exempt =
+      found.route.exempt === true ||
+      (request.method === "GET" &&
+        request.headers[READ_FOR_DISPLAY] === "1");
+    const behaviour = exempt ? "OK" : nextCall;
+    if (!exempt) nextCall = "OK";
     if (behaviour === "OUTAGE") {
       // An outage: nothing is done.
       return send(response, 503, {

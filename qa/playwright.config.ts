@@ -14,10 +14,17 @@ const consoleV2Url = process.env.QA_CONSOLE_V2_URL ?? "http://localhost:4000";
 /** The tests of edition 2.0: the borrower's app, and the console beside it. */
 const EDITION_TWO = /.*\.v2\.spec\.ts/;
 const resultsDir = path.join(__dirname, "results");
+/**
+ * `pnpm qa` runs the two editions' tests at the same time, as two runs of
+ * this configuration. Each then names itself here, so that the two keep
+ * their results, traces and pictures apart. A run by hand names nothing
+ * and uses the plain names.
+ */
+const run = process.env.QA_BROWSER_RUN ? `-${process.env.QA_BROWSER_RUN}` : "";
 
 export default defineConfig({
   testDir: "./tests",
-  outputDir: path.join(resultsDir, "artifacts"),
+  outputDir: path.join(resultsDir, `artifacts${run}`),
 
   // A QA run has to mean something: no retry that hides a flaky test,
   // and no `test.only` left behind that silently skips the rest.
@@ -30,8 +37,8 @@ export default defineConfig({
 
   reporter: [
     ["list"],
-    ["json", { outputFile: path.join(resultsDir, "playwright.json") }],
-    ["html", { outputFolder: path.join(resultsDir, "html"), open: "never" }],
+    ["json", { outputFile: path.join(resultsDir, `playwright${run}.json`) }],
+    ["html", { outputFolder: path.join(resultsDir, `html${run}`), open: "never" }],
   ],
 
   // A journey is many pages, each loaded from the real system.
