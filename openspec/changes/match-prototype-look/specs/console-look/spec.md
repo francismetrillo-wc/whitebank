@@ -8,7 +8,12 @@ services" and "Edition 2.0", the signed-in user's name and role, and one
 button named "Sign out". The link of the page being shown SHALL be marked
 as the current page. On a screen narrower than 860 pixels the sidebar SHALL
 be closed, SHALL open from a button named "Open navigation", and SHALL
-close when a link in it is followed; the page SHALL never scroll sideways.
+close when a link in it is followed, when the page behind it is pressed,
+when the same button, then named "Close navigation", is pressed, and on
+the Escape key, which returns the keyboard to that button; the page SHALL
+never scroll sideways. Closed, its links SHALL be neither on the screen
+nor reachable with the keyboard. Where the keyboard is SHALL be shown by a
+solid outline, not by a shadow alone.
 The top bar is the page's header: the "Edition 2.0" mark that
 `system-editions` requires in the header, and the name, role and way out
 that `staff-access` requires on every page, are in it.
@@ -84,6 +89,17 @@ view SHALL show the number of rows in it when there are any.
 - **THEN** a loan officer is offered Work queue, Applications, New application and Simulation; an approver Approvals and Simulation; loan operations and their supervisor Work queue, Documents and signing, Bookings, Disbursements, Booking exceptions and Simulation
 - **AND** no role is offered another role's list
 
+#### Scenario: A link counts the rows of its view
+- **GIVEN** Marco Bautista's bookings list holds two rows waiting on loan operations, one awaiting signature, one booked and none failed
+- **WHEN** his sidebar is drawn
+- **THEN** Work queue shows 2, Documents and signing 1, Disbursements 1, and Booking exceptions and Bookings show no number
+- **AND** each number is the link's description and not part of its name
+
+#### Scenario: A list that cannot be read
+- **GIVEN** the API refuses the bookings list, or does not answer
+- **WHEN** Marco Bautista's sidebar is drawn
+- **THEN** the frame and its links are drawn with no number, and a redirect to sign-in is still followed
+
 #### Scenario: Every link leads to a page
 - **GIVEN** Paolo Tan, Rina Aquino, Marco Bautista and Ella Reyes are each signed in to the console of an edition `2.0` system
 - **WHEN** each follows every link of their sidebar in turn
@@ -110,7 +126,12 @@ the rows listed are ready to book, waiting for their check, failed and
 booked. It SHALL list the rows in groups, each under its own heading:
 ready to book, waiting for checker, booking exceptions, awaiting the
 borrower's signature, booked; a group with no rows SHALL not be drawn,
-except the first two. Beside the rows it SHALL show the pre-booking
+except the first two, and in a view only the groups that view's statuses
+belong to are drawn. A row whose status belongs to no group SHALL be
+listed last, under "Other", so that no row the API returned is hidden.
+Each row SHALL have a link named "Checklist", described by the row's
+reference, that chooses that application for the panel and keeps the
+view. Beside the rows it SHALL show the pre-booking
 checklist of one application: the one chosen from a row, or else the first
 that is ready to book or waiting for its check. The checklist's lines and
 the acts offered on it SHALL be the API's for the signed-in user; an act
@@ -130,6 +151,12 @@ be a count of rows and never a sum of money.
 - **THEN** her application is under "Waiting for checker" for both
 - **AND** his panel offers no act and says who may check it, and hers offers "Check and book"
 
+#### Scenario: The groups of a view, and a status no group has
+- **GIVEN** a bookings list with one row in every status an application can have
+- **WHEN** the whole list is shown, and Documents and signing
+- **THEN** the whole list draws ready to book, waiting for checker, booking exceptions, awaiting the borrower's signature, booked and, last, "Other" with the rows no group has
+- **AND** Documents and signing draws awaiting the borrower's signature and no other group
+
 #### Scenario: Nothing to book
 - **GIVEN** an edition `2.0` system with no approved application
 - **WHEN** Marco Bautista opens Bookings
@@ -146,9 +173,10 @@ for Approvals, those awaiting a decision (every row), those the API says
 are within the signed-in approver's authority, and those escalated
 (`ESCALATED`); for Bookings, as its own
 requirement says. A count SHALL be a count of rows and never a sum of
-money, and the page SHALL say that the counts are of the rows listed. A
-list page is given the newest 200 rows at most, and the page SHALL NOT
-call a count a total.
+money, and the page SHALL say that the counts are of the rows listed. In
+a view, where only some of the rows are drawn, the counts SHALL still be
+of every row the page was given, and SHALL say so. A list page is given
+the newest 200 rows at most, and the page SHALL NOT call a count a total.
 
 #### Scenario: The counts above the Applications list
 - **GIVEN** an applications list of six rows: two `REFERRED`, one `RECOMMENDED`, one `AUTO_APPROVED`, one `BOOKED` and one `DRAFT`
@@ -160,6 +188,11 @@ call a count a total.
 - **GIVEN** an approvals list of three rows, two of which the API says are within the approver's authority, and one of which is `ESCALATED`
 - **WHEN** its counts are worked out
 - **THEN** awaiting a decision counts 3, within your authority 2, escalated 1
+
+#### Scenario: The counts in a view
+- **GIVEN** a bookings list of two rows, one `BOOKED` and one `AUTO_APPROVED`
+- **WHEN** Documents and signing is shown
+- **THEN** one row is drawn, booked still counts 1, and the counts say they are of all 2 in the list and not only of this view
 
 #### Scenario: A count is never of money
 - **GIVEN** any list
@@ -204,7 +237,8 @@ Offer, Booking, Released), the stages before the present one marked as
 passed and the present one as current. A declined application SHALL mark
 as stopped the Decision stage when its latest decision declined it, and
 the Approval stage otherwise; a failed booking SHALL mark Booking as
-stopped. A status the console does not know SHALL show no stages. On a
+stopped. Where each stage stands SHALL be said in words as well as shown
+in colour. A status the console does not know SHALL show no stages. On a
 screen at least 1100 pixels wide the page SHALL be in two columns, what
 was asked and decided at the left and what happens next and the history
 at the right; narrower, in one. The stages are read from the status the

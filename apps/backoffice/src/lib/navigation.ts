@@ -86,6 +86,7 @@ const BOOKING_GROUPS: NavigationGroup[] = [
         href: "/bookings?view=released",
         label: "Disbursements",
         icon: "released",
+        count: { list: "bookings", view: "released" },
       },
       {
         href: "/bookings?view=exceptions",

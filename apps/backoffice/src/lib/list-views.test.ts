@@ -141,6 +141,24 @@ describe("the counts above a list", () => {
       "Within your authority": 2,
       Escalated: 1,
     });
+    // The counts say what they are counts of.
+    expect(counts[0].note).toBe("every row listed below");
+  });
+
+  it("says, in a view, that the counts are of the whole list and not of the rows drawn", () => {
+    const list = [
+      { id: "1", status: "BOOKED" },
+      { id: "2", status: "AUTO_APPROVED" },
+    ];
+    const note = "of all 2 in the list, not only this view";
+    expect(bookingCounts(list, true).map((one) => one.note)).toContain(note);
+    expect(applicationCounts(list, true).map((one) => one.note)).toContain(
+      note,
+    );
+    // And outside a view, that they are of the rows below.
+    expect(bookingCounts(list).map((one) => one.note)).toContain(
+      "of the 2 listed below",
+    );
   });
 
   it("counts the bookings list by where each booking stands", () => {

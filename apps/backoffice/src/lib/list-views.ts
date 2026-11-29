@@ -101,11 +101,17 @@ export interface Count {
 const counted = (rows: Row[], statuses: readonly string[]): number =>
   rows.filter((row) => statuses.includes(row.status)).length;
 
-/** "of the 12 listed": what a count is a count of. */
-const ofListed = (rows: Row[]): string => `of the ${rows.length} listed below`;
+/**
+ * What a count is a count of: the rows the page was given. In a view the
+ * page draws only some of those rows, and the counts are still of all.
+ */
+const ofListed = (rows: Row[], inView: boolean): string =>
+  inView
+    ? `of all ${rows.length} in the list, not only this view`
+    : `of the ${rows.length} listed below`;
 
 /** The figures above the bookings list. */
-export function bookingCounts(rows: Row[]): Count[] {
+export function bookingCounts(rows: Row[], inView = false): Count[] {
   return [
     { label: "Ready to book", count: counted(rows, ["READY_FOR_BOOKING"]) },
     {
@@ -117,12 +123,16 @@ export function bookingCounts(rows: Row[]): Count[] {
       count: counted(rows, ["BOOKING_FAILED"]),
       note: "failed, can be retried",
     },
-    { label: "Booked", count: counted(rows, ["BOOKED"]), note: ofListed(rows) },
+    {
+      label: "Booked",
+      count: counted(rows, ["BOOKED"]),
+      note: ofListed(rows, inView),
+    },
   ];
 }
 
 /** The figures above the applications list. */
-export function applicationCounts(rows: Row[]): Count[] {
+export function applicationCounts(rows: Row[], inView = false): Count[] {
   return [
     {
       label: "In the work queue",
@@ -143,7 +153,11 @@ export function applicationCounts(rows: Row[]): Count[] {
         "BOOKING_FAILED",
       ]),
     },
-    { label: "Booked", count: counted(rows, ["BOOKED"]), note: ofListed(rows) },
+    {
+      label: "Booked",
+      count: counted(rows, ["BOOKED"]),
+      note: ofListed(rows, inView),
+    },
   ];
 }
 
@@ -152,7 +166,11 @@ export function approvalCounts(
   rows: (Row & { withinAuthority: boolean; ownRecommendation: boolean })[],
 ): Count[] {
   return [
-    { label: "Awaiting a decision", count: rows.length },
+    {
+      label: "Awaiting a decision",
+      count: rows.length,
+      note: "every row listed below",
+    },
     {
       label: "Within your authority",
       // The API says, row by row, whether the amount is within this

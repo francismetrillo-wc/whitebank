@@ -128,7 +128,7 @@ export function BookingsBoardView({
         </p>
       </header>
 
-      <Counts counts={bookingCounts(items)} />
+      <Counts counts={bookingCounts(items, view !== null)} />
 
       {items.length === 0 && (
         <p
@@ -182,7 +182,10 @@ export function BookingsBoardView({
                               <td>
                                 <b>{item.applicant.fullName}</b>
                                 <br />
-                                <Link href={`/applications/${item.id}`}>
+                                <Link
+                                  id={`reference-${item.id}`}
+                                  href={`/applications/${item.id}`}
+                                >
                                   {item.reference}
                                 </Link>
                               </td>
@@ -200,6 +203,9 @@ export function BookingsBoardView({
                                 <Link
                                   href={`/bookings?${withView}open=${item.id}`}
                                   scroll={false}
+                                  // Every row's link is named alike; which
+                                  // application it is for is its description.
+                                  aria-describedby={`reference-${item.id}`}
                                   className="wb-rowlink"
                                 >
                                   Checklist

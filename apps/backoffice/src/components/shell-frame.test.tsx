@@ -94,6 +94,33 @@ describe("ShellFrame", () => {
     expect(container.querySelector(".wb-scrim")).toBeNull();
   });
 
+  it("closes the sidebar on Escape, and gives the button back the focus", () => {
+    const { container } = frame();
+    fireEvent.click(menu());
+    screen.getByRole("link", { name: "Simulation" }).focus();
+
+    fireEvent.keyDown(screen.getByRole("link", { name: "Simulation" }), {
+      key: "Escape",
+    });
+
+    expect(isOpen(container)).toBe("false");
+    expect(document.activeElement).toBe(menu());
+  });
+
+  it("does nothing on Escape when the sidebar is closed", () => {
+    const { container } = frame();
+    screen.getByRole("button", { name: "Sign out" }).focus();
+
+    fireEvent.keyDown(container.firstElementChild as HTMLElement, {
+      key: "Escape",
+    });
+
+    expect(isOpen(container)).toBe("false");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Sign out" }),
+    );
+  });
+
   it("closes the sidebar when the address changes for any other reason", () => {
     const { container, rerender } = frame();
     fireEvent.click(menu());

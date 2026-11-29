@@ -16,6 +16,12 @@ vi.mock("@/app/sign-in/actions", () => ({ signOutAction: async () => {} }));
 vi.mock("next/navigation", () => ({
   usePathname: () => address.pathname,
   useSearchParams: () => new URLSearchParams(address.search),
+  // As the framework's: its own signals go on, anything else is left.
+  unstable_rethrow: (error: unknown) => {
+    if ((error as { digest?: string })?.digest?.startsWith("NEXT_")) {
+      throw error;
+    }
+  },
 }));
 // The parts that read the API themselves, each replaced by a mark.
 vi.mock("@/components/edition-mark", () => ({
@@ -196,14 +202,25 @@ describe("PrototypeShell", () => {
     await drawn();
 
     const nav = within(screen.getByRole("navigation", { name: "Main" }));
-    expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Work queue2",
-      "Documents and signing1",
+    const links = nav.getAllByRole("link");
+    expect(
+      links.map((link) => link.querySelector(".wb-nl")?.textContent),
+    ).toEqual([
+      "Work queue",
+      "Documents and signing",
       "Bookings",
       "Disbursements",
       "Booking exceptions",
       "Simulation",
     ]);
+    // Every view with rows says how many; one with none, and a link that
+    // is not a view, say nothing.
+    expect(
+      links.map(
+        (link) =>
+          link.querySelector('[data-testid="nav-count"]')?.textContent ?? null,
+      ),
+    ).toEqual(["2", "1", null, "1", null, null]);
     const current = nav
       .getAllByRole("link")
       .filter((link) => link.getAttribute("aria-current") === "page");
@@ -227,17 +244,25 @@ describe("PrototypeShell", () => {
     );
   });
 
-  it("counts the rows of a view beside its link, without making the count part of the link's name", async () => {
+  it("counts the rows of a view beside its link, as the link's description and not its name", async () => {
     await drawn();
 
     // Found by the words on it, whatever the count.
     const queue = screen.getByRole("link", { name: "Work queue" });
     expect(within(queue).getByTestId("nav-count").textContent).toBe("2");
+    const described = queue.getAttribute("aria-describedby") as string;
+    expect(document.getElementById(described)?.textContent).toBe(
+      "2 rows in this view",
+    );
+    const released = screen.getByRole("link", { name: "Disbursements" });
     expect(
-      within(
-        screen.getByRole("link", { name: "Booking exceptions" }),
-      ).queryByTestId("nav-count"),
-    ).toBeNull();
+      document.getElementById(
+        released.getAttribute("aria-describedby") as string,
+      )?.textContent,
+    ).toBe("1 row in this view");
+    const none = screen.getByRole("link", { name: "Booking exceptions" });
+    expect(within(none).queryByTestId("nav-count")).toBeNull();
+    expect(none.getAttribute("aria-describedby")).toBeNull();
     // One call for the list, however many links count it.
     expect(listBookingsOnce.mock.calls.length).toBeGreaterThan(0);
     expect(listApplicationsOnce).not.toHaveBeenCalled();
@@ -290,11 +315,22 @@ describe("PrototypeShell", () => {
     expect(screen.getByRole("link", { name: "Bookings" })).toBeTruthy();
   });
 
-  it("does not hide a failure that is not the API's refusal", async () => {
+  it("still draws the frame, with no counts, when the list cannot be read at all", async () => {
+    // A count is a convenience: its failure is not the frame's.
     listBookingsOnce.mockRejectedValue(new Error("no route to host"));
+    await drawn();
 
-    await expect(PrototypeShell({ children: null })).rejects.toThrow(
-      "no route to host",
-    );
+    expect(screen.queryAllByTestId("nav-count")).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "Bookings" })).toBeTruthy();
+    expect(screen.getByTestId("page")).toBeTruthy();
+  });
+
+  it("lets a redirect to sign-in through: a session that has ended is not swallowed", async () => {
+    const redirect = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/sign-in;307;",
+    });
+    listBookingsOnce.mockRejectedValue(redirect);
+
+    await expect(PrototypeShell({ children: null })).rejects.toBe(redirect);
   });
 });

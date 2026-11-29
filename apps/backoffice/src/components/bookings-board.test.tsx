@@ -291,8 +291,18 @@ describe("BookingsBoardView", () => {
     expect(
       screen.getByRole("link", { name: "Checklist" }).getAttribute("href"),
     ).toBe("/bookings?view=signing&open=2");
-    // The counts are of the whole list, not of the view.
+    // The counts are of the whole list, not of the view, and say so.
     expect(counts().Booked).toBe("1");
+    expect(screen.getByTestId("counts").textContent).toContain(
+      "of all 2 in the list, not only this view",
+    );
+    // Every row's Checklist link is named alike; its reference describes it.
+    const checklist = screen.getByRole("link", { name: "Checklist" });
+    expect(
+      document.getElementById(
+        checklist.getAttribute("aria-describedby") as string,
+      )?.textContent,
+    ).toBe("APP-000002");
   });
 
   it("says a view is empty in the view's own words", () => {

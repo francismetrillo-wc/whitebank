@@ -44,7 +44,7 @@ function useAddress(): { pathname: string; view: string | null } {
  * server from the role; this part only knows which page is on the screen.
  *
  * A count is not part of a link's name, so a link is still found by the
- * words on it.
+ * words on it. It is the link's description, for whoever cannot see it.
  */
 export function SideNav({
   groups,
@@ -65,23 +65,31 @@ export function SideNav({
           {group.links.map((link) => {
             const Icon = ICONS[link.icon];
             const count = counts[link.href] ?? 0;
+            const counted = `count-${group.title}-${link.label}`;
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={current === link.href ? "page" : undefined}
+                aria-describedby={count > 0 ? counted : undefined}
               >
                 <Icon aria-hidden="true" />
                 <span className="wb-nl">{link.label}</span>
                 {count > 0 && (
-                  <span
-                    aria-hidden="true"
-                    data-testid="nav-count"
-                    className="wb-cnt"
-                    title="Rows in this view, of the rows listed"
-                  >
-                    {count}
-                  </span>
+                  <>
+                    <span
+                      aria-hidden="true"
+                      data-testid="nav-count"
+                      className="wb-cnt"
+                    >
+                      {count}
+                    </span>
+                    {/* Not part of the link's name, so the link is still
+                        found by its words; read out as its description. */}
+                    <span id={counted} hidden>
+                      {count === 1 ? "1 row" : `${count} rows`} in this view
+                    </span>
+                  </>
                 )}
               </Link>
             );

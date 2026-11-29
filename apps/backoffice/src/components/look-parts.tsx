@@ -44,9 +44,10 @@ export function Stages({ stages }: { stages: Stage[] }) {
           data-testid="stage"
           data-state={stage.state}
           aria-current={stage.state === "current" ? "step" : undefined}
-          title={`${stage.name}: ${STATE_WORDS[stage.state]}`}
         >
-          {stage.name}
+          <span data-testid="stage-name">{stage.name}</span>
+          {/* Colour is not the only sign of where it stands. */}
+          <span className="wb-sr">: {STATE_WORDS[stage.state]}</span>
         </li>
       ))}
     </ol>

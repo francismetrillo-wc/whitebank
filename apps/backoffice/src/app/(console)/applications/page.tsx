@@ -54,7 +54,9 @@ async function ApplicationsPage({ searchParams }: PageProps<"/applications">) {
         </Button>
       </header>
 
-      {editionTwo && <Counts counts={applicationCounts(everyApplication)} />}
+      {editionTwo && (
+        <Counts counts={applicationCounts(everyApplication, view !== null)} />
+      )}
 
       {everyApplication.length === 0 ? (
         <p

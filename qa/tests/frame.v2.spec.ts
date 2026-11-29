@@ -167,10 +167,9 @@ test.describe("Edition 2.0: the console's frame and look", () => {
         const name = await link.locator(".wb-nl").innerText();
         const href = await link.getAttribute("href");
         await link.click();
-        await page.waitForURL(
-          (url) => url.pathname + url.search === href,
-          { timeout: 10_000 },
-        );
+        await page.waitForURL((url) => url.pathname + url.search === href, {
+          timeout: 10_000,
+        });
 
         await expect(
           page.getByRole("heading", { level: 1 }),
@@ -297,7 +296,9 @@ test.describe("Edition 2.0: the console's frame and look", () => {
       String(await ready.getByTestId("booking-row").count()),
     );
     // Counts are of rows. No figure on the page is a sum of money.
-    for (const figure of await part(staff, "count").locator("b").allInnerTexts()) {
+    for (const figure of await part(staff, "count")
+      .locator("b")
+      .allInnerTexts()) {
       expect(figure).toMatch(/^\d+$/);
     }
 
@@ -342,7 +343,9 @@ test.describe("Edition 2.0: the console's frame and look", () => {
     await chooseChecklist(staff, reference);
     await expect(part(staff, "panel-acts")).toHaveCount(0);
     await expect(
-      panel.getByRole("link", { name: /^(Submit for booking|Check and book)$/ }),
+      panel.getByRole("link", {
+        name: /^(Submit for booking|Check and book)$/,
+      }),
     ).toHaveCount(0);
     await expect(part(staff, "panel-waiting")).toContainText("supervisor");
 
@@ -378,7 +381,10 @@ test.describe("Edition 2.0: the console's frame and look", () => {
     ).toBeVisible();
     await expect(bookingRow(staff, reference)).toBeVisible();
     // Everything this view shows is awaiting its borrower.
-    for (const text of await part(staff, "application-status").allInnerTexts()) {
+    for (const text of await part(
+      staff,
+      "application-status",
+    ).allInnerTexts()) {
       expect(["Approved", "Approved automatically"]).toContain(text);
     }
 
@@ -387,6 +393,17 @@ test.describe("Edition 2.0: the console's frame and look", () => {
       staff.getByRole("heading", { name: "Booking exceptions" }),
     ).toBeVisible();
     await expect(bookingRow(staff, reference)).toHaveCount(0);
+    // Either nothing has failed, and the page says so, or what it lists has.
+    const failed = part(staff, "application-status");
+    if ((await failed.count()) === 0) {
+      await expect(part(staff, "view-empty")).toHaveText(
+        "No booking has failed.",
+      );
+    } else {
+      for (const text of await failed.allInnerTexts()) {
+        expect(text).toBe("Booking failed");
+      }
+    }
 
     await staff.goto("/bookings?view=everything");
     await expect(
@@ -412,7 +429,9 @@ test.describe("Edition 2.0: the console's frame and look", () => {
     context,
   }) => {
     const current = (console: Page) =>
-      part(console, "stages").locator('[aria-current="step"]');
+      part(console, "stages")
+        .locator('[aria-current="step"]')
+        .getByTestId("stage-name");
     await openApp(page);
     const reference = await applyInApp(page, "₱150,000", "24 months");
     await inApp(page, "back-home").click();
@@ -420,7 +439,7 @@ test.describe("Edition 2.0: the console's frame and look", () => {
     const staff = await context.newPage();
     await signInAs(staff, "marco");
     const application = await openInConsole(staff, reference, "bookings");
-    await expect(part(staff, "stage")).toHaveText([
+    await expect(part(staff, "stage-name")).toHaveText([
       "Application",
       "Decision",
       "Review",
@@ -446,6 +465,24 @@ test.describe("Edition 2.0: the console's frame and look", () => {
       part(staff, "stages").locator('[data-state="passed"]'),
     ).toHaveCount(6);
     await expectNoSidewaysScroll(staff);
+
+    // Disbursements lists it, and the link counts the rows of that view.
+    await signInAs(staff, "marco");
+    await staff.goto("/bookings?view=released");
+    await expect(
+      staff.getByRole("heading", { name: "Disbursements" }),
+    ).toBeVisible();
+    await expect(bookingRow(staff, reference)).toContainText("Booked");
+    const released = await part(staff, "booking-row").count();
+    await expect(part(staff, "counts")).toContainText(
+      "in the list, not only this view",
+    );
+    await showNavigation(staff);
+    await expect(
+      mainNav(staff)
+        .locator('a[href="/bookings?view=released"]')
+        .getByTestId("nav-count"),
+    ).toHaveText(String(released));
   });
 
   /** Scenario: Where a declined application stopped (in a browser). */
@@ -457,8 +494,9 @@ test.describe("Edition 2.0: the console's frame and look", () => {
     await expect(status(page)).toHaveText("Declined");
 
     const stopped = part(page, "stages").locator('[data-state="stopped"]');
-    await expect(stopped).toHaveText("Decision");
-    await expect(stopped).toHaveAttribute("title", "Decision: stopped here");
+    await expect(stopped.getByTestId("stage-name")).toHaveText("Decision");
+    // Said in words too, for whoever does not see the colour.
+    await expect(stopped).toHaveText("Decision: stopped here");
     await expect(
       part(page, "stages").locator('[aria-current="step"]'),
     ).toHaveCount(0);
@@ -522,10 +560,15 @@ test.describe("Edition 2.0: the console's frame and look", () => {
 
     await signInAs(page, "rina");
     await page.goto("/approvals");
-    await expect(page.getByRole("heading", { name: "Approvals" })).toBeVisible();
-    await expect(part(page, "counts")).toBeVisible();
     await expect(
-      part(page, "count").filter({ hasText: "Awaiting a decision" }).locator("b"),
+      page.getByRole("heading", { name: "Approvals" }),
+    ).toBeVisible();
+    // Here too the counts say what they count.
+    await expect(part(page, "counts")).toContainText("every row listed below");
+    await expect(
+      part(page, "count")
+        .filter({ hasText: "Awaiting a decision" })
+        .locator("b"),
     ).toHaveText(String(await part(page, "approval-row").count()));
     await expectNoSidewaysScroll(page);
   });

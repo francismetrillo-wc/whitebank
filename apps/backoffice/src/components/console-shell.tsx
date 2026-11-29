@@ -1,5 +1,6 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Suspense } from "react";
 import { signOutAction } from "@/app/sign-in/actions";
 import { ConsoleNav } from "@/components/console-nav";
@@ -21,7 +22,6 @@ import {
   countInView,
 } from "@/lib/list-views";
 import { type NavigationGroup, navigationGroups } from "@/lib/navigation";
-import { ApiProblem } from "@/lib/problems";
 import { getCurrentUser } from "@/lib/session";
 import { roleLabel } from "@/lib/staff";
 import { systemStatusOnce } from "@/lib/system-status";
@@ -96,8 +96,9 @@ export function ClassicShell({ children }: { children: React.ReactNode }) {
 /**
  * How many rows each view in the sidebar has. The lists are the role's
  * own, asked for once for a request and shared with the page that shows
- * them. If the API refuses a list, its links show no number: a count is a
- * convenience, and the page itself says what the API said.
+ * them. If a list cannot be read, for whatever reason, its links show no
+ * number and the frame is drawn all the same: a count is a convenience,
+ * and the page itself says what the API said.
  */
 async function sidebarCounts(
   groups: NavigationGroup[],
@@ -119,7 +120,9 @@ async function sidebarCounts(
               link.count.view,
             );
     } catch (error) {
-      if (!(error instanceof ApiProblem)) throw error;
+      // A redirect to sign-in, and the framework's other signals, go on.
+      unstable_rethrow(error);
+      // Anything else leaves this link without a number, and no more.
     }
   }
   return counts;
@@ -135,7 +138,11 @@ async function sidebarCounts(
  * element with the user's name, in the top bar, at every screen size; the
  * sidebar repeats the name for the eye only.
  */
-export async function PrototypeShell({ children }: { children: React.ReactNode }) {
+export async function PrototypeShell({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const user = await getCurrentUser();
   const groups = navigationGroups(user.role);
   const counts = await sidebarCounts(groups);

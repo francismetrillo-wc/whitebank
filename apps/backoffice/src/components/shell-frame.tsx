@@ -2,7 +2,7 @@
 
 import { Menu } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 /**
  * The frame of the console in edition 2.0: the sidebar, the top bar and
@@ -10,8 +10,9 @@ import { useState } from "react";
  * part holds only whether the sidebar is open on a narrow screen. On a
  * wide screen the sidebar is always there and the button is not drawn.
  *
- * The sidebar closes when a link in it is followed, and when the address
- * changes for any other reason, so it never stays over a page it led to.
+ * The sidebar closes when a link in it is followed, when the address
+ * changes for any other reason, and on Escape, so it never stays over a
+ * page it led to.
  */
 export function ShellFrame({
   sidebar,
@@ -25,6 +26,7 @@ export function ShellFrame({
   children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
   const here = `${usePathname()}?${useSearchParams().toString()}`;
   const [shownAt, setShownAt] = useState(here);
   if (shownAt !== here) {
@@ -37,6 +39,13 @@ export function ShellFrame({
       data-look="prototype"
       data-open={open ? "true" : "false"}
       className="wb-app"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          // Back to where the sidebar was opened from.
+          menu.current?.focus();
+        }
+      }}
     >
       <aside
         id="console-sidebar"
@@ -60,6 +69,7 @@ export function ShellFrame({
       <div className="wb-mainwrap">
         <header className="wb-top">
           <button
+            ref={menu}
             type="button"
             className="wb-menu"
             aria-label={open ? "Close navigation" : "Open navigation"}

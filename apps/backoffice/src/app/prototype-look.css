@@ -94,9 +94,28 @@
     font-family: var(--wb-mono);
   }
 
+  /* Where the keyboard is: a solid line, which is drawn in a forced
+     colour scheme too, dark enough against the page and white against the
+     sidebar. Inside the sidebar it sits within the link, so the sidebar's
+     edge does not cut it. */
   :focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 3px rgba(216, 135, 40, 0.4);
+    outline: 2px solid var(--wb-gold-700);
+    outline-offset: 2px;
+  }
+
+  .wb-side :focus-visible {
+    outline-color: #ffffff;
+    outline-offset: -2px;
+  }
+
+  /* On the page for a screen reader, and not drawn. */
+  .wb-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* ------------------------------------------------------------ frame */
@@ -369,6 +388,7 @@
   }
 
   .wb-out {
+    position: relative;
     display: inline-flex;
     height: 36px;
     align-items: center;
@@ -1087,6 +1107,8 @@
   }
 
   .wb-stages li {
+    /* Holds the words written for a screen reader inside the row. */
+    position: relative;
     min-width: 92px;
     flex: 1;
     padding: 7px 8px;

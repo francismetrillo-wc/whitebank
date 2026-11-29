@@ -38,7 +38,9 @@ describe("Stages", () => {
     );
 
     const stages = screen.getAllByTestId("stage");
-    expect(stages.map((stage) => stage.textContent)).toEqual([
+    expect(
+      screen.getAllByTestId("stage-name").map((name) => name.textContent),
+    ).toEqual([
       "Application",
       "Decision",
       "Review",
@@ -59,7 +61,9 @@ describe("Stages", () => {
     const current = stages.filter(
       (stage) => stage.getAttribute("aria-current") === "step",
     );
-    expect(current.map((stage) => stage.textContent)).toEqual(["Booking"]);
+    expect(current.map((stage) => stage.textContent)).toEqual([
+      "Booking: the present stage",
+    ]);
   });
 
   it("says in words where a declined application stopped: colour is not the only sign", () => {
@@ -72,8 +76,18 @@ describe("Stages", () => {
       />,
     );
 
-    expect(screen.getByTitle("Decision: stopped here")).toBeTruthy();
-    expect(screen.getByTitle("Review: still to come")).toBeTruthy();
+    // In the page's text, for a screen reader and for whoever sees no colour.
+    expect(
+      screen.getAllByTestId("stage").map((stage) => stage.textContent),
+    ).toEqual([
+      "Application: passed",
+      "Decision: stopped here",
+      "Review: still to come",
+      "Approval: still to come",
+      "Offer: still to come",
+      "Booking: still to come",
+      "Released: still to come",
+    ]);
   });
 
   it("draws nothing when there are no stages", () => {
