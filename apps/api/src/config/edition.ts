@@ -13,7 +13,9 @@ import type { EditionName, EnvironmentVariables } from './env.validation';
  * seeded and its credential accepted, an approval is followed by an offer,
  * an application carries its offer, documents and checklist, a booking
  * starts from READY_FOR_BOOKING and carries a receiving account, and a
- * committed change is announced, with a stream of changes for staff.
+ * committed change is announced, with a stream of changes for staff. The
+ * staff console, which is told the edition by the health answer, frames
+ * and dresses its pages after the project's prototype in edition 2.0.
  */
 @Injectable()
 export class Edition {

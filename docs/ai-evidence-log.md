@@ -2646,6 +2646,134 @@ against a system already holding other tests' data, not a fresh one. The
 decisions listed at the top were taken without the engineer and wait for
 their review.
 
+## 2026-11-29 · The console of edition 2.0 made to look like the prototype
+
+**What was asked.** The engineer, about to test the flows by hand: "Have
+you taken a look at 'WhiteBank Lending Prototype'? I want our
+http://localhost:4000/ to have same UI". Then, with a picture of the
+prototype's Booking screen as Marco Bautista: "I need our UI to be like
+this, this is what is expected when Marco Bautista is logged in", and the
+question whether the official documents say otherwise. And, agreeing a
+scope: "all the flows that we have are already here, it's just that for
+our demo we need it to be more easily understandable for the judges".
+
+**What the agent had to admit.** At planning time the prototype was read
+for what it holds (the product, the people, the rules, the numbers), not
+for how it looks: the first evidence entry says its first 700 lines were
+read directly and the rest through two sub-agents' reports. The console was
+then built on the component library's defaults. So the honest answer to
+"have you taken a look" was: not at its design, until now. The agent
+rendered the prototype in a browser, took pictures of the screens this
+build has, and compared them with pictures of the console.
+
+**What the documents say, as the agent reported it.** The Program
+Mechanics, twice: "The prototype is for reference only: use it to
+understand the intended screens and flows, but build your own MVP." Its
+reminder: "visual polish ... [has] no independent score." The PRD: "Each
+role lands on the screen it uses most and sees only its navigation groups",
+loan operations landing on Booking with My work and Closing and booking.
+So following the prototype is not required and earns nothing by itself,
+and it is the stated intent. The engineer decided to follow it.
+
+**Produced** (change `match-prototype-look`, edition 2.0 only).
+- A frame: a dark sidebar with the role's links in groups, a top bar with
+  where the page is, "Simulated services", "Edition 2.0", who is signed in
+  and the way out. On a phone the sidebar opens from a button.
+- The prototype's palette and type, in a stylesheet written here. Every
+  rule is inside one block scoped to an attribute only edition 2.0's frame
+  carries, so the same console shows edition 1.0 as it was. The type is
+  installed with the console; no page asks another site for anything.
+- Bookings laid out as the prototype's Booking screen: counts, "Ready to
+  book" and "Waiting for checker" as lists of their own, and beside them
+  the pre-booking checklist of one application with the act the API
+  allows the signed-in user. The act still opens its confirmation page.
+- Views of a role's own list (Work queue, Documents and signing,
+  Disbursements, Booking exceptions): the same list, filtered by status.
+- An application's page: a row of seven stages, and two columns.
+- ADR-005 R2, which lists everything the editions differ in, amended.
+
+**What was left out, and why.** The prototype's sidebar for loan
+operations also has SLA watch, Collateral register and Deposit holds; its
+top bar has search, notifications, a role switcher and a tenant; its
+Booking screen has "Booked today, bank-wide 1,126" and "Median approval to
+cash 3.1 h". None of that is built, and the Mechanics asks that incomplete
+functionality be identified, so nothing is drawn for it: no link that
+leads nowhere and no figure this build does not hold. The counts shown are
+counts of the rows on the page. The agent told the engineer this before
+building and offered to show them greyed out instead; the engineer did not
+ask for that.
+
+**What the look must not do, and how that is tested.** It decides
+nothing: a view, a count and a stage are read from what the API returned
+(ADR-002 R4), and the panel's acts are the API's for that user. A unit
+test offers the maker of a booking no act and a supervisor "Check and
+book" from the same row; a browser test does the same as Marco Bautista
+and Ella Reyes. A unit test reads the stylesheet and fails on any rule
+outside its one block, on any address of another site, and on any reach
+to the document's root. Browser tests at the console of edition 1.0 find
+no sidebar, counts, stages or font of edition 2.0.
+
+**Found on the way.**
+- The framework warned that moving between pages would not show a
+  placeholder at once: the frame is now chosen after the API's health
+  answer, so a placeholder inside it cannot be known ahead of that
+  answer. Each page now carries its own.
+- A phone page was wider than its screen. No element was: a label hidden
+  for screen readers inside a scrolling table was positioned against the
+  page. The agent measured every element's edge to find it, and named the
+  column with an attribute instead.
+- The agent's plan said an application's reference would be set in the
+  monospaced face. A browser test showed the large heading was not; the
+  references in lists were. The test now checks the list, which is what
+  the prototype does, and the rule that did nothing was removed.
+
+**Independent checks.** The plan was verified before the pages were
+built: rejected at first (things the agent meant to build had no written
+requirement: the counts on two lists, the sign-in page, which statuses
+belong to each view), approved once they did. A spec review and a code
+review, each by an agent on Sonnet that did not write the code, both asked
+for changes and both now approve, with no open blocker.
+- From the spec review: the Disbursements link showed no count though the
+  requirement says every view's link does, and the Approvals counts did
+  not say what they count. Both corrected, each with a test. In a view
+  the counts now say they are of the whole list.
+- From the code review: where the keyboard is was shown by a faint
+  shadow, which a forced colour scheme does not draw; it is now a solid
+  outline. A stage's state is in words as well as colour, Escape closes
+  the sidebar, and a list that cannot be read costs the sidebar its
+  numbers and not the frame.
+- The code review's second look found a fault in one of those fixes. The
+  count was attached to its link as a description by an id with spaces in
+  it, which names nothing, so a screen reader would have read no count.
+  The agent's test had passed because it looked the id up in a way a
+  browser does not. The id is now made from the link's address, and the
+  test checks it as a browser would.
+- Not changed, on purpose: both frames wait for the API's health answer
+  (a placeholder that drew edition 1.0's header would flash the wrong
+  frame in edition 2.0); and a declined application's stopped stage is
+  worked out from its latest decision, as the requirement says.
+
+**Verified.** `pnpm qa` at `2cbf379`: 3,262 of 3,262 passed. API unit
+811. API over HTTP 1,170. Console 827, of which 148 are new. The outside
+services, the loan microservice and the borrower's page 237. In a browser
+217: edition 1.0 87 and edition 2.0 130, each test at desktop and at phone
+size; 36 of them are new, and the 181 written before pass with one helper
+changed to take the first of several tables. The pass took 16 minutes 55
+seconds against 11 minutes 41 before. The new browser tests account for
+about two and a half minutes of that; the rest is not explained. Pages
+load in the same time in both editions (about 0.35 seconds each, measured
+in a browser), so it is not the new frame alone. The `qa` job on GitHub
+is given 60 minutes where it had 40.
+
+**Limits of this evidence.** "Looks like the prototype" was judged by the
+agent looking at pictures side by side, and by one test of computed
+colours and type; nobody else has compared them yet. The pages hold other
+content than the prototype's, so it is the same design and not the same
+screens. A count beside a link is of the newest 200 rows at most, and is
+refreshed when the page is, or when lending changes, not on every click.
+The frame waits for the API's health answer, so a slow API delays the
+first paint of both consoles; that was not measured.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

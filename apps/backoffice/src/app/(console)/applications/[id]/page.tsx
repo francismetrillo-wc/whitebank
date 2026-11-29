@@ -5,6 +5,7 @@ import { BookingCard } from "@/components/booking-card";
 import { OfferCard } from "@/components/offer-card";
 import { CaseHistory } from "@/components/case-history";
 import { ConsolePage } from "@/components/console-page";
+import { Stages } from "@/components/look-parts";
 import { DecisionPanel } from "@/components/decision-panel";
 import { Notice } from "@/components/notice";
 import { PendingButton } from "@/components/pending-button";
@@ -28,6 +29,8 @@ import {
   tenorOrDash,
 } from "@/lib/applications";
 import { bookingNotice } from "@/lib/bookings";
+import { stagesFor } from "@/lib/console-look";
+import { isEditionTwo } from "@/lib/edition";
 import { offerNotice } from "@/lib/offers";
 import {
   type Decision,
@@ -48,6 +51,7 @@ import {
 import { workFor } from "@/lib/navigation";
 import { reviewNotice } from "@/lib/review";
 import { getCurrentUser } from "@/lib/session";
+import { systemStatusOnce } from "@/lib/system-status";
 import { runDecisionAction, saveDraftAction } from "../actions";
 import { prepareOfferAction } from "../offer-actions";
 
@@ -105,9 +109,156 @@ async function ApplicationPage({
   );
   const offer = isOfficer ? runDecisionOffer(application) : null;
   const submitted = one(query.submitted);
+  const editionTwo = isEditionTwo(await systemStatusOnce());
+
+  // The parts of the page, written once. Edition 1.0 puts them one under
+  // another, as it always has; edition 2.0 puts them in two columns.
+  const applicantCard = <ApplicantCard applicant={application.applicant} />;
+  const asked = canEdit ? (
+    <Card>
+      <CardHeader>
+        <CardTitle>What is being applied for</CardTitle>
+        <CardDescription>
+          This is a draft. Save changes at any point, or submit it once it is
+          complete. You will be asked to confirm before it is submitted.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ApplicationForm
+          action={saveDraftAction.bind(null, application.id)}
+          initial={formForApplication(application)}
+          product={application.product}
+          mode="draft"
+        />
+      </CardContent>
+    </Card>
+  ) : (
+    <SubmittedValues application={application} />
+  );
+  const decisionCard = !canEdit && (
+    <Card data-testid="decision-card">
+      <CardHeader>
+        <CardTitle>Decision</CardTitle>
+        <CardDescription>
+          {decisionBasis(application.decision)} The decision shown is the latest
+          one.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-5">
+        {replayed && (
+          <Notice testId="replay-result" tone={replayed.tone}>
+            {replayed.text}
+          </Notice>
+        )}
+        {application.decision ? (
+          <DecisionPanel
+            decision={application.decision}
+            replayHref={
+              isOfficer ? `${path}?replay=${application.decision.id}` : null
+            }
+          />
+        ) : (
+          <p data-testid="no-decision" className="text-sm">
+            No decision has been made for this application.
+          </p>
+        )}
+        {offer && (
+          <form
+            action={runDecisionAction.bind(null, application.id)}
+            data-testid="run-decision"
+            className="flex flex-col gap-3 rounded-md border p-4"
+          >
+            <p className="text-sm">{offer.explanation}</p>
+            <div>
+              <PendingButton pendingLabel="Running the decision…">
+                {offer.label}
+              </PendingButton>
+            </div>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+  const reviewCard = (
+    <ReviewCard
+      applicationId={application.id}
+      approvedTerms={application.approvedTerms}
+      recommendation={application.recommendation}
+      recommendationCount={application.recommendationCount}
+      review={application.review}
+    />
+  );
+  const offerCards = (
+    <OfferCard
+      application={application}
+      prepareAction={prepareOfferAction.bind(null, application.id)}
+    />
+  );
+  const bookingCard = <BookingCard application={application} />;
+  const allDecisions = decisions.length > 1 && (
+    <Card data-testid="decision-list">
+      <CardHeader>
+        <CardTitle>All decisions</CardTitle>
+        <CardDescription>
+          Every decision made for this application, oldest first. A decision is
+          never replaced: running it again adds another.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="flex flex-col gap-4">
+          {decisions.map((decision) => {
+            const view = describeDecision(decision);
+            return (
+              <li
+                key={decision.id}
+                data-testid="decision-row"
+                className="flex flex-col gap-1 border-l-2 pl-4 text-sm"
+              >
+                <p>
+                  <span className="font-medium">{view.title}</span>
+                  {": "}
+                  {view.outcome}. {view.score}
+                  {view.scored ? "." : ""}
+                </p>
+                {view.reasons.length > 0 && (
+                  <p className="text-muted-foreground">
+                    {view.reasons.map((reason) => reason.text).join(" ")}
+                  </p>
+                )}
+                <p className="text-xs text-muted-foreground">
+                  {view.policy} · {view.decidedAt} ·{" "}
+                  <Link
+                    href={`${path}?replay=${decision.id}`}
+                    prefetch={false}
+                    className="underline underline-offset-4"
+                  >
+                    Replay
+                  </Link>
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+  const historyCard = (
+    <Card>
+      <CardHeader>
+        <CardTitle>Case history</CardTitle>
+        <CardDescription>
+          Everything that has happened to this application, oldest first.
+          Entries are permanent.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <CaseHistory entries={application.history} />
+      </CardContent>
+    </Card>
+  );
 
   return (
-    <main className="flex flex-col gap-6">
+    <main data-page="application" className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <Link
           href={back.href}
@@ -141,6 +292,9 @@ async function ApplicationPage({
           )}
         </p>
       </header>
+
+      {/* Edition 2.0 only: how far the application has come. */}
+      {editionTwo && <Stages stages={stagesFor(application)} />}
 
       {submitted === "1" && application.status !== "DRAFT" && (
         <Notice testId="submitted-notice">
@@ -179,150 +333,37 @@ async function ApplicationPage({
         </Notice>
       )}
 
-      <ApplicantCard applicant={application.applicant} />
-
-      {canEdit ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>What is being applied for</CardTitle>
-            <CardDescription>
-              This is a draft. Save changes at any point, or submit it once it
-              is complete. You will be asked to confirm before it is submitted.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ApplicationForm
-              action={saveDraftAction.bind(null, application.id)}
-              initial={formForApplication(application)}
-              product={application.product}
-              mode="draft"
-            />
-          </CardContent>
-        </Card>
+      {editionTwo ? (
+        // What was asked and decided at the left; what happens next and
+        // the history at the right. A booked loan's account and schedule
+        // need the width, so the booking moves left once there is one.
+        <div data-testid="case-columns" className="wb-split">
+          <div data-testid="case-main" className="wb-stack">
+            {application.loanAccount && bookingCard}
+            {decisionCard}
+            {asked}
+            {applicantCard}
+            {allDecisions}
+          </div>
+          <div data-testid="case-side" className="wb-stack">
+            {reviewCard}
+            {!application.loanAccount && bookingCard}
+            {offerCards}
+            {historyCard}
+          </div>
+        </div>
       ) : (
-        <SubmittedValues application={application} />
+        <>
+          {applicantCard}
+          {asked}
+          {decisionCard}
+          {reviewCard}
+          {offerCards}
+          {bookingCard}
+          {allDecisions}
+          {historyCard}
+        </>
       )}
-
-      {!canEdit && (
-        <Card data-testid="decision-card">
-          <CardHeader>
-            <CardTitle>Decision</CardTitle>
-            <CardDescription>
-              {decisionBasis(application.decision)} The decision shown is the
-              latest one.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-5">
-            {replayed && (
-              <Notice testId="replay-result" tone={replayed.tone}>
-                {replayed.text}
-              </Notice>
-            )}
-            {application.decision ? (
-              <DecisionPanel
-                decision={application.decision}
-                replayHref={
-                  isOfficer ? `${path}?replay=${application.decision.id}` : null
-                }
-              />
-            ) : (
-              <p data-testid="no-decision" className="text-sm">
-                No decision has been made for this application.
-              </p>
-            )}
-            {offer && (
-              <form
-                action={runDecisionAction.bind(null, application.id)}
-                data-testid="run-decision"
-                className="flex flex-col gap-3 rounded-md border p-4"
-              >
-                <p className="text-sm">{offer.explanation}</p>
-                <div>
-                  <PendingButton pendingLabel="Running the decision…">
-                    {offer.label}
-                  </PendingButton>
-                </div>
-              </form>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      <ReviewCard
-        applicationId={application.id}
-        approvedTerms={application.approvedTerms}
-        recommendation={application.recommendation}
-        recommendationCount={application.recommendationCount}
-        review={application.review}
-      />
-
-      <OfferCard
-        application={application}
-        prepareAction={prepareOfferAction.bind(null, application.id)}
-      />
-
-      <BookingCard application={application} />
-
-      {decisions.length > 1 && (
-        <Card data-testid="decision-list">
-          <CardHeader>
-            <CardTitle>All decisions</CardTitle>
-            <CardDescription>
-              Every decision made for this application, oldest first. A decision
-              is never replaced: running it again adds another.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ol className="flex flex-col gap-4">
-              {decisions.map((decision) => {
-                const view = describeDecision(decision);
-                return (
-                  <li
-                    key={decision.id}
-                    data-testid="decision-row"
-                    className="flex flex-col gap-1 border-l-2 pl-4 text-sm"
-                  >
-                    <p>
-                      <span className="font-medium">{view.title}</span>
-                      {": "}
-                      {view.outcome}. {view.score}
-                      {view.scored ? "." : ""}
-                    </p>
-                    {view.reasons.length > 0 && (
-                      <p className="text-muted-foreground">
-                        {view.reasons.map((reason) => reason.text).join(" ")}
-                      </p>
-                    )}
-                    <p className="text-xs text-muted-foreground">
-                      {view.policy} · {view.decidedAt} ·{" "}
-                      <Link
-                        href={`${path}?replay=${decision.id}`}
-                        prefetch={false}
-                        className="underline underline-offset-4"
-                      >
-                        Replay
-                      </Link>
-                    </p>
-                  </li>
-                );
-              })}
-            </ol>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Case history</CardTitle>
-          <CardDescription>
-            Everything that has happened to this application, oldest first.
-            Entries are permanent.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CaseHistory entries={application.history} />
-        </CardContent>
-      </Card>
     </main>
   );
 }

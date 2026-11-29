@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+/* Edition 2.0's type, installed with the console and served by it: no page
+   asks another site for a font, and the build works offline. The files are
+   fetched by a browser only where a rule uses the family, which no rule of
+   edition 1.0 does. */
+@import "@fontsource-variable/manrope/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+/* Edition 2.0's look. Every rule in it is scoped to data-look="prototype". */
+@import "./prototype-look.css";
 
 @custom-variant dark (&:is(.dark *));
 

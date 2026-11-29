@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { statusLabel } from "@/lib/applications";
+import { statusTone } from "@/lib/console-look";
 
 const VARIANTS: Record<
   string,
@@ -18,11 +19,16 @@ const VARIANTS: Record<
   BOOKED: "default",
 };
 
-/** An application's status, in words. */
+/**
+ * An application's status, in words. The two data attributes draw nothing
+ * here: edition 2.0's stylesheet reads them to give the words a tone.
+ */
 export function StatusBadge({ status }: { status: string }) {
   return (
     <Badge
       data-testid="application-status"
+      data-status={status}
+      data-tone={statusTone(status)}
       variant={VARIANTS[status] ?? "secondary"}
     >
       {statusLabel(status)}

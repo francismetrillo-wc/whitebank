@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type {
   Applicant,
   Application,
@@ -170,3 +171,12 @@ export async function loadForPage<T>(
     throw error;
   }
 }
+
+/**
+ * The two lists the sidebar of edition 2.0 counts, asked for once for a
+ * request however many parts of the page read them: the sidebar and the
+ * list's own page share one call to the API. Nothing is kept from one
+ * request to the next.
+ */
+export const listApplicationsOnce = cache(listApplications);
+export const listBookingsOnce = cache(listBookings);

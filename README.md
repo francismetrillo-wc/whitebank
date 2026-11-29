@@ -484,7 +484,7 @@ page reads "Not approved" and gives no reason; the console shows the
 reason code to staff.
 
 **Every flow, to follow by hand.** [docs/manual-test-guide.md](docs/manual-test-guide.md)
-has twelve flows as numbered steps with what to expect at each: these two,
+has thirteen flows as numbered steps with what to expect at each: these two,
 a staff-assisted application with an income mismatch stopped at an
 authority limit, the decline, a return, each failure with its retry, and
 edition 1.0. It also says, for each of the PRD's eight flows, what this
@@ -671,6 +671,46 @@ checked at least that often. Edition 1.0 announces nothing, has no such
 route (404) and its console opens no stream. The borrower's page is a
 different program and still asks its own backend every three seconds.
 
+**The console of edition 2.0 looks like the project's prototype.** The
+project team's prototype shows staff one shell: a dark sidebar of grouped
+links, a top bar, its own palette and type, counts above each list, and an
+application's page in two columns under a row of stages. The Program
+Mechanics calls the prototype "for reference only: use it to understand the
+intended screens and flows, but build your own MVP", so the console of
+edition 2.0 takes that design, in code written here, for the pages this
+build has:
+
+- **The frame.** A sidebar with the signed-in role's links in groups, and a
+  top bar with where the page is, "Simulated services", "Edition 2.0", who
+  is signed in and the way out. On a phone the sidebar opens from a button.
+- **Bookings, as the prototype's Booking screen.** Counts across the top;
+  "Ready to book" and "Waiting for checker" as lists of their own, then
+  the rest; and beside them the pre-booking checklist of one application
+  with the act the API allows the signed-in user. The act still opens the
+  page where it is confirmed.
+- **Views of a role's own list.** Loan operations also get Work queue,
+  Documents and signing, Disbursements and Booking exceptions; a loan
+  officer gets Work queue. Each is that role's list, filtered by status
+  (`/bookings?view=signing`): the API is asked nothing new.
+- **Stages.** An application's page shows Application, Decision, Review,
+  Approval, Offer, Booking, Released, with the stage it stopped at marked
+  when it was declined or its booking failed.
+
+What it leaves out, on purpose: SLA watch, the credit committee,
+collateral, collections, reports, configuration, search, notifications, the
+role switcher and the tenant's name. None of those is built, and a link
+that led nowhere would misstate the build. The prototype's bank-wide
+figures ("booked today", "median approval to cash") are not shown either:
+the counts on a page are counts of the rows that page lists, never sums of
+money.
+
+The look decides nothing. Which rows a user is given and what they may do
+are the API's to say; a view, a count and a stage are read from what it
+returned. The type (Manrope, JetBrains Mono) is installed with the console
+and served by it, so no page asks another site for anything. The console
+has no setting for the look: it reads the edition from the API's health
+answer. Edition 1.0's console keeps the header and the look it had.
+
 **What is simulated, plainly.** The borrower's sign-in; every figure and
 account; that the services trust each other without authentication (every
 port is published on this machine only). Edition 1.0 has none of this: its
@@ -826,6 +866,7 @@ Where the tests for each thing are:
 | Edition 2.0: the offer prepared after every kind of approval, its cost the core's quote; an offer that could not be prepared, and prepared again; acceptance on the e-signature service's word alone; the four lines of the checklist; a booking refused until they are met; what the database refuses of an offer | `apps/api/test/offers.e2e-spec.ts`, `apps/api/src/offers/offer-rules.spec.ts`, `apps/api/src/booking/booking-rules-edition-two.spec.ts` |
 | Edition 2.0: the funds released to the account the offer names, credited once whatever is retried; a release to another account, or an account that costs more than was signed, not stored; the loan in what the app is told | `apps/api/test/release.e2e-spec.ts` |
 | Edition 2.0: a committed change is announced and one that is rolled back is not; the stream of changes, who may listen, that it says nothing of what changed, that it ends, and that the listener recovers when its connection is cut; the console's relay and when a page is read again | `apps/api/test/changes.e2e-spec.ts`, `apps/backoffice/src/lib/live.test.ts`, `apps/backoffice/src/app/live/route.test.ts`, `apps/backoffice/src/components/live-updates.test.tsx`, `qa/tests/live.v2.spec.ts`, and for edition 1.0 having none of it `qa/tests/live.ui.spec.ts` |
+| Edition 2.0: the console's frame and look after the prototype; each role's links and that every one leads to a page; the views, counts and stages; the Bookings page and that its panel offers a user only the API's act; that the stylesheet cannot reach edition 1.0 and no page asks another site for anything | `apps/backoffice/src/lib/console-look.test.ts`, `list-views.test.ts`, `navigation.test.ts`, `src/app/prototype-look.test.ts`, `src/components/console-shell.test.tsx`, `shell-frame.test.tsx`, `bookings-board.test.tsx`, `look-parts.test.tsx`, `qa/tests/frame.v2.spec.ts`, and for edition 1.0 having none of it `qa/tests/frame.ui.spec.ts` |
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
 | The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 

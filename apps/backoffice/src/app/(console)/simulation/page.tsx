@@ -35,7 +35,7 @@ async function SimulationPage({ searchParams }: PageProps<"/simulation">) {
   const changed = setNotice(Array.isArray(set) ? set[0] : set);
 
   return (
-    <main className="flex flex-col gap-6">
+    <main data-page="simulation" className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Simulation</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">
