@@ -18,6 +18,8 @@ export const CUSTOMERS = {
   maria: { reference: "CUS-0001", name: "Maria Santos", applicant: "Maria Santos" },
   joel: { reference: "CUS-0002", name: "Joel Reyes", applicant: "Joel Reyes" },
   ramon: { reference: "CUS-0003", name: "Ramon Cruz", applicant: "Ramon Cruz" },
+  nico: { reference: "CUS-0004", name: "Nico Villareal", applicant: "Nico Villareal" },
+  rafael: { reference: "CUS-0005", name: "Rafael Gomez", applicant: "Rafael Gomez" },
 } as const;
 export type Customer = keyof typeof CUSTOMERS;
 
@@ -287,4 +289,50 @@ export async function recommendAt(
   );
   await page.getByRole("button", { name: "Send the recommendation" }).click();
   await page.waitForURL((url) => url.pathname === application.path);
+}
+
+/**
+ * As the loan officer on the screen: recommends approval of a referred
+ * application at the system's own terms, which need no reason, or at other
+ * terms with the reason they need.
+ */
+export async function recommendTerms(
+  page: Page,
+  application: Captured,
+  amount: string,
+  tenor: string,
+  reason?: { code: string; rationale: string },
+): Promise<void> {
+  await page.goto(application.path);
+  await page.getByRole("link", { name: "Recommend" }).click();
+  await field(page, "Amount (₱)").fill(amount);
+  await field(page, "Tenor (months)").fill(tenor);
+  if (reason) {
+    await field(page, "Reason").selectOption(reason.code);
+    await field(page, "Rationale").fill(reason.rationale);
+  }
+  await page.getByRole("button", { name: "Send the recommendation" }).click();
+  await page.waitForURL((url) => url.pathname === application.path);
+}
+
+/** The borrower, on their page: opens the offer of their latest application, accepts and signs. */
+export async function signOfferInApp(page: Page, who: Customer): Promise<void> {
+  await openApp(page, who);
+  await expect(inApp(page, "application-status")).toHaveText("Offer ready");
+  await openOffer(page);
+  await inApp(page, "accept-button").click();
+  await expect(inApp(page, "offer-signed")).toContainText("Signed ");
+}
+
+/** Sets one of the outside services to fail its next call, with no screen. */
+export async function failOutsideOnce(
+  request: APIRequestContext,
+  service: "customer-profile" | "e-signature",
+  how: "OUTAGE" | "TIMEOUT",
+): Promise<void> {
+  const response = await request.put(
+    `${loanServiceUrl}/simulation/${service}`,
+    { data: { nextCall: how } },
+  );
+  expect(response.status()).toBe(200);
 }

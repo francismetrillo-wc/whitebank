@@ -171,6 +171,20 @@ describe("the failure control", () => {
     expect((await api.post("/things/a")).status).toBe(503);
   });
 
+  it("is not used up by a GET marked as a read for a screen, which is answered normally", async () => {
+    const { api } = await running();
+    await api.setNextCall("OUTAGE");
+
+    expect((await api.getForDisplay("/health")).status).toBe(200);
+    expect((await api.getForDisplay("/control")).body.nextCall).toBe("OUTAGE");
+    // The mark is for a GET alone: a request that does something is a step.
+    const marked = await api.call("POST", "/things/a", undefined, {
+      headers: { "X-Read-For-Display": "1" },
+    });
+    expect(marked.status).toBe(503);
+    expect((await api.get("/control")).body.nextCall).toBe("OK");
+  });
+
   it("is not used up by a call to a route that does not exist", async () => {
     const { api } = await running();
     await api.setNextCall("OUTAGE");

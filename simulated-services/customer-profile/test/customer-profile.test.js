@@ -270,6 +270,75 @@ describe("a key is a caller's text, whatever it spells", () => {
   });
 });
 
+describe("a read made to show a screen uses no failure up", () => {
+  it("a read for a screen leaves an outage set, however often, and the next read that is a step meets it", async () => {
+    const api = await running();
+    await api.setNextCall("OUTAGE");
+
+    const first = await api.getForDisplay("/customers/CUS-0001");
+    const second = await api.getForDisplay("/customers/CUS-0001");
+
+    expect([first.status, second.status]).toEqual([200, 200]);
+    expect(first.body.account.accountReference).toBe("SAV-10004821");
+    expect((await api.get("/control")).body.nextCall).toBe("OUTAGE");
+
+    expect((await api.get("/customers/CUS-0001")).status).toBe(503);
+    expect((await api.get("/control")).body.nextCall).toBe("OK");
+  });
+
+  it("a read for a screen leaves a timeout set, and is answered at once", async () => {
+    const api = await running();
+    await api.setNextCall("TIMEOUT");
+    const started = Date.now();
+
+    const read = await api.getForDisplay("/customers/CUS-0001");
+
+    expect(read.status).toBe(200);
+    expect(Date.now() - started).toBeLessThan(500);
+    expect((await api.get("/control")).body.nextCall).toBe("TIMEOUT");
+  });
+
+  it("the list of customers can be read for a screen too", async () => {
+    const api = await running();
+    await api.setNextCall("OUTAGE");
+
+    expect((await api.getForDisplay("/customers")).status).toBe(200);
+    expect((await api.get("/control")).body.nextCall).toBe("OUTAGE");
+  });
+
+  it("a request that changes something is never taken out of a failure's way: a credit with the mark still meets the outage", async () => {
+    const api = await running();
+    await api.setNextCall("OUTAGE");
+
+    const credit = await api.call(
+      "POST",
+      "/accounts/SAV-10004821/credits",
+      { idempotencyKey: "k9", amountCentavos: 15_000_000, description: "Loan proceeds" },
+      { headers: { "X-Read-For-Display": "1" } },
+    );
+
+    expect(credit.status).toBe(503);
+    expect((await api.get("/control")).body.nextCall).toBe("OK");
+    expect(
+      (await api.get("/customers/CUS-0001")).body.account.balanceCentavos,
+    ).toBe(4_235_075);
+  });
+
+  it.each(["yes", "true", "0", ""])(
+    "any other value of the header marks nothing: %j",
+    async (value) => {
+      const api = await running();
+      await api.setNextCall("OUTAGE");
+
+      const read = await api.call("GET", "/customers/CUS-0001", undefined, {
+        headers: { "X-Read-For-Display": value },
+      });
+
+      expect(read.status).toBe(503);
+    },
+  );
+});
+
 describe("the failure control of the customer profile service", () => {
   it("an outage is used up by one call", async () => {
     const api = await running();

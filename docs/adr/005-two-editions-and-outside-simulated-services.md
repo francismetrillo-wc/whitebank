@@ -72,7 +72,11 @@ ADR-004 R3 says how a simulated provider keeps what it did.
 - R7: Each outside service can be set to fail its next call, once. An
   outage answers 503 at once and does nothing. A timeout does the work the
   call asked for and gives no answer (ADR-004 R8). Health and the control
-  itself never use the setting up.
+  itself never use the setting up, and nor does a read made only to show
+  a screen, which its caller marks as one: a failure is set for a step,
+  and a page that refreshes itself is not a step.
+  (Amended 2026-11-29 by change `keep-failures-for-their-step`: a read
+  made to show a screen.)
 - R8: An outside service that keeps state keeps it in one file, read at
   start and written whole, in one synchronous step with the look-up of the
   key. For a service with no database this stands for the unique

@@ -1,5 +1,5 @@
 // @ts-check
-import { createService, HttpError } from "@whitebank/sim-kit";
+import { createService, HttpError, READ_FOR_DISPLAY } from "@whitebank/sim-kit";
 import { notificationsOf } from "./notifications.js";
 import { ask } from "./upstream.js";
 
@@ -57,8 +57,15 @@ export function createLoanService({
   const OWN = "loan-service";
 
   /**
+   * A read made only to show the page something. A simulated service
+   * answers it without using up a failure set for a step (ADR-005 R7): a
+   * page that refreshes itself is not a step, whichever page it is.
+   */
+  const FOR_DISPLAY = { headers: { [READ_FOR_DISPLAY]: "1" } };
+
+  /**
    * @param {string} path
-   * @param {{ method?: string, body?: unknown }} [call]
+   * @param {{ method?: string, body?: unknown, headers?: Record<string, string> }} [call]
    */
   const askProfile = (path, call = {}) =>
     ask({
@@ -98,10 +105,12 @@ export function createLoanService({
    * The customer as the profile service holds them, or the refusal to
    * relay: a customer it does not know is not found here either.
    * @param {string} customerReference
+   * @param {{ headers?: Record<string, string> }} [call]
    */
-  const profileOf = async (customerReference) => {
+  const profileOf = async (customerReference, call = {}) => {
     const answer = await askProfile(
       `/customers/${encodeURIComponent(customerReference)}`,
+      call,
     );
     if (answer.status === 404) {
       throw new HttpError(404, "There is no customer with this reference.");
@@ -139,11 +148,13 @@ export function createLoanService({
     holdMs,
     routes: [
       {
-        // Who the person using the page may act as.
+        // Who the person using the page may act as. Read to show the
+        // page, so it uses up no failure, here or at the profile service.
         method: "GET",
         path: "/customers",
+        exempt: true,
         handle: async () => {
-          const answer = await askProfile("/customers");
+          const answer = await askProfile("/customers", FOR_DISPLAY);
           if (answer.status !== 200 || !Array.isArray(answer.body?.customers)) {
             throw new HttpError(502, "The customer profile service failed.", {
               service: "customer profile service",
@@ -154,11 +165,14 @@ export function createLoanService({
       },
       {
         // Everything the dashboard shows, as of one request: the account
-        // from the profile service, the applications from lending.
+        // from the profile service, the applications from lending. The
+        // page asks for it every few seconds, and so may any other open
+        // page: it uses up no failure, here or at the profile service.
         method: "GET",
         path: "/customers/:customer/dashboard",
+        exempt: true,
         handle: async ({ params }) => {
-          const profile = await profileOf(params.customer);
+          const profile = await profileOf(params.customer, FOR_DISPLAY);
           const listed = relayed(
             await askLending(
               `/api/channel/customers/${encodeURIComponent(params.customer)}/applications`,

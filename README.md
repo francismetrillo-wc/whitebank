@@ -602,9 +602,15 @@ seeded ones.
 loan microservice, the customer profile service and the e-signature
 service can each be set to fail their **next call only**: an outage
 answers 503 at once and does nothing; a timeout does the work and gives no
-answer, so the caller gives up and reports 504. While one is set the page
-says so and stops refreshing by itself, so that the refresh does not use
-the failure up. To see it: set the customer profile service to an outage,
+answer, so the caller gives up and reports 504. **A failure is used up by
+a step, never by a screen refreshing itself.** Applying, accepting and
+signing, and every call lending makes (the income on file, the receiving
+account, the credit of a loan's funds) are steps. The dashboard and the
+list of customers are not: the loan microservice marks those reads, and a
+simulated service answers a marked read normally and leaves its setting
+alone. So a failure waits for the step it was set for, however many
+borrower's pages are open. While one is set the page also says so and
+stops refreshing by itself. To see it: set the customer profile service to an outage,
 apply as Maria Santos (the page says which service was unavailable, and
 nothing is created), then press Apply again. Every simulated service also
 has the same control on its own address (`GET` and `PUT /control`).

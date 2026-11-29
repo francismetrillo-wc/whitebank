@@ -10,7 +10,7 @@
  * run is reported as not run, and the exit code is non-zero unless every
  * layer ran and every test passed. Nobody edits the report by hand.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -35,6 +35,14 @@ const resultFile = (name) => join(resultsDir, `${name}.json`);
  *       "setup"       brings up something later steps need
  *       "jest"        writes a Jest-format JSON result (Vitest writes the same format)
  *       "playwright"  writes a Playwright JSON result
+ *
+ * Steps that name the same `together` are run at the same time. Only the
+ * two browser layers do: edition 1.0 and edition 2.0 are separate systems
+ * with a database each, so a test of one cannot disturb the other, and
+ * running them side by side takes about half as long. Inside each, tests
+ * still run one at a time, because they share that system's data and its
+ * one-call failure switches. Set QA_BROWSER_RUNS=serial to run the two one
+ * after the other, on a machine too small for both.
  */
 const steps = [
   {
@@ -113,14 +121,34 @@ const steps = [
     command: ["docker", ["compose", "up", "--build", "-d", "--wait"]],
   },
   {
-    id: "system",
+    id: "system-edition-1",
     kind: "playwright",
-    layer: "System",
+    layer: "System: edition 1.0",
     tool: "Playwright, Chromium",
     needs: "stack",
-    proves: "Both systems work the way a reviewer runs them: a browser and HTTP calls against the Docker Compose stack, edition 1.0 and edition 2.0 with the borrower's app",
-    command: ["pnpm", ["--filter", "@whitebank/qa", "exec", "playwright", "test"]],
-    result: resultFile("playwright"),
+    together: "browser",
+    proves: "Edition 1.0 works the way a reviewer runs it: a browser and HTTP calls against the Docker Compose stack, at desktop and at phone size",
+    command: [
+      "pnpm",
+      ["--filter", "@whitebank/qa", "exec", "playwright", "test", "--project=desktop", "--project=phone"],
+    ],
+    env: { QA_BROWSER_RUN: "edition-1" },
+    result: resultFile("playwright-edition-1"),
+  },
+  {
+    id: "system-edition-2",
+    kind: "playwright",
+    layer: "System: edition 2.0",
+    tool: "Playwright, Chromium",
+    needs: "stack",
+    together: "browser",
+    proves: "Edition 2.0 works the way a reviewer runs it: the borrower's app and the staff console in a browser against the Docker Compose stack, at desktop and at phone size",
+    command: [
+      "pnpm",
+      ["--filter", "@whitebank/qa", "exec", "playwright", "test", "--project=v2-desktop", "--project=v2-phone"],
+    ],
+    env: { QA_BROWSER_RUN: "edition-2" },
+    result: resultFile("playwright-edition-2"),
   },
 ];
 
@@ -130,24 +158,48 @@ const steps = [
 
 const stripAnsi = (text) => text.replace(/\u001b\[[0-9;]*[A-Za-z]/g, "");
 
-function execute([command, args]) {
+const environmentFor = (step) => ({
+  ...process.env,
+  FORCE_COLOR: "0",
+  NEXT_TELEMETRY_DISABLED: "1",
+  TURBO_TELEMETRY_DISABLED: "1",
+  ...(step.env ?? {}),
+});
+
+function execute(step) {
+  const [command, args] = step.command;
   const started = Date.now();
   const result = spawnSync(command, args, {
     cwd: repoRoot,
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    env: {
-      ...process.env,
-      FORCE_COLOR: "0",
-      NEXT_TELEMETRY_DISABLED: "1",
-      TURBO_TELEMETRY_DISABLED: "1",
-    },
+    env: environmentFor(step),
   });
   return {
     exitCode: result.status ?? 1,
     output: stripAnsi(`${result.stdout ?? ""}${result.stderr ?? ""}${result.error ? `\n${result.error.message}` : ""}`),
     seconds: Math.round((Date.now() - started) / 1000),
   };
+}
+
+/** As `execute`, without holding the script still, so that two can run at once. */
+function executeBeside(step) {
+  const [command, args] = step.command;
+  const started = Date.now();
+  return new Promise((resolve) => {
+    let output = "";
+    const child = spawn(command, args, { cwd: repoRoot, env: environmentFor(step) });
+    child.stdout.on("data", (chunk) => (output += chunk));
+    child.stderr.on("data", (chunk) => (output += chunk));
+    const done = (exitCode, extra = "") =>
+      resolve({
+        exitCode,
+        output: stripAnsi(`${output}${extra}`),
+        seconds: Math.round((Date.now() - started) / 1000),
+      });
+    child.once("error", (error) => done(1, `\n${error.message}`));
+    child.once("close", (code) => done(code ?? 1));
+  });
 }
 
 function capture(command, args) {
@@ -215,18 +267,15 @@ mkdirSync(resultsDir, { recursive: true });
 
 const outcomes = new Map();
 
-for (const step of steps) {
+/** Why a step is not run, when the step it needs failed; otherwise nothing. */
+function blockedBy(step) {
   const needed = step.needs ? outcomes.get(step.needs) : undefined;
-  if (needed && !needed.ok) {
-    const blocker = steps.find((candidate) => candidate.id === step.needs).layer;
-    outcomes.set(step.id, { ran: false, ok: false, tests: [], problem: `Not run, because "${blocker}" failed.` });
-    console.log(`-  ${step.layer}: not run ("${blocker}" failed)`);
-    continue;
-  }
+  if (!needed || needed.ok) return null;
+  return steps.find((candidate) => candidate.id === step.needs).layer;
+}
 
-  process.stdout.write(`>  ${step.layer} ... `);
-  const run = execute(step.command);
-
+/** What a step that ran came to: its tests, and whether all is well. */
+function settle(step, run) {
   let tests = [];
   let problem = "";
   const isTestLayer = step.kind === "jest" || step.kind === "playwright";
@@ -253,7 +302,40 @@ for (const step of steps) {
     // Kept only when something went wrong, to explain it in the report.
     outputTail: ok ? "" : run.output.trim().split("\n").slice(-25).join("\n"),
   });
-  console.log(ok ? `ok (${run.seconds}s)` : `FAILED (${run.seconds}s)`);
+  return ok ? `ok (${run.seconds}s)` : `FAILED (${run.seconds}s)`;
+}
+
+const besideEachOther = process.env.QA_BROWSER_RUNS !== "serial";
+
+for (let index = 0; index < steps.length; ) {
+  // The steps to run now: one, or every step that runs together with it.
+  const first = steps[index];
+  const batch =
+    first.together && besideEachOther
+      ? steps.filter((step) => step.together === first.together)
+      : [first];
+  index += batch.length;
+
+  const running = [];
+  for (const step of batch) {
+    const blocker = blockedBy(step);
+    if (blocker) {
+      outcomes.set(step.id, { ran: false, ok: false, tests: [], problem: `Not run, because "${blocker}" failed.` });
+      console.log(`-  ${step.layer}: not run ("${blocker}" failed)`);
+    } else {
+      running.push(step);
+    }
+  }
+
+  if (running.length === 1) {
+    const [step] = running;
+    process.stdout.write(`>  ${step.layer} ... `);
+    console.log(settle(step, execute(step)));
+  } else if (running.length > 1) {
+    console.log(`>  ${running.map((step) => step.layer).join(" and ")}, side by side ...`);
+    const runs = await Promise.all(running.map((step) => executeBeside(step)));
+    running.forEach((step, at) => console.log(`   ${step.layer} ... ${settle(step, runs[at])}`));
+  }
 }
 
 // ---------------------------------------------------------------------------
