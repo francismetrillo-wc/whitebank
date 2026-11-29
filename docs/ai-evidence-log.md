@@ -2403,6 +2403,109 @@ no file stands behind a document.
 
 ---
 
+## 2026-11-29 · The console follows lending without being reloaded: a fix the engineer asked to be a real one
+
+**What was asked.** The engineer, running F1 by hand in edition 2.0, had
+the Bookings page open as Marco Bautista while Maria Santos applied in the
+borrower's app: "I needed to manualy reload the page in order for it to
+show here in bookings. Why?" The agent explained that a console page reads
+lending once, when it is loaded, and offered to have the lists ask again
+every few seconds. The engineer refused: "I don't think refreshing every
+seconds is the correct fix, feels like a bandaid fix, i need a real fix".
+
+**What the agent had offered, and why it was the wrong offer.** A timer
+asks whether or not anything happened, shows a change late by up to its
+period, and loads the API for nothing. It hides the gap between lending
+and the screen without closing it. The engineer saw that at once, and the
+agent should not have led with it.
+
+**Produced** (change `add-live-console-updates`, edition 2.0 only).
+- Lending announces a change where it records it. Every state change
+  already writes its case-history entry in its own transaction; in
+  edition 2.0 that transaction also issues a PostgreSQL `NOTIFY`. The
+  database delivers a notification when its transaction commits and
+  discards it otherwise, so a change that is rolled back announces
+  nothing and none commits unannounced. An event raised in the API's own
+  memory could promise neither.
+- One connection of the API's own listens on the channel and passes each
+  announcement to `GET /api/changes`, a stream of server-sent events for
+  signed-in staff. An event says that something changed and nothing about
+  what, so every staff role may listen and none learns of an application
+  it may not open.
+- The console's server relays the stream, so the browser holds no token.
+  A list or an application's page reads its data again when told; a page
+  with a form being filled in is left alone, and the reading it missed is
+  made once the form is gone.
+- No schema change and no new run-time dependency. ADR-005 R2, which
+  lists everything the edition switch decides, is amended.
+
+**Verified.** `pnpm qa` at `38bb278`: 3,011 of 3,011 passed. API unit
+811. API over HTTP 1,170, of which 18 are the stream's own, against a
+real PostgreSQL. Console 669, 71 of them new. Browser: 149 runs; the five
+tests of the live updates run at desktop and at phone size, and one more
+shows that the console of edition 1.0 asks for no stream. In a visible
+browser first: with Marco Bautista's Bookings list open, Maria Santos's
+application appeared as she applied in another tab, and her application's
+page moved to "Ready for booking" as she signed, with nothing pressed.
+
+**What the tests are made to show.** That a rolled-back change announces
+nothing is tested with a notification that was really issued: an
+acceptance writes two history entries, the test lets the first through
+(so its `NOTIFY` is queued) and refuses the second, and a connection of
+the test's own, listening throughout, hears nothing until the acceptance
+is sent again and commits. The first version of that test refused the
+first entry, which proves only that a failed change says nothing; the
+independent verifier of the plan pointed that out before any code was
+written. That the listener recovers is tested by having the database end
+its connection. That nothing is asked on a timer is tested by an hour of
+simulated time in which the page is read zero times.
+
+**Found on the way.**
+- The relay answered a visitor with no session cookie with a redirect,
+  not the 401 the plan's scenario said: the console's own proxy sends
+  such a visitor to sign in before any route runs. The scenario was
+  corrected to what happens, and a second one added for a cookie the API
+  no longer accepts, which is the 401.
+- The component's own tests found two faults in it: it opened a new
+  stream whenever its page re-rendered with a new router object, and it
+  did not read the page again after a stream that could not be opened at
+  first. Both are fixed, and both tests stay.
+- The agent's formatter run reformatted twenty unrelated files of the
+  console; they were put back before the commit.
+- The first full pass failed one test of 3,011, and not a new one. A
+  browser test from the first pull request of edition 2.0 showed that the
+  two systems share no application by looking for the application's
+  reference in the other system. Each system numbers its applications
+  from APP-000001, so a reference says nothing across the two. The test
+  had passed while edition 2.0's numbers happened to lie outside the
+  newest 200 that edition 1.0 lists, and failed once edition 2.0 had been
+  started clean for the engineer's own run of F1. A reviewer on a fresh
+  clone, where both systems count from one, could have met the same
+  failure. It now asks edition 1.0 for the application by its id.
+
+**Independent checks.** The plan was verified before any code (approve,
+with seven notes, all taken). A spec review and a code review, each by an
+agent on Sonnet that did not write the code: both approve, with no
+blocker, on first reading and again after the follow-up. From the code
+review, acted on: an open stream kept the API from stopping until its
+five minutes were up, and now ends when the application closes; the
+listening connection had no time limit on being made and no keep-alive;
+a reading skipped for a form was dropped, not owed. Left as they are, on
+purpose: no limit on how many streams one user may hold open, and the
+component trying again every thirty seconds after a refusal.
+
+**Limits of this evidence.** One API process is what runs and what was
+tested; with more, each would listen and each be told, which is why the
+announcement is made in the database, but that was not run. The
+borrower's page is another program and still asks its own backend every
+three seconds, as its spec says. The Simulation page's notice of an armed
+failure is not pushed. A stream's end after five minutes and the
+browser's reopening of it are tested with a stand-in for the browser's
+`EventSource`, and with a 300-millisecond stream at the API, not by
+waiting five minutes in a browser.
+
+---
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
