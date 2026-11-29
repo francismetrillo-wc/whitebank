@@ -14,7 +14,7 @@ vi.mock("@/lib/api", () => ({ openApiStream }));
 const { GET } = await import("./route");
 
 /**
- * Spec: openspec/changes/add-live-console-updates/specs/live-updates, "The
+ * Spec: openspec/specs/live-updates, "The
  * console shows a change without being reloaded" (the relay).
  */
 const asked = (signal?: AbortSignal) =>

@@ -20,9 +20,9 @@
 ## 4. Documents and integration
 
 - [x] 4.1 README: how a change reaches the console, why it is announced in the database's transaction and not by a timer, what the event carries, the route's row and the new variable. AGENTS.md: where the live code lives. Verify: the README test passes.
-- [ ] 4.2 `pnpm exec turbo run lint test test:e2e build --force` passes, and `docker compose up --build` starts both systems. Verify: the commands' output.
-- [ ] 4.3 Evidence log entry: what was asked, what was refused and why, what was built, how it was verified. Verify: the entry exists and its counts match the commands' output.
-- [ ] 4.4 Spec review and code review by agents that did not write the code; their blocking findings fixed. Verify: both verdicts are in the pull request.
+- [x] 4.2 `pnpm exec turbo run lint test test:e2e build --force` passes, and `docker compose up --build` starts both systems. Verify: the commands' output.
+- [x] 4.3 Evidence log entry: what was asked, what was refused and why, what was built, how it was verified. Verify: the entry exists and its counts match the commands' output.
+- [x] 4.4 Spec review and code review by agents that did not write the code; their blocking findings fixed. Verify: both verdicts are in the pull request.
 
 ## Workflow follow-up
 

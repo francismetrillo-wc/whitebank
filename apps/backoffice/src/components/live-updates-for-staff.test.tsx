@@ -17,7 +17,7 @@ const { LiveUpdatesForStaff } = await import("./live-updates-for-staff");
 const { isEditionTwo } = await import("@/lib/edition");
 
 /**
- * Spec: openspec/changes/add-live-console-updates/specs/live-updates,
+ * Spec: openspec/specs/live-updates,
  * "Nothing of this in edition 1.0".
  */
 const health = (edition?: string): ApiHealth => ({

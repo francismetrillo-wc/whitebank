@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Client } from 'pg';
-import { type Observable, Subject } from 'rxjs';
+import { type Observable, ReplaySubject, Subject } from 'rxjs';
 import { Edition } from '../config/edition';
 import type { EnvironmentVariables } from '../config/env.validation';
 import { CHANGE_CHANNEL } from './change-channel';
@@ -44,7 +44,9 @@ const CONNECT_TIMEOUT_MS = 5_000;
 export class ChangeFeed implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(ChangeFeed.name);
   private readonly announced = new Subject<void>();
-  private readonly ended = new Subject<void>();
+  // Replayed, so that a stream opened in the instant after the
+  // application began to close is ended at once too.
+  private readonly ended = new ReplaySubject<void>(1);
   private client: Client | null = null;
   private retry: NodeJS.Timeout | null = null;
   private stopped = false;

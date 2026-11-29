@@ -1,4 +1,16 @@
-## ADDED Requirements
+# live-updates Specification
+
+## Purpose
+
+How a change in lending reaches a staff member's screen without a
+reload, in edition 2.0: lending announces every committed change on a
+database notification channel, in the transaction that makes it; the API
+passes each announcement on to signed-in staff as a stream of events that
+say something changed and nothing about what; and the console, through its
+own server, has the page read its data again. Nothing is asked on a timer,
+and edition 1.0 has none of it.
+
+## Requirements
 
 ### Requirement: A committed change is announced
 In edition `2.0` every change that writes a case-history entry SHALL be
@@ -76,8 +88,8 @@ problem document any route gives.
 A stream SHALL end by itself after `CHANGE_STREAM_MAX_MS` milliseconds,
 300000 when the variable is unset, so that the session is checked again
 when it is reopened, and SHALL end when the API stops, so that an open
-stream never keeps it from stopping. A value that is not a whole number of at least 100
-SHALL stop the API from starting.
+stream never keeps it from stopping. A value that is not a whole number
+of at least 100 SHALL stop the API from starting.
 
 #### Scenario: The stream ends after its time
 - **GIVEN** an edition `2.0` system with `CHANGE_STREAM_MAX_MS` set to 300, and Marco Bautista's stream open

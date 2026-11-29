@@ -16,7 +16,7 @@ import {
  * against the Docker Compose stack, with the staff console in one tab and
  * the borrower's page in another.
  *
- * Spec: openspec/changes/add-live-console-updates/specs/live-updates ("The
+ * Spec: openspec/specs/live-updates ("The
  * console shows a change without being reloaded").
  */
 

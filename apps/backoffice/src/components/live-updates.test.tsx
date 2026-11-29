@@ -54,7 +54,7 @@ class FakeEventSource {
 const { LiveUpdates } = await import("./live-updates");
 
 /**
- * Spec: openspec/changes/add-live-console-updates/specs/live-updates, "The
+ * Spec: openspec/specs/live-updates, "The
  * console shows a change without being reloaded".
  */
 const stream = () => FakeEventSource.opened.at(-1)!;

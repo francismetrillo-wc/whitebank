@@ -46,7 +46,7 @@ import {
  * server-sent events passes each announcement on to signed-in staff. HTTP,
  * real PostgreSQL, real outside services.
  *
- * Specs: openspec/changes/add-live-console-updates/specs/live-updates.
+ * Specs: openspec/specs/live-updates.
  * ADR-005 R2 to R4, ADR-002 R1.
  */
 describe('Changes: announced when committed, and streamed to staff (HTTP, real PostgreSQL)', () => {

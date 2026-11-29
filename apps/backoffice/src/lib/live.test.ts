@@ -10,7 +10,7 @@ import {
 } from "./live";
 
 /**
- * Spec: openspec/changes/add-live-console-updates/specs/live-updates, "The
+ * Spec: openspec/specs/live-updates, "The
  * console shows a change without being reloaded".
  */
 const ID = "a7a3e776-f516-411b-afbb-c3db348cadc2";

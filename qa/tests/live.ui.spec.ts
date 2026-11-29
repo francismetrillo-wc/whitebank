@@ -5,7 +5,7 @@ import { signInAs } from "./support";
  * Edition 1.0 has no live updates: its console opens no stream, and its
  * pages are read when they are loaded, as they always were (ADR-005 R4).
  *
- * Spec: openspec/changes/add-live-console-updates/specs/live-updates
+ * Spec: openspec/specs/live-updates
  * ("Nothing of this in edition 1.0").
  */
 test.describe("Edition 1.0: no stream of changes", () => {
