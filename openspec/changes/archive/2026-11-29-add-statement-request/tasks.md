@@ -27,9 +27,9 @@
 ## 5. Documents and integration
 
 - [x] 5.1 README (the routes' rows, what the step is and what is simulated), AGENTS.md, the manual test guide's F2. Verify: the README test passes.
-- [ ] 5.2 `pnpm qa` passes and `docker compose up --build` starts both systems. Verify: the report.
-- [ ] 5.3 Evidence log entry, saying that part of this was built by a sub-agent. Verify: the entry.
-- [ ] 5.4 Spec review and code review by agents that did not write the code. Verify: both verdicts are in the pull request.
+- [x] 5.2 `pnpm qa` passes and `docker compose up --build` starts both systems. Verify: the report.
+- [x] 5.3 Evidence log entry, saying that part of this was built by a sub-agent. Verify: the entry.
+- [x] 5.4 Spec review and code review by agents that did not write the code. Verify: both verdicts are in the pull request.
 
 ## Workflow follow-up
 

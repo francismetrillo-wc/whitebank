@@ -2825,6 +2825,133 @@ repository. It is now.
 it draws three; if lending came to need fewer, the page would ask for
 more than lending does.
 
+## 2026-11-29 · F2's missing steps: bank statements asked for, given and analysed
+
+**What was asked.** The engineer, reading the PRD's picture of flow F2
+beside the steps the agent had given: "Why does it say on F2 it starts on
+'whitebank lending' ... but your steps for F2 is to make joel apply on the
+mobile app?" Then, asked which of F2's boxes were not built: "box 3 and 4
+needs to be triggered by joel on the mobile app then box 5 will be coming
+from an api from customer profile which is automatic and should be shown
+on box 6", and, correcting the plan: "Box 3 should be paolo's manual
+trigger once he reads joel's case (after box 2)". Offered a shorter
+version and a longer one: "Do the long one. Go!"
+
+**What the agent had to admit.** F2 has ten boxes and this build had
+skipped three: the loan officer asks for three months of bank statements
+(03), the borrower gives them (04), and their analysis confirms the income
+(05) that the counter-offer in 06 rests on. The evidence log did not list
+them as left out. The engineer found the gap by reading the picture.
+
+**A disagreement, recorded as it was.** The engineer's reading was that
+Joel Reyes "applied the loan from a physical bank". The agent quoted the
+PRD, which has him submit in the web app, and asked a fresh session with
+no context to read the same passage; it read it the same way. The build
+keeps the borrower's page. Both readings start F2 where the picture does:
+with the case already in Paolo Tan's queue.
+
+**Produced** (change `add-statement-request`, edition 2.0 only).
+- A status, "Bank statements requested". Referred, to it, and back.
+- The loan officer's request, with a confirmation page. One request for
+  an application; refused unless it is referred with a complete decision.
+- The borrower's screen: the request on the dashboard, a page that names
+  the savings account and says "No file is uploaded or kept", one press.
+  This stands in for an upload. The bank holds its own customer's account,
+  so nothing is uploaded, and the page says so.
+- The customer profile service holds three months of income for each
+  seeded customer and answers an analysis: months covered, each month,
+  the average. Simulated, and labelled so at every place it is shown.
+- Lending compares the declared income with that average by the 10%
+  tolerance policy v2 already uses, and stores the policy version beside
+  the result. Lending calculates none of the service's figures (ADR-001
+  R5). The automated decision is not made again.
+- The result on the application's page and on the recommendation form.
+- When the service gives no answer: the statements are still received,
+  the analysis reads "not available", and the loan officer may run it
+  again. This is the longer version the engineer chose.
+- A migration with its own guards: one request for an application, a
+  receipt and a made analysis cannot be changed, nothing can be deleted.
+- ADR-005 R2 amended. Edition 1.0 answers 404 on the three routes.
+
+**A rule of this project not followed, on the engineer's prompting.**
+AGENTS.md says implementation happens in one session and sub-agents are
+for independent checks only. The engineer asked "can't u make this faster
+like if u spawn more sub agents?". The agent wrote the contract between
+the parts into the design first, then had one sub-agent (on Sonnet) build
+the borrower's side and the customer profile route against it, while the
+main session built lending and the console. The reviews were by other
+agents than either builder. What it cost:
+- A commit of the main session's swept up the sub-agent's half-written
+  files, because it added everything in the folder. Files are now added
+  by name.
+- The sub-agent passed a query value through an internal header because
+  the simulators' kit gave routes no query. The main session changed the
+  kit to pass the query and removed the header.
+
+**Found on the way.**
+- The proposal verifier refused the first proposal: it changed two
+  existing requirements without saying so, lacked a scenario for a
+  refusal, and left three questions open. Corrected, then approved.
+- The code review found a blocker the tests had not: the analysis could
+  be run again after the application had left review, changing what a
+  recommendation or a decision had rested on. It may now be run again
+  only while the application is referred, checked again under the lock,
+  with HTTP-level tests for both sides.
+- The spec review found a scenario with no test: the loan service does
+  the work and gives the page no answer. Writing the browser test showed
+  the scenario was wrong, not the page. It said the borrower sees a
+  failure and presses again. The page reads the dashboard again within
+  seconds, finds lending has the statements, and says so. The scenario
+  was rewritten to what happens, and the reviewer asked to judge that.
+- A formatter run from the wrong folder rewrote every quote in the
+  contracts package, and unrelated lines in two console files. Taken
+  back before the pull request.
+- "Income confirmed" was drawn in the waiting tone. A browser picture
+  showed it; the badge now follows the result's tone.
+
+**Independent checks.** Three, each by an agent that wrote none of
+the code, and none of them the author checking its own work.
+- The proposal verifier refused the proposal once and approved it after
+  the corrections above.
+- The spec review, first look: one blocker (the scenario with no test)
+  and five smaller points. Second look, at commit `3860587`, reading
+  only: no blocker open; it judged the rewritten scenario "fair, not
+  bent to fit the code". It found five more small points. Four were
+  acted on: a sentence on the card that still said "The analysis can be
+  run again" after the application had left review, when nobody may; no
+  test that a receipt cannot be removed; the undone migration checked
+  for one of its two constraints; and a requirement that claimed a
+  database guard the trigger does not have, which was reworded to what
+  the trigger does. The fifth it only flagged.
+- The code review, first look: the blocker above. Second look, reading
+  the diff only: closed, on both write paths and under the lock, and
+  nothing new. It said it "ran nothing" and read none of the new tests'
+  bodies.
+- The last commit of fixes (`dbcc8f6`) was seen by neither reviewer. It
+  is covered by the tests and by CI, not by a third look.
+
+**Verified.** `pnpm qa` at commit `dbcc8f6`, 29 November 2026,
+10:20 PM Philippine time: PASSED, 3511 of 3511, none skipped. API unit
+860, console unit 886, the simulators' kit 22, customer profile 58,
+fraud check 11, e-signature 23, the loan microservice 51, the borrower's
+page 125, API over HTTP 1250, edition 1.0 in a browser 87, edition 2.0
+in a browser 138. Of these the change added, among others: 41
+HTTP-level tests in a file of their own, the rule's unit tests, and
+four browser tests at two sizes: F2
+with its statements, the customer profile service down and the analysis
+run again, the request page for those who may not ask, and the loan
+service giving no answer. Edition 1.0's 87 browser tests passed
+unchanged. Two earlier full passes on this branch were stopped by the
+agent when a review asked for a change; they are not counted.
+
+**Limits of this evidence.** The income figures are invented for five
+seeded customers; nothing reads a statement, a file or a transaction. The
+comparison is one rule on one average, far short of an analysis a bank
+would rely on, and it is advice to the officer, never a decision. Nobody
+but the agent has walked the new F2 by hand yet. The page's own repeat
+after giving up is tested at the microservice and in lending, not in a
+browser, because the page learns of the receipt before it gives up.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
