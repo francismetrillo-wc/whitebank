@@ -27,9 +27,9 @@
 ## 5. Documents and integration
 
 - [x] 5.1 README (what edition 2.0's console looks like and why, what it leaves out), AGENTS.md (where the look lives), the manual test guide where a step's wording changed. Verify: the README test passes.
-- [ ] 5.2 `pnpm qa` passes and `docker compose up --build` starts both systems. Verify: the report.
-- [ ] 5.3 Evidence log entry. Verify: its counts match the report.
-- [ ] 5.4 Spec review and code review by agents that did not write the code; blocking findings fixed. Verify: both verdicts are in the pull request.
+- [x] 5.2 `pnpm qa` passes and `docker compose up --build` starts both systems. Verify: the report.
+- [x] 5.3 Evidence log entry. Verify: its counts match the report.
+- [x] 5.4 Spec review and code review by agents that did not write the code; blocking findings fixed. Verify: both verdicts are in the pull request.
 
 ## Workflow follow-up
 

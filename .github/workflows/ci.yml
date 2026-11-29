@@ -63,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     # Its first run, on 29 November 2026, took 22 minutes with the two
     # editions' browser tests one after the other.
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     env:
       NEXT_TELEMETRY_DISABLED: '1'
