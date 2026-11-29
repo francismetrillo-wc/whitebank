@@ -77,6 +77,15 @@ export class EnvironmentVariables {
   PROVIDER_TIMEOUT_MS: number = 3000;
 
   /**
+   * How long, in milliseconds, a stream of changes stays open before it
+   * ends by itself, so that the session is checked again when the console
+   * opens the next one. Edition 2.0 only: edition 1.0 has no such stream.
+   */
+  @IsInt()
+  @Min(100)
+  CHANGE_STREAM_MAX_MS: number = 300_000;
+
+  /**
    * The edition. `1.0` when unset, so that a forgotten variable gives the
    * proven behaviour; any other value stops the start (ADR-005 R1).
    */

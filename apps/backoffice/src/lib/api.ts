@@ -23,8 +23,7 @@ export interface ApiHealth {
 }
 
 export type SystemStatus =
-  | { reachable: true; health: ApiHealth }
-  | { reachable: false; reason: string };
+  { reachable: true; health: ApiHealth } | { reachable: false; reason: string };
 
 /**
  * Address of the API, read when a request arrives and not when the app is
@@ -71,6 +70,28 @@ export async function callApi<T>(path: string, call: ApiCall = {}): Promise<T> {
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) throw new ApiProblem(toProblem(payload, response.status));
   return payload as T;
+}
+
+/**
+ * Opens the API's stream of changes as the signed-in user (edition 2.0).
+ * The answer is returned as it is, unread: a stream when the API accepts
+ * the session, a refusal otherwise. There is no time limit, since a stream
+ * is meant to stay open; it is ended by `signal`, which the caller ties to
+ * the browser's own request, so that a closed tab closes the API's stream.
+ */
+export async function openApiStream(
+  path: string,
+  token: string,
+  signal: AbortSignal,
+): Promise<Response> {
+  return fetch(`${await apiBaseUrl()}${path}`, {
+    headers: {
+      Accept: "text/event-stream",
+      Authorization: `Bearer ${token}`,
+    },
+    cache: "no-store",
+    signal,
+  });
 }
 
 export async function getSystemStatus(): Promise<SystemStatus> {

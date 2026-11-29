@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import type { AuthenticatedUser } from '../auth/staff';
+import { Edition } from '../config/edition';
+import { CHANGE_CHANNEL } from '../live/change-channel';
 import { CaseHistoryEntryEntity } from './case-history-entry.entity';
 import type {
   CaseAction,
@@ -33,9 +35,17 @@ export interface HistoryRecord {
  * first argument. An entry therefore cannot be written outside a
  * transaction, and it commits or rolls back with the change it describes:
  * a change without its entry, or an entry without its change, cannot exist.
+ *
+ * In edition 2.0 an entry is also announced, in that same transaction, on
+ * the database's notification channel (ADR-005 R2). PostgreSQL delivers a
+ * notification when its transaction commits and discards it otherwise, so
+ * an announcement has exactly the fate of the change it is about. Since
+ * every state change is recorded here, every one is announced.
  */
 @Injectable()
 export class CaseHistoryService {
+  constructor(@Optional() private readonly edition?: Edition) {}
+
   async record(manager: EntityManager, entry: HistoryRecord): Promise<void> {
     // No person stands behind an entry made by the system: no id, no role.
     const person = 'system' in entry.actor ? null : entry.actor;
@@ -52,6 +62,13 @@ export class CaseHistoryService {
       simulated: entry.simulated ?? false,
       occurredAt: entry.occurredAt,
     });
+    if (this.edition?.hasBorrowerJourney) {
+      // On the caller's manager, so inside the caller's transaction.
+      await manager.query('SELECT pg_notify($1, $2)', [
+        CHANGE_CHANNEL,
+        entry.applicationId,
+      ]);
+    }
   }
 
   /** An application's history, oldest first. */

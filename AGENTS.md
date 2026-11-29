@@ -22,6 +22,7 @@ are in `docs/adr/`; cite the rule when one applies, for example `ADR-001 R4`.
 | What only edition 2.0 does | behind `Edition` in `apps/api/src/config/edition.ts`: the one place that reads `EDITION` (ADR-005 R2) |
 | A simulated system outside lending (edition 2.0) | `simulated-services/<name>/`, built on `simulated-services/kit/` |
 | The borrower's app (a web page) and its loan microservice | `simulated-borrower-app/app/`, `simulated-borrower-app/loan-service/` |
+| How a change reaches a console page without a reload (edition 2.0) | `apps/api/src/live/` (the listener and the stream), `apps/backoffice/src/lib/live.ts`, `src/app/live/`, `src/components/live-updates.tsx` |
 | Error format, request validation pipeline | `apps/api/src/common/`, `apps/api/src/app.setup.ts` |
 | Environment variable | `apps/api/src/config/env.validation.ts` and the matching `.env.example` |
 | Behaviour spec | `openspec/specs/<capability>/spec.md` (flat: one folder per capability) |
@@ -71,6 +72,7 @@ built-in `/code-review`.
 - A failing test is never skipped, retried or weakened to get a pass.
 - Synthetic data only. Never log secrets, tokens or personal data.
 - Edition 1.0 does not change (ADR-005 R4). The API is edition 1.0 unless `EDITION=2.0`; a route of edition 2.0 answers 404 there; a test of edition 1.0 is edited only to take in something new, never to expect something else. New fields in a lending answer (an application, an applicant) are returned in edition 2.0 only. The one addition to edition 1.0 is that its health answer states its edition, which is how the two systems are told apart.
+- A change is announced where it is recorded: `CaseHistoryService.record` issues the `NOTIFY` in the caller's transaction, in edition 2.0. Do not announce a change from anywhere else, and do not replace the stream with a timer that asks. The event carries nothing about the change.
 - The loan microservice and the borrower's page hold no lending rule and no credential a browser can reach (ADR-005 R9). Lending never records a fact about another system on a caller's word.
 - `simulated-services/` and `simulated-borrower-app/` are plain JavaScript on Node's standard library, with no runtime dependency outside the workspace. That is on purpose: they are not lending. Do not add a framework to them.
 - Stay on the reference stack majors: Node 22, NestJS 11, TypeScript 5, TypeORM 0.3, ESLint 9, Next.js 16, React 19, Tailwind 4, pnpm 9. The registry's default versions are newer, so always install with an explicit version range.
