@@ -45,6 +45,13 @@ Use two browser tabs for the flows of edition 2.0: the app in one, the
 console in the other. The console follows what happens in the app without
 being reloaded.
 
+The console of edition 2.0 (port 4000) looks like the project's prototype:
+a dark sidebar at the left with your role's links, and a top bar with your
+name and **Sign out**. Where a step below says **Bookings**,
+**Applications** or **Approvals**, that is the link of that name in the
+sidebar. On a phone the sidebar opens from the button at the top left. The
+console of edition 1.0 (port 3000) has its links across the top, as before.
+
 ## The PRD's eight flows, and what this build shows of each
 
 The brief scores a narrow slice done correctly, from application to
@@ -60,7 +67,7 @@ are shown as far as the slice reaches, and four are deferred on purpose.
 | F5 Home loan through committee | Deferred: one product, no collateral, no committee. What it shares with this build, an amount above an approver's authority being stopped and passed up, is in Flow 3 | Flow 3, in part |
 | F6 Auto-decline and compliance escalation | **The decline**: knocked out with a reason code, read-only for staff, and a plain "Not approved" for the borrower. There is no compliance role or queue | Flow 4 |
 | F7 Delinquent loan through restructuring | Deferred: nothing after booking | none |
-| F8 Configuration and model change | Deferred as screens. What exists: two policy versions in the code, and a decision replays under the version that made it | Flow 12, in part |
+| F8 Configuration and model change | Deferred as screens. What exists: two policy versions in the code, and a decision replays under the version that made it | Flow 13, in part |
 
 ## Flow 1 · F1: a loan approved automatically (edition 2.0)
 
@@ -285,7 +292,35 @@ Browser tests: `console.v2.spec.ts`, `decision-v2.v2.spec.ts`,
 
 Browser test: `live.v2.spec.ts`.
 
-## Flow 12 · Edition 1.0: staff only, from form to booked loan
+## Flow 12 · The Bookings screen and the sidebar (edition 2.0)
+
+Do Flow 1 as far as step 4 first, so that Maria Santos has signed.
+
+1. **Console, as `marco.bautista`.** *Expect:* a sidebar with **Work
+   queue**, **Documents and signing**, **Bookings**, **Disbursements**,
+   **Booking exceptions** and **Simulation**, and nothing else; a number
+   beside a link is how many rows that view has.
+2. **Bookings.** *Expect:* four counts across the top; her application
+   under **Ready to book**; beside the lists, **Pre-booking checklist ·
+   Maria Santos** with four lines, each met, and **Submit for booking**.
+3. Press **Checklist** on another row. *Expect:* the panel changes to that
+   application, and offers an act only if there is one for you.
+4. Press **Submit for booking** in the panel, and confirm. *Expect:* the
+   application's page, **Awaiting booking check**, with **Booking** as the
+   present stage in the row of stages under its name.
+5. **Bookings** again. *Expect:* it is now under **Waiting for checker**,
+   and the panel offers you nothing: nobody checks their own booking.
+6. **As `ella.reyes`, Bookings.** Press **Checklist** on its row.
+   *Expect:* **Check and book**. Press it and confirm. *Expect:*
+   **Booked**, and **Released** as the present stage.
+7. **Disbursements.** *Expect:* the booked loan. **Booking exceptions.**
+   *Expect:* "No booking has failed", unless one has.
+8. Each link of the sidebar, as each of the four roles. *Expect:* every
+   one opens a page. Nothing in the sidebar leads to something not built.
+
+Browser test: `frame.v2.spec.ts`.
+
+## Flow 13 · Edition 1.0: staff only, from form to booked loan
 
 Edition 1.0 has no borrower's app, no offer and no checklist: an approval
 goes straight to booking. Sign in at http://localhost:3000.

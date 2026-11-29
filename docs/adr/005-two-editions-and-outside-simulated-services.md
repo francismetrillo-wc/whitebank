@@ -37,10 +37,18 @@ ADR-004 R3 says how a simulated provider keeps what it did.
   carries its offer, documents and checklist; a booking starts from
   `READY_FOR_BOOKING` and carries a receiving account; a committed change
   is announced on a database notification channel, and the stream of
-  changes for staff exists. That is the whole list. Adding to it is a
-  change to this rule.
+  changes for staff exists; the staff console is framed and dressed after
+  the project's prototype, with views of each role's own list, counts of
+  the rows listed and the stages of an application. That is the whole
+  list. Adding to it is a change to this rule.
   (Amended 2026-11-29 by change `add-live-console-updates`: the
   announcement of a committed change and the stream of changes.)
+  (Amended 2026-11-29 by change `match-prototype-look`: the console's
+  frame and look. The console has no setting of its own for this: it
+  reads the edition from the API's health answer, as it does for the
+  edition mark, and an API that states no edition gets the console of
+  edition 1.0. The look decides nothing: a view, a count and a stage are
+  read from what the API returned, ADR-002 R4.)
 - R3: A route that exists only in edition 2.0 is answered in edition 1.0
   with status 404 and `/problems/not-found`, before the caller's role is
   looked at, so that 1.0 does not reveal what it lacks.

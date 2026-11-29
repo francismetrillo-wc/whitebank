@@ -3,8 +3,15 @@ import { ConsolePage } from "@/components/console-page";
 import { PageNotice } from "@/components/role-notice";
 import { StatusBadge } from "@/components/status-badge";
 import { describeBookingItem } from "@/lib/bookings";
-import { listBookings, loadForPage } from "@/lib/lending";
+import { BookingsBoard } from "@/components/bookings-board";
+import { isEditionTwo } from "@/lib/edition";
+import { listBookingsOnce, loadForPage } from "@/lib/lending";
+import { systemStatusOnce } from "@/lib/system-status";
 import { ScrollHint } from "@/components/scroll-hint";
+
+/** One value of a query parameter, however many times it was given. */
+const one = (value: string | string[] | undefined): string | undefined =>
+  Array.isArray(value) ? value[0] : value;
 
 /**
  * What loan operations work on: every application that is approved or
@@ -12,15 +19,27 @@ import { ScrollHint } from "@/components/scroll-hint";
  * What is shown is what the API holds; what each user may do about an
  * application is on its own page.
  */
-async function BookingsPage() {
-  const loaded = await loadForPage(listBookings);
+async function BookingsPage({ searchParams }: PageProps<"/bookings">) {
+  const loaded = await loadForPage(listBookingsOnce);
   if (loaded.state !== "loaded") {
     return <PageNotice state={loaded.state} what="bookings" />;
   }
   const items = loaded.data;
 
+  // Edition 2.0 lays the same rows out as the prototype's Booking screen.
+  if (isEditionTwo(await systemStatusOnce())) {
+    const query = await searchParams;
+    return (
+      <BookingsBoard
+        items={items}
+        viewName={one(query.view)}
+        chosenId={one(query.open)}
+      />
+    );
+  }
+
   return (
-    <main className="flex flex-col gap-6">
+    <main data-page="bookings" className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Bookings</h1>
         <p className="text-sm text-muted-foreground">
@@ -110,10 +129,10 @@ async function BookingsPage() {
 }
 
 /** The page as it is served: the armed-failure notice, then the page. */
-export default function Page() {
+export default function Page(props: PageProps<"/bookings">) {
   return (
     <ConsolePage>
-      <BookingsPage />
+      <BookingsPage {...props} />
     </ConsolePage>
   );
 }

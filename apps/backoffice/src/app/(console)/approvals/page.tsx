@@ -3,7 +3,11 @@ import { ConsolePage } from "@/components/console-page";
 import { PageNotice } from "@/components/role-notice";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
+import { Counts } from "@/components/look-parts";
+import { isEditionTwo } from "@/lib/edition";
 import { listApprovals, loadForPage } from "@/lib/lending";
+import { approvalCounts } from "@/lib/list-views";
+import { systemStatusOnce } from "@/lib/system-status";
 import { describeApproval } from "@/lib/review";
 import { ScrollHint } from "@/components/scroll-hint";
 
@@ -18,9 +22,10 @@ async function ApprovalsPage() {
     return <PageNotice state={loaded.state} what="approvals" />;
   }
   const items = loaded.data;
+  const editionTwo = isEditionTwo(await systemStatusOnce());
 
   return (
-    <main className="flex flex-col gap-6">
+    <main data-page="approvals" className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Approvals</h1>
         <p className="text-sm text-muted-foreground">
@@ -28,6 +33,9 @@ async function ApprovalsPage() {
           the longest waiting first.
         </p>
       </header>
+
+      {/* Edition 2.0 only: counts of the rows listed. */}
+      {editionTwo && <Counts counts={approvalCounts(items)} />}
 
       {items.length === 0 ? (
         <p

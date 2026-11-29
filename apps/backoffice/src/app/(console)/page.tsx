@@ -13,7 +13,7 @@ import { roleLabel } from "@/lib/staff";
 
 function HomePage() {
   return (
-    <main className="flex flex-col gap-6">
+    <main data-page="start" className="flex flex-col gap-6">
       <Suspense
         fallback={
           <div

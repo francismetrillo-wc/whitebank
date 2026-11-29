@@ -245,7 +245,9 @@ export const corrections = {
     const narrow = (page.viewportSize()?.width ?? 1280) < 640;
     /** The hint above the table with this test id, on the screen now. */
     const hintAbove = async (tableTestId: string) => {
-      const table = part(page, tableTestId);
+      // Edition 2.0's Bookings page lists its rows in several tables, each
+      // with its own hint; the first stands for them. Elsewhere there is one.
+      const table = part(page, tableTestId).first();
       await expect(table).toBeVisible();
       // The hint is the element just before the box the table scrolls in.
       const hint = table.locator(

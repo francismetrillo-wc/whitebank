@@ -45,7 +45,7 @@ async function NewApplicationPage({
   }
 
   return (
-    <main className="flex flex-col gap-6">
+    <main data-page="new" className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">
           New application
@@ -85,7 +85,7 @@ async function NewApplicationPage({
 
 function ChooseApplicant({ applicants }: { applicants: Applicant[] }) {
   return (
-    <main className="flex flex-col gap-6">
+    <main data-page="new" className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">
           New application
