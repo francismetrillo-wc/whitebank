@@ -6,6 +6,7 @@
 import {
   AMOUNTS_CENTAVOS,
   CONSENTS,
+  applyWaitsFor,
   dateText,
   failureWords,
   firstName,
@@ -310,6 +311,9 @@ export function applyScreen({ chosen, sending, failure, onChange, onApply }) {
         class: "actions",
         onsubmit: (event) => {
           event.preventDefault();
+          // The button is not offered while Apply waits; nor is any other
+          // way of sending the form.
+          if (applyWaitsFor(chosen) !== null) return;
           onApply();
         },
       },
@@ -350,9 +354,18 @@ export function applyScreen({ chosen, sending, failure, onChange, onApply }) {
               name,
               checked: chosen[name] === true,
               onchange: (event) => {
-                chosen[name] = /** @type {HTMLInputElement} */ (
-                  event.target
-                ).checked;
+                const box = /** @type {HTMLInputElement} */ (event.target);
+                chosen[name] = box.checked;
+                // The button and the sentence follow, in place: the screen
+                // is not drawn again, so the box keeps the keyboard.
+                const form = box.form;
+                const waits = applyWaitsFor(chosen);
+                const button = /** @type {HTMLButtonElement | null} */ (
+                  form?.querySelector('[data-testid="apply-button"]')
+                );
+                if (button) button.disabled = sending || waits !== null;
+                const said = form?.querySelector('[data-testid="apply-waits"]');
+                if (said) said.textContent = waits ?? "";
               },
             }),
             h("span", {}, sentence),
@@ -360,18 +373,24 @@ export function applyScreen({ chosen, sending, failure, onChange, onApply }) {
         ),
       ),
       problemBox(failure),
+      // What Apply is waiting for, said where the button is. Empty when it
+      // waits for nothing; kept on the page so that a change is read out.
+      h(
+        "p",
+        { id: "apply-waits", testid: "apply-waits", class: "muted", "aria-live": "polite" },
+        applyWaitsFor(chosen) ?? "",
+      ),
       h(
         "button",
         {
           type: "submit",
           testid: "apply-button",
-          // Something to send: an amount and a tenor. Whether they are
-          // allowed, and whether each consent was given, is lending's to
-          // say.
-          disabled:
-            sending ||
-            chosen.requestedAmountCentavos === undefined ||
-            chosen.requestedTenorMonths === undefined,
+          "aria-describedby": "apply-waits",
+          // Offered once there is an amount, a term and the three consents
+          // the screen asks for. Not offering it is a convenience: whether
+          // the amount and the term are allowed, and whether an application
+          // may be made without a consent, are still lending's to say.
+          disabled: sending || applyWaitsFor(chosen) !== null,
         },
         sending ? "Sending…" : "Apply",
       ),

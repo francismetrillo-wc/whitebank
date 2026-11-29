@@ -206,20 +206,43 @@ test.describe("The borrower's app (simulated)", () => {
     expect(await newestInConsole(page, "Maria Santos")).toEqual(before);
   });
 
-  test("a consent not given is lending's to refuse: the page sends the application and shows the refusal", async ({
+  test("Apply waits for the three consents: it cannot be pressed until they are ticked, says what it waits for, and makes no application", async ({
     page,
   }) => {
+    const before = await newestInConsole(page, "Maria Santos");
+
     await openApp(page);
     await fillApply(page, "₱150,000", "24 months", false);
-    await inApp(page, "apply-button").click();
+    const apply = inApp(page, "apply-button");
+    const boxes = inApp(page, "consents").getByRole("checkbox");
 
-    await expect(inApp(page, "problem-title")).toHaveText(
-      "The application cannot be submitted until every required item is given.",
+    await expect(apply).toBeDisabled();
+    await expect(inApp(page, "apply-waits")).toHaveText(
+      "To apply, tick the three consents.",
     );
-    await expect(inApp(page, "problem")).toContainText(
-      "Consent to the credit bureau check is required.",
+
+    await boxes.nth(0).check();
+    await boxes.nth(1).check();
+    await expect(apply).toBeDisabled();
+    await expect(inApp(page, "apply-waits")).toHaveText(
+      "To apply, tick the remaining consent.",
     );
+
+    await boxes.nth(2).check();
+    await expect(apply).toBeEnabled();
+    await expect(inApp(page, "apply-waits")).toHaveText("");
+    // The screen was not drawn again under her: the box still has the keyboard.
+    await expect(boxes.nth(2)).toBeFocused();
+
+    // Taking a consent back takes Apply back.
+    await boxes.nth(0).uncheck();
+    await expect(apply).toBeDisabled();
+    await expectNoSidewaysScroll(page);
+
+    // Nothing was sent, and nothing was made.
+    await expect(inApp(page, "problem")).toHaveCount(0);
     await expect(inApp(page, "apply-form")).toBeVisible();
+    expect(await newestInConsole(page, "Maria Santos")).toEqual(before);
   });
 
   test("applying again after the loan service gave no answer makes one application, and a new visit makes another", async ({
