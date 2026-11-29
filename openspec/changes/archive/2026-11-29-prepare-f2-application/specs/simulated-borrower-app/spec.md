@@ -49,7 +49,7 @@ preparation's code or its address. The Docker Compose stack SHALL set it.
 #### Scenario: What is logged
 - **GIVEN** a run that makes the application, one that finds it there, one that is refused and one that gives up
 - **WHEN** each has ended
-- **THEN** each has logged one line that says which it was, and no line names the customer, a reference of theirs, the key or an amount
+- **THEN** each has logged one line that says which it was, with the status the microservice answered when it refused or kept failing and "could not be reached" when it never answered; and no line names the customer, a reference of theirs, the key or an amount
 
 #### Scenario: The page is served all the same
 - **GIVEN** the page's server started as a program, with the setting naming a loan microservice that refuses the application

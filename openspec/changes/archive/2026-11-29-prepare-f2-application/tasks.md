@@ -6,10 +6,10 @@
 
 ## 2. The running stack
 
-- [ ] 2.1 A test against the stack for "In the running stack", at desktop and phone size. Verify: `pnpm qa` passes with every earlier test unchanged.
+- [x] 2.1 A test against the stack for "In the running stack", at desktop and phone size. Verify: `pnpm qa` passes with every earlier test unchanged.
 
 ## 3. Documents and integration
 
 - [x] 3.1 README (what the stack prepares, and that the stack gave the consents) and the manual test guide's Flow 2. Verify: the README test passes.
-- [ ] 3.2 Evidence log entry. Verify: the entry.
-- [ ] 3.3 Spec review and code review by agents that did not write the code. Verify: both verdicts are in the pull request.
+- [x] 3.2 Evidence log entry. Verify: the entry.
+- [x] 3.3 Spec review and code review by agents that did not write the code. Verify: both verdicts are in the pull request.
