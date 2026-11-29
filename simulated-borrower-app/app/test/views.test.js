@@ -203,13 +203,35 @@ describe("the Apply screen", () => {
     expect(document.querySelectorAll('input[type="checkbox"]')).toHaveLength(3);
   });
 
-  it("cannot be sent until an amount and a tenor are chosen, and can be sent without a consent: that is lending's to refuse", () => {
+  const ALL_CONSENTS = {
+    consentCreditBureau: true,
+    consentDataProcessing: true,
+    consentTerms: true,
+  };
+  const waits = () =>
+    document.querySelector('[data-testid="apply-waits"]')?.textContent;
+  const tick = (/** @type {string} */ name, checked = true) => {
+    const box = /** @type {HTMLInputElement} */ (
+      document.querySelector(`input[name="${name}"]`)
+    );
+    box.checked = checked;
+    box.dispatchEvent(new Event("change"));
+    return box;
+  };
+
+  /** Spec: simulated-borrower-app, "What Apply waits for". */
+  it("cannot be sent until an amount, a tenor and the three consents are chosen, and says what it waits for", () => {
     draw(applyScreen(screen()));
     expect(button().disabled).toBe(true);
+    expect(waits()).toBe(
+      "To apply, choose an amount, choose how long and tick the three consents.",
+    );
 
     draw(applyScreen(screen({ chosen: { requestedAmountCentavos: 15_000_000 } })));
     expect(button().disabled).toBe(true);
+    expect(waits()).toBe("To apply, choose how long and tick the three consents.");
 
+    // An amount and a tenor are no longer enough.
     draw(
       applyScreen(
         screen({
@@ -217,7 +239,90 @@ describe("the Apply screen", () => {
         }),
       ),
     );
+    expect(button().disabled).toBe(true);
+    expect(waits()).toBe("To apply, tick the three consents.");
+
+    draw(
+      applyScreen(
+        screen({
+          chosen: {
+            requestedAmountCentavos: 15_000_000,
+            requestedTenorMonths: 24,
+            ...ALL_CONSENTS,
+          },
+        }),
+      ),
+    );
     expect(button().disabled).toBe(false);
+    expect(waits()).toBe("");
+  });
+
+  /** Spec: simulated-borrower-app, "Apply waits for the three consents". */
+  it("offers Apply as the third consent is ticked, and takes it back when one is unticked, without drawing the screen again", () => {
+    const given = screen({
+      chosen: { requestedAmountCentavos: 15_000_000, requestedTenorMonths: 24 },
+    });
+    draw(applyScreen(given));
+    const drawn = button();
+
+    tick("consentCreditBureau");
+    tick("consentDataProcessing");
+    expect(button().disabled).toBe(true);
+    expect(waits()).toBe("To apply, tick the remaining consent.");
+
+    const last = tick("consentTerms");
+    expect(button().disabled).toBe(false);
+    expect(waits()).toBe("");
+
+    tick("consentDataProcessing", false);
+    expect(button().disabled).toBe(true);
+    expect(waits()).toBe("To apply, tick the remaining consent.");
+
+    // The same button and the same box: nothing was drawn again, so the
+    // box that was ticked keeps the keyboard.
+    expect(button()).toBe(drawn);
+    expect(document.querySelector('input[name="consentTerms"]')).toBe(last);
+    expect(given.onChange).not.toHaveBeenCalled();
+    expect(given.onApply).not.toHaveBeenCalled();
+  });
+
+  it("names the sentence as the button's description, and keeps it where a change is read out", () => {
+    draw(applyScreen(screen()));
+
+    const said = document.querySelector('[data-testid="apply-waits"]');
+    expect(button().getAttribute("aria-describedby")).toBe(said?.id);
+    expect(said?.id).toMatch(/^\S+$/);
+    expect(said?.getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("does not send a form that is submitted while Apply waits, by whatever means", () => {
+    const given = screen({
+      chosen: { requestedAmountCentavos: 15_000_000, requestedTenorMonths: 24 },
+    });
+    draw(applyScreen(given));
+
+    document
+      .querySelector('[data-testid="apply-form"]')
+      ?.dispatchEvent(new Event("submit", { cancelable: true }));
+
+    expect(given.onApply).not.toHaveBeenCalled();
+  });
+
+  it("does not offer Apply while a request is on its way, even as a consent is ticked", () => {
+    const given = screen({
+      sending: true,
+      chosen: {
+        requestedAmountCentavos: 15_000_000,
+        requestedTenorMonths: 24,
+        consentCreditBureau: true,
+        consentDataProcessing: true,
+      },
+    });
+    draw(applyScreen(given));
+
+    tick("consentTerms");
+
+    expect(button().disabled).toBe(true);
   });
 
   it("records a choice and a consent in what will be sent", () => {
@@ -244,7 +349,11 @@ describe("the Apply screen", () => {
 
   it("sends once when the form is submitted, and not while a request is on its way", () => {
     const given = screen({
-      chosen: { requestedAmountCentavos: 15_000_000, requestedTenorMonths: 24 },
+      chosen: {
+        requestedAmountCentavos: 15_000_000,
+        requestedTenorMonths: 24,
+        ...ALL_CONSENTS,
+      },
     });
     draw(applyScreen(given));
     document

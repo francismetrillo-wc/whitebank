@@ -495,7 +495,10 @@ build shows and what it defers.
   sign-in is simulated: nobody types a password, and that is stated, not
   hidden. It shows the customer's savings account and loan application,
   an Apply screen (an amount, a tenor, three consents), the offer to
-  accept and sign, and notifications.
+  accept and sign, and notifications. Apply is offered once an amount, a
+  tenor and the three consents are chosen, and until then the screen says
+  what it is waiting for. That is a courtesy of the page, not a rule:
+  lending refuses an application with a consent missing whoever sends it.
 - **The loan microservice** is the page's only backend. It holds the
   credential that lets the app reach lending, so none is ever in a
   browser, and **it holds no lending rule**: it sends what the borrower

@@ -4,6 +4,7 @@ import {
   AMOUNTS_CENTAVOS,
   anyFailureSet,
   applicationOf,
+  applyWaitsFor,
   dateText,
   arrived,
   CONSENTS,
@@ -207,6 +208,66 @@ describe("the choices the Apply screen offers", () => {
       consentDataProcessing: false,
       consentTerms: false,
     });
+  });
+
+  /** Spec: simulated-borrower-app, "What Apply waits for". */
+  it.each([
+    [{}, "To apply, choose an amount, choose how long and tick the three consents."],
+    [
+      { requestedAmountCentavos: 15_000_000 },
+      "To apply, choose how long and tick the three consents.",
+    ],
+    [{ requestedTenorMonths: 24 }, "To apply, choose an amount and tick the three consents."],
+    [
+      { requestedAmountCentavos: 15_000_000, requestedTenorMonths: 24 },
+      "To apply, tick the three consents.",
+    ],
+    [
+      { requestedAmountCentavos: 15_000_000, requestedTenorMonths: 24, consentTerms: true },
+      "To apply, tick the remaining 2 consents.",
+    ],
+    [
+      {
+        requestedAmountCentavos: 15_000_000,
+        requestedTenorMonths: 24,
+        consentTerms: true,
+        consentCreditBureau: true,
+      },
+      "To apply, tick the remaining consent.",
+    ],
+    [
+      { consentTerms: true, consentCreditBureau: true, consentDataProcessing: true },
+      "To apply, choose an amount and choose how long.",
+    ],
+  ])("say what Apply waits for: %j", (chosen, sentence) => {
+    expect(applyWaitsFor(chosen)).toBe(sentence);
+  });
+
+  it("wait for nothing once an amount, a term and the three consents are chosen", () => {
+    expect(
+      applyWaitsFor({
+        requestedAmountCentavos: 60_000_000,
+        requestedTenorMonths: 24,
+        consentCreditBureau: true,
+        consentDataProcessing: true,
+        consentTerms: true,
+      }),
+      // Even an amount lending will refuse: that is lending's to say.
+    ).toBeNull();
+  });
+
+  it("count a consent as given only when it is ticked: nothing else is a yes", () => {
+    for (const notYes of [false, "true", 1, null, undefined]) {
+      expect(
+        applyWaitsFor({
+          requestedAmountCentavos: 15_000_000,
+          requestedTenorMonths: 24,
+          consentCreditBureau: true,
+          consentDataProcessing: true,
+          consentTerms: notYes,
+        }),
+      ).toBe("To apply, tick the remaining consent.");
+    }
   });
 
   it("ask for the three consents lending records", () => {

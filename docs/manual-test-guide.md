@@ -73,7 +73,9 @@ are shown as far as the slice reaches, and four are deferred on purpose.
 
 1. **App, as Maria Santos.** Note the balance, ₱42,350.75. Press
    **Apply for a personal loan**, choose **₱150,000** and **24 months**,
-   tick the three consents, press **Apply**.
+   tick the three consents, press **Apply**. (Until all three are ticked
+   **Apply** cannot be pressed, and the screen says what it is waiting
+   for.)
    *Expect:* "Application received" and a reference, `APP-…`.
 2. **Back to home.** *Expect:* the application reads **Offer ready**.
    Press **View your offer**. *Expect:* ₱150,000.00, 24 months, 1.20% a

@@ -42,6 +42,31 @@ export function applicationOf(chosen) {
 }
 
 /**
+ * What the Apply screen is waiting for before it offers Apply, as a
+ * sentence, or null when it waits for nothing: an amount, a term, and the
+ * three consents the screen asks for.
+ *
+ * This is a convenience of the page and not a rule. What is sent is each
+ * consent as it stands (`applicationOf`), and whether an application may
+ * be made without one is lending's to say, which it does.
+ * @param {Record<string, unknown>} chosen
+ * @returns {string | null}
+ */
+export function applyWaitsFor(chosen) {
+  /** @type {string[]} */
+  const waits = [];
+  if (chosen.requestedAmountCentavos === undefined) waits.push("choose an amount");
+  if (chosen.requestedTenorMonths === undefined) waits.push("choose how long");
+  const unticked = CONSENTS.filter(([name]) => chosen[name] !== true).length;
+  if (unticked === CONSENTS.length) waits.push("tick the three consents");
+  else if (unticked === 1) waits.push("tick the remaining consent");
+  else if (unticked > 1) waits.push(`tick the remaining ${unticked} consents`);
+  if (waits.length === 0) return null;
+  const last = waits.pop();
+  return `To apply, ${waits.length > 0 ? `${waits.join(", ")} and ${last}` : last}.`;
+}
+
+/**
  * An amount in pesos, from whole centavos, with integer arithmetic only: no
  * amount is ever divided as a fraction (ADR-001 R6).
  * @param {number} centavos
