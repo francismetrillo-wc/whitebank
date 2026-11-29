@@ -336,6 +336,15 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
         )
       )[0].definition;
     expect(await statusCheck()).toContain('STATEMENTS_REQUESTED');
+    const termsCheck = async () =>
+      (
+        await database.query<{ definition: string }[]>(
+          `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+           WHERE conname = 'applications_approved_terms_follow_status'`,
+        )
+      )[0].definition;
+    const termsWithStatements = await termsCheck();
+    expect(termsWithStatements).toContain('STATEMENTS_REQUESTED');
     const guard = async () =>
       (
         await database.query<{ prosrc: string }[]>(
@@ -360,6 +369,8 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     expect(await exists('statement_requests')).toBe(false);
     expect(await statusCheck()).not.toContain('STATEMENTS_REQUESTED');
     expect(await statusCheck()).toContain('READY_FOR_BOOKING');
+    expect(await termsCheck()).not.toContain('STATEMENTS_REQUESTED');
+    expect(await termsCheck()).toContain('approved_amount_centavos IS NULL');
 
     // ---- the receiving accounts
     await database.undoLastMigration();
@@ -404,6 +415,7 @@ describe('Migrations can be undone and applied again (real PostgreSQL)', () => {
     expect(await exists('offers')).toBe(true);
     expect(await exists('statement_requests')).toBe(true);
     expect(await statusCheck()).toContain('STATEMENTS_REQUESTED');
+    expect(await termsCheck()).toBe(termsWithStatements);
     expect(await guard()).toBe(withReceivingAccounts);
     expect(
       await database.query(

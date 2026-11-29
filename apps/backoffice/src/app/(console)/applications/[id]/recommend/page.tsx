@@ -106,7 +106,10 @@ async function RecommendPage({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <StatementAnalysis statements={application.statements} />
+            <StatementAnalysis
+              statements={application.statements}
+              mayRunAgain={application.statementActions?.canRunAnalysis}
+            />
           </CardContent>
         </Card>
       )}

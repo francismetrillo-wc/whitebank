@@ -22,11 +22,18 @@ import {
  * the result in words, what it rests on, and that it is simulated. Shown
  * on the application's page and where a recommendation is made, so that
  * the officer sees it where it is used.
+ *
+ * That an analysis which is not available can be run again is said only
+ * when the API says this user may: once the application has left review
+ * it may not be, and the sentence would promise an act nobody has.
  */
 export function StatementAnalysis({
   statements,
+  mayRunAgain = false,
 }: {
   statements: StatementRequest;
+  /** The API's `statementActions.canRunAnalysis` for the signed-in user. */
+  mayRunAgain?: boolean;
 }) {
   const described = describeStatements(statements);
   if (!described.analysis) return null;
@@ -70,8 +77,9 @@ export function StatementAnalysis({
         data-testid="analysis-explanation"
         className="text-xs text-muted-foreground"
       >
-        {analysis.explanation} The comparison is the lending system&apos;s; the
-        figures are the service&apos;s.
+        {analysis.explanation}
+        {mayRunAgain ? " The analysis can be run again." : ""} The comparison is
+        the lending system&apos;s; the figures are the service&apos;s.
       </p>
     </section>
   );
@@ -120,7 +128,10 @@ export function StatementsCard({
               <p data-testid="statements-asked">{described.asked}</p>
               <p data-testid="statements-state">{described.state}</p>
             </section>
-            <StatementAnalysis statements={statements} />
+            <StatementAnalysis
+              statements={statements}
+              mayRunAgain={statementActions.canRunAnalysis}
+            />
           </>
         ) : (
           <p data-testid="no-statements" className="text-sm">

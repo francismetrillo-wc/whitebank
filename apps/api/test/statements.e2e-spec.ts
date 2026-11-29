@@ -773,6 +773,10 @@ describe('Edition 2.0: bank statements for a referred application (HTTP, real Po
       await runAgain(notAnalysed.id).expect(409);
       const after = await open(notAnalysed.id);
       expect(after.status).toBe('APPROVED');
+      expect(after.statementActions).toEqual({
+        canRequest: false,
+        canRunAnalysis: false,
+      });
       expect(after.statements?.analysis?.result).toBe('UNAVAILABLE');
       expect(actions(after)).not.toContain('STATEMENT_ANALYSIS_RECORDED');
       // No entry claims a status the application was not in.
@@ -985,7 +989,7 @@ describe('Edition 2.0: bank statements for a referred application (HTTP, real Po
       ).toContain('statement_requests_one_per_application');
     });
 
-    it('refuses to remove a request, to change who asked, to move a receipt, and to change an analysis that was made', async () => {
+    it('refuses to remove a request, to change who asked, to move or remove a receipt, and to change an analysis that was made', async () => {
       const analysed = await joelAnalysed();
       const where = 'WHERE application_id = $1';
       const attempts: [string, string][] = [
@@ -996,6 +1000,10 @@ describe('Edition 2.0: bank statements for a referred application (HTTP, real Po
         ],
         [
           `UPDATE statement_requests SET received_at = received_at + interval '1 day' ${where}`,
+          'a receipt is recorded once',
+        ],
+        [
+          `UPDATE statement_requests SET received_at = NULL ${where}`,
           'a receipt is recorded once',
         ],
         [

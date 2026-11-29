@@ -188,15 +188,16 @@ The database SHALL hold at most one statement request for an
 application. It SHALL refuse to delete a request or to empty the table,
 to change the months asked for, who asked or when, to change or remove a
 receipt once recorded, and to change an analysis that was made. An
-analysis recorded as `UNAVAILABLE` MAY be replaced by one that was made,
-and by nothing else. It SHALL refuse an analysis `CONFIRMED` on fewer
+analysis recorded as `UNAVAILABLE` MAY be replaced by one that was made;
+the database guards an analysis from the moment it is made, and lending
+writes no other change. It SHALL refuse an analysis `CONFIRMED` on fewer
 months than were asked for, and an application `STATEMENTS_REQUESTED`
 that holds approved terms. The migration SHALL be undone cleanly, leaving
 the schema as it was before it.
 
 #### Scenario: One request, kept as recorded
 - **GIVEN** an application whose statements were received and analysed
-- **WHEN** a second request for it is inserted; and the request is deleted, its months changed, its receipt moved, its result changed, its average changed, and the table truncated
+- **WHEN** a second request for it is inserted; and the request is deleted, its months changed, its receipt moved, its receipt removed, its result changed, its average changed, and the table truncated
 - **THEN** the database refuses each
 
 #### Scenario: What cannot be recorded at all
@@ -207,7 +208,7 @@ the schema as it was before it.
 #### Scenario: The migration is undone
 - **GIVEN** a database with every migration run
 - **WHEN** this migration is undone, and run again
-- **THEN** the table is gone and the earlier constraints are as they were before it; and after running again they are as this change made them
+- **THEN** the table is gone, and the check of known statuses and the check that approved terms follow the status no longer name `STATEMENTS_REQUESTED`; and after running again both are as this change made them
 
 ### Requirement: None of this in edition 1.0
 In edition `1.0` the three routes SHALL be answered with status 404 and
@@ -231,8 +232,8 @@ It SHALL show the request, when the statements were received, and the
 analysis as the API returned it: the months, the average, the declared
 income, the result in words, the provider, and that it is simulated. It
 SHALL show the same analysis on the page where a recommendation is made.
-When the analysis is not available it SHALL say so and offer to run it
-again, to a user the API says may. When an act is not taken, the console
+When the analysis is not available it SHALL say so, and SHALL say that
+it can be run again and offer the act only to a user the API says may. When an act is not taken, the console
 SHALL return to the application's page and say why in words: that the
 request was refused because the application has changed, that the
 customer profile service still gave no answer and nothing was recorded,
@@ -254,4 +255,5 @@ decide none of these itself: each follows the API's answer.
 #### Scenario: The words for an analysis
 - **GIVEN** an analysis that is confirmed, one that is not, and one that is not available
 - **WHEN** the console words each
-- **THEN** it says "Income confirmed", "Income not confirmed", and that the analysis is not available and can be run again
+- **THEN** it says "Income confirmed", "Income not confirmed", and that the analysis is not available
+- **AND** it says the analysis can be run again to a user the API says may run it, and not to one it says may not, as on an application that has left review

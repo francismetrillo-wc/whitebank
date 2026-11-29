@@ -131,7 +131,7 @@ describe("describeStatements", () => {
     expect(described.analysis!.facts[0].value).toBe("2 of 3");
   });
 
-  it("says an analysis is not available and can be run again, and shows no figure it does not have", () => {
+  it("says an analysis is not available, and shows no figure it does not have", () => {
     const described = describeStatements(request({ analysis: notAvailable }));
 
     expect(described.analysis).toMatchObject({
@@ -139,7 +139,7 @@ describe("describeStatements", () => {
       tone: "waiting",
       simulated: false,
       explanation:
-        "The customer profile service gave no answer that could be used, so the statements were not analysed. The analysis can be run again.",
+        "The customer profile service gave no answer that could be used, so the statements were not analysed.",
     });
     expect(facts(request({ analysis: notAvailable }))).toEqual({
       "analysis-declared": "Declared monthly income: ₱56,000.00",

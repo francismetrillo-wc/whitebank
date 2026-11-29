@@ -121,6 +121,17 @@ describe("StatementsCard", () => {
     expect(screen.queryByTestId("run-analysis")).toBeNull();
   });
 
+  it("does not say an analysis can be run again to a user the API says may not: the case has left review", () => {
+    card(notAvailable, { canRequest: false, canRunAnalysis: false });
+
+    expect(text("analysis-result")).toBe("Analysis not available");
+    expect(text("analysis-explanation")).toContain(
+      "so the statements were not analysed.",
+    );
+    expect(text("analysis-explanation")).not.toContain("run again");
+    expect(screen.queryByTestId("run-analysis")).toBeNull();
+  });
+
   it("says an analysis is not available, and offers to run it again to a user the API says may", () => {
     card(notAvailable, { canRequest: false, canRunAnalysis: true });
 
