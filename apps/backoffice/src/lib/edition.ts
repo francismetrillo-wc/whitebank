@@ -11,3 +11,11 @@ export function editionMark(status: SystemStatus): string | null {
     ? "Edition 2.0"
     : null;
 }
+
+/**
+ * Whether the API says it is edition 2.0. The console has no setting of
+ * its own for the edition: it is the API's to state, in its health answer,
+ * and what only edition 2.0 has is shown only when the API has said so.
+ */
+export const isEditionTwo = (status: SystemStatus): boolean =>
+  status.reachable && status.health.edition === "2.0";

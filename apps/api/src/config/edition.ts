@@ -11,8 +11,9 @@ import type { EditionName, EnvironmentVariables } from './env.validation';
  * v2, a decision also asks the fraud check and the customer profile
  * service, the channel and offer routes exist, the channel identity is
  * seeded and its credential accepted, an approval is followed by an offer,
- * an application carries its offer, documents and checklist, and a booking
- * starts from READY_FOR_BOOKING and carries a receiving account.
+ * an application carries its offer, documents and checklist, a booking
+ * starts from READY_FOR_BOOKING and carries a receiving account, and a
+ * committed change is announced, with a stream of changes for staff.
  */
 @Injectable()
 export class Edition {

@@ -34,6 +34,9 @@ export function startEditionTwo(options: StartOptions = {}): Promise<TestApi> {
       FRAUD_CHECK_URL: NOWHERE,
       ESIGNATURE_URL: NOWHERE,
       CHANNEL_API_KEY: CHANNEL_KEY,
+      // A stream of changes ends soon, so that a test that only asks
+      // whether a caller may open one is answered and done.
+      CHANGE_STREAM_MAX_MS: '300',
       ...options.env,
     },
   });

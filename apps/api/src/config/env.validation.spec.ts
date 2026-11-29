@@ -29,6 +29,25 @@ describe('validateEnv', () => {
     },
   );
 
+  describe('how long a stream of changes stays open', () => {
+    it('is five minutes when nothing is given, and a whole number of milliseconds when one is', () => {
+      expect(validateEnv(valid).CHANGE_STREAM_MAX_MS).toBe(300_000);
+      expect(
+        validateEnv({ ...valid, CHANGE_STREAM_MAX_MS: '100' })
+          .CHANGE_STREAM_MAX_MS,
+      ).toBe(100);
+    });
+
+    it.each(['soon', '0', '99', '-1', '2.5'])(
+      'refuses %j, naming the variable',
+      (value) => {
+        expect(() =>
+          validateEnv({ ...valid, CHANGE_STREAM_MAX_MS: value }),
+        ).toThrow(/CHANGE_STREAM_MAX_MS/);
+      },
+    );
+  });
+
   it('accepts a waiting time given in milliseconds', () => {
     expect(
       validateEnv({ ...valid, PROVIDER_TIMEOUT_MS: '250' }).PROVIDER_TIMEOUT_MS,

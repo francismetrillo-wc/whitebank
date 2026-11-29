@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ConsoleNav } from "@/components/console-nav";
 import { EditionMark } from "@/components/edition-mark";
+import { LiveUpdatesForStaff } from "@/components/live-updates-for-staff";
 import { SignedInOnly } from "@/components/signed-in-only";
 import {
   SignedInUser,
@@ -49,6 +50,11 @@ export default function ConsoleLayout({
           </Suspense>
         </div>
       </header>
+      {/* Edition 2.0: a change in lending is shown without a reload.
+          Nothing in edition 1.0. It draws nothing either way. */}
+      <Suspense fallback={null}>
+        <LiveUpdatesForStaff />
+      </Suspense>
       <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 p-4 sm:p-6">
         {/* No page is rendered until the API has accepted the session. */}
         <Suspense fallback={<PagePlaceholder />}>

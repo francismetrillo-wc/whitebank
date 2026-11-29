@@ -9,6 +9,7 @@ import {
 import {
   applyInApp,
   appUrl,
+  borrowersApplication,
   fillApply,
   inApp,
   loanServiceUrl,
@@ -505,7 +506,16 @@ test.describe("One command starts both systems", () => {
       headers: { Authorization: `Bearer ${token}` },
     });
     const inEditionOne = (await listed.json()) as Record<string, unknown>[];
-    expect(inEditionOne.map((one) => one.reference)).not.toContain(reference);
+    // By its id, which is its own. Not by its reference: each system
+    // numbers its applications from APP-000001, so the same reference
+    // names one application in each and says nothing about either.
+    const { id } = await borrowersApplication(request, "maria", reference);
+    expect(inEditionOne.map((one) => one.id)).not.toContain(id);
+    const opened = await request.get(
+      `http://localhost:3001/api/applications/${id}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
+    expect(opened.status()).toBe(404);
     for (const one of inEditionOne) expect(one).not.toHaveProperty("channel");
     const channel = await request.get(
       "http://localhost:3001/api/channel/customers/CUS-0001/applications",

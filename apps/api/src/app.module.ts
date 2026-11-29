@@ -18,6 +18,7 @@ import {
 import { buildDataSourceOptions } from './database/typeorm.config';
 import { DemoDataModule } from './demo-data/demo-data.module';
 import { HealthModule } from './health/health.module';
+import { LiveModule } from './live/live.module';
 import { SimulatorsModule } from './simulators/simulators.module';
 
 @Module({
@@ -48,6 +49,7 @@ import { SimulatorsModule } from './simulators/simulators.module';
     ApplicationsModule,
     DemoDataModule,
     HealthModule,
+    LiveModule,
   ],
   providers: [
     // Global guards run on every route, in this order:

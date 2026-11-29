@@ -625,6 +625,39 @@ Open the page at `http://localhost:4002`, as written: the loan
 microservice allows that origin and no other, so the same page opened as
 `http://127.0.0.1:4002` cannot reach it.
 
+**The console follows lending without being reloaded.** In edition 2.0 a
+list (Applications, Approvals, Bookings) and an application's page show a
+change made elsewhere as it happens: leave Bookings open as
+`marco.bautista`, apply as Maria Santos in the app, and her application is
+on his list about a second later. Nothing is asked on a timer. How it
+works:
+
+1. **Lending announces every change, in the transaction that makes it.**
+   Every change to an application writes its case-history entry in its
+   own transaction, and in edition 2.0 that same transaction issues a
+   PostgreSQL `NOTIFY`.
+   The database delivers a notification when its transaction commits and
+   discards it otherwise, so a change that is rolled back announces
+   nothing, and none commits unannounced. An event raised in the API's own
+   memory could do neither, and would reach only the process that made the
+   change.
+2. **The API passes each announcement on** to signed-in staff as a stream
+   of server-sent events (`GET /api/changes`). One connection of the API's
+   own listens on the database's channel; if it is lost, the API listens
+   again and tells everyone to look, since something may have been missed.
+3. **The event says that something changed, and nothing about what.** So
+   every staff role may listen, and none learns of an application it may
+   not open. The page then reads its data again, and the API decides what
+   that user sees, as on any read.
+4. **The console's server relays the stream**, so the browser asks only
+   the console and holds no token. A page with a form somebody is filling
+   in is not read again under them.
+
+A stream ends after five minutes and is opened again, so that a session is
+checked at least that often. Edition 1.0 announces nothing, has no such
+route (404) and its console opens no stream. The borrower's page is a
+different program and still asks its own backend every three seconds.
+
 **What is simulated, plainly.** The borrower's sign-in; every figure and
 account; that the services trust each other without authentication (every
 port is published on this machine only). Edition 1.0 has none of this: its
@@ -703,6 +736,7 @@ In edition 1.0 they answer 404 to everyone.
 | `POST /api/channel/applications` | the borrower's app, in edition 2.0 only | Receives a complete application for a customer, on the customer's behalf: created, submitted and decided in one request. Needs an `Idempotency-Key` header; a repeat creates nothing |
 | `POST /api/channel/applications/:id/offer/acceptance` | the borrower's app, in edition 2.0 only | The borrower accepted the offer and signed. Lending asks the e-signature service before it records anything; an offer accepted before is answered as it stands |
 | `POST /api/applications/:id/offer` | loan operations, loan operations supervisor, in edition 2.0 only | Asks for the offer of an approved application that has none to be prepared; answered with the application, prepared or not |
+| `GET /api/changes` | any signed-in user, in edition 2.0 only | A stream of server-sent events: `ready` when it opens, `changed` whenever a change in lending is committed, `ping` now and then. An event says that something changed and nothing about what. It ends by itself after `CHANGE_STREAM_MAX_MS` |
 | `GET /api/channel/customers/:customerReference/applications` | the borrower's app, in edition 2.0 only | Where a customer's applications stand, from every channel, newest first: no decision, score, reason or staff name |
 
 A refusal is an RFC 9457 problem document (`application/problem+json`) with a
@@ -778,6 +812,7 @@ Where the tests for each thing are:
 | Edition 2.0: the app's identity, an application from the app by the same rules, the safe-retry key, what the app is told, and that edition 1.0 has none of it | `apps/api/test/channel.e2e-spec.ts`, `apps/api/test/access-matrix.e2e-spec.ts` (every route in both editions) |
 | Edition 2.0: the offer prepared after every kind of approval, its cost the core's quote; an offer that could not be prepared, and prepared again; acceptance on the e-signature service's word alone; the four lines of the checklist; a booking refused until they are met; what the database refuses of an offer | `apps/api/test/offers.e2e-spec.ts`, `apps/api/src/offers/offer-rules.spec.ts`, `apps/api/src/booking/booking-rules-edition-two.spec.ts` |
 | Edition 2.0: the funds released to the account the offer names, credited once whatever is retried; a release to another account, or an account that costs more than was signed, not stored; the loan in what the app is told | `apps/api/test/release.e2e-spec.ts` |
+| Edition 2.0: a committed change is announced and one that is rolled back is not; the stream of changes, who may listen, that it says nothing of what changed, that it ends, and that the listener recovers when its connection is cut; the console's relay and when a page is read again | `apps/api/test/changes.e2e-spec.ts`, `apps/backoffice/src/lib/live.test.ts`, `apps/backoffice/src/app/live/route.test.ts`, `apps/backoffice/src/components/live-updates.test.tsx`, `qa/tests/live.v2.spec.ts`, and for edition 1.0 having none of it `qa/tests/live.ui.spec.ts` |
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
 | The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 
@@ -849,6 +884,7 @@ if one is missing or invalid.
 | `DEMO_PASSWORD` | API | Password of every seeded user (required, at least 8 characters, stored only hashed) |
 | `RATE_LIMIT_PER_MINUTE` | API | Requests one client may make per minute (default 600) |
 | `PROVIDER_TIMEOUT_MS` | API | How long an external service is waited for before it is treated as not answering, in milliseconds (default 3000) |
+| `CHANGE_STREAM_MAX_MS` | API, edition 2.0 | How long a stream of changes stays open before it ends and the console opens the next, in milliseconds (default 300000, at least 100) |
 | `EDITION` | API | `1.0` or `2.0` (default `1.0`). `2.0` switches on the borrower's journey and requires the four below |
 | `CUSTOMER_PROFILE_URL`, `FRAUD_CHECK_URL`, `ESIGNATURE_URL` | API, edition 2.0 | Where the simulated outside services answer. Services of this repository, never a real provider |
 | `CHANNEL_API_KEY` | API and loan microservice, edition 2.0 | The credential the borrower's app's backend sends to lending: at least 32 letters, digits, `-` or `_`. A local default is in `docker-compose.yml`; set your own for any shared copy |
