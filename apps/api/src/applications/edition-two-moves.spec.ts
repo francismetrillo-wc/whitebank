@@ -15,7 +15,33 @@ describe('the moves of edition 2.0 (ADR-005 R2)', () => {
     'AUTO_APPROVED',
     'APPROVED',
     'READY_FOR_BOOKING',
+    // A referred applicant may be asked for bank statements.
+    'REFERRED',
+    'STATEMENTS_REQUESTED',
   ];
+
+  /** Spec: statement-request, "A loan officer asks a referred applicant for bank statements". */
+  it('a referred application may wait for statements, and one that waits goes only back to review', () => {
+    expect(EDITION_2_MOVES.REFERRED).toEqual([
+      ...ALLOWED_MOVES.REFERRED,
+      'STATEMENTS_REQUESTED',
+    ]);
+    expect(EDITION_2_MOVES.STATEMENTS_REQUESTED).toEqual(['REFERRED']);
+    for (const status of APPLICATION_STATUSES) {
+      if (status === 'REFERRED') continue;
+      expect(EDITION_2_MOVES[status]).not.toContain('STATEMENTS_REQUESTED');
+    }
+    expect(() =>
+      assertMoveInEditionTwo('STATEMENTS_REQUESTED', 'RECOMMENDED'),
+    ).toThrow();
+  });
+
+  it('edition 1.0 never waits for statements, and waiting leads nowhere there', () => {
+    expect(ALLOWED_MOVES.STATEMENTS_REQUESTED).toEqual([]);
+    for (const status of APPLICATION_STATUSES) {
+      expect(ALLOWED_MOVES[status]).not.toContain('STATEMENTS_REQUESTED');
+    }
+  });
 
   it('an approval goes only to ready for booking, and only a ready application to its booking', () => {
     expect(EDITION_2_MOVES.AUTO_APPROVED).toEqual(['READY_FOR_BOOKING']);

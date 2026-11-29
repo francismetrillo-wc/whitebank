@@ -114,6 +114,27 @@ describe("the counts above a list", () => {
     expect(counts.map((one) => one.note)).toContain("of the 6 listed below");
   });
 
+  /** Spec: statement-request, "The console shows the request, the wait and the analysis". */
+  it("leaves an application that waits for statements out of the work queue and counts it under no heading, as a draft and a declined one are", () => {
+    const waiting = [row("STATEMENTS_REQUESTED")];
+    expect(rowsInView(waiting, viewOf(APPLICATION_VIEWS, "queue"))).toEqual([]);
+    expect(figures(applicationCounts(waiting))).toEqual({
+      "In the work queue": 0,
+      "Awaiting approval": 0,
+      "Approved, not yet booked": 0,
+      Booked: 0,
+    });
+    for (const status of ["DRAFT", "DECLINED"]) {
+      const total = applicationCounts([row(status)]).reduce(
+        (sum, one) => sum + one.count,
+        0,
+      );
+      expect(total).toBe(0);
+    }
+    // It is still on the whole list.
+    expect(rowsInView(waiting, null)).toEqual(waiting);
+  });
+
   it("counts an escalated application as awaiting approval, and every status on the way to a booked loan as approved", () => {
     expect(figures(applicationCounts(everyStatus))).toEqual({
       "In the work queue": 2,

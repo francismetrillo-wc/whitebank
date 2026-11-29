@@ -273,6 +273,27 @@ export function createLoanService({
         },
       },
       {
+        // The borrower gives the bank statements lending asked for. The
+        // service decides nothing: it names the customer, as it does for
+        // every relay, and relays lending's status and body. Lending
+        // answers a repeat as the application stands, so pressing again
+        // after no answer is safe.
+        method: "POST",
+        path: "/customers/:customer/applications/:application/statements",
+        handle: async ({ params }) => {
+          const answer = relayed(
+            await askLending(
+              `/api/channel/applications/${encodeURIComponent(params.application)}/statements`,
+              {
+                method: "POST",
+                body: { customerReference: params.customer },
+              },
+            ),
+          );
+          return { status: answer.status, body: { application: answer.body } };
+        },
+      },
+      {
         // How this service and the two it calls will answer their next
         // call. Reading it uses no failure up.
         method: "GET",

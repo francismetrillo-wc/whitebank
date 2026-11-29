@@ -187,6 +187,42 @@ export class ApplicationsController {
   }
 
   /**
+   * Edition 2.0 only. Asks a referred applicant for the last three months
+   * of bank statements, through the borrower's app. The application then
+   * waits for them. The request carries nothing.
+   */
+  @EditionTwoOnly()
+  @Roles('LOAN_OFFICER')
+  @Post(':id/statement-request')
+  requestStatements(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.requestStatements(id, user);
+  }
+
+  /**
+   * Edition 2.0 only. Runs again the analysis of statements that were
+   * received while the customer profile service gave no answer. An answer
+   * is recorded; none is refused with 503 and records nothing. The request
+   * carries nothing.
+   */
+  @EditionTwoOnly()
+  @Roles('LOAN_OFFICER')
+  @Post(':id/statement-analysis')
+  @HttpCode(200)
+  runStatementAnalysis(
+    @IdParam() id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    assertEmptyBody(body);
+    return this.applications.runStatementAnalysis(id, user);
+  }
+
+  /**
    * Submits an approved application for booking, at its approved terms.
    * The request carries nothing.
    */

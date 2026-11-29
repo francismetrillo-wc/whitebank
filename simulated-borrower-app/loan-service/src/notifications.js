@@ -8,6 +8,11 @@
  *   requestedAmountCentavos: number,
  *   requestedTenorMonths: number,
  *   submittedAt: string,
+ *   statements?: {
+ *     months: number,
+ *     requestedAt: string,
+ *     receivedAt: string | null,
+ *   } | null,
  *   offer?: {
  *     amountCentavos: number,
  *     preparedAt: string,
@@ -23,7 +28,7 @@
  * }} BorrowerApplication
  * @typedef {{
  *   id: string,
- *   kind: "RECEIVED" | "OFFER_READY" | "SIGNED" | "RELEASED",
+ *   kind: "RECEIVED" | "STATEMENTS_NEEDED" | "STATEMENTS_RECEIVED" | "OFFER_READY" | "SIGNED" | "RELEASED",
  *   applicationId: string,
  *   reference: string,
  *   amountCentavos: number,
@@ -67,6 +72,14 @@ export function notificationsOf(applications) {
         ...(accountReference ? { accountReference } : {}),
       });
     tell("RECEIVED", application.submittedAt, application.requestedAmountCentavos);
+    // Asked for when lending asked, received when lending recorded them.
+    const statements = application.statements;
+    if (statements) {
+      tell("STATEMENTS_NEEDED", statements.requestedAt, application.requestedAmountCentavos);
+      if (statements.receivedAt) {
+        tell("STATEMENTS_RECEIVED", statements.receivedAt, application.requestedAmountCentavos);
+      }
+    }
     const offer = application.offer;
     if (offer) {
       // The amount of an offer is the approved one, which can be less than
@@ -87,7 +100,14 @@ export function notificationsOf(applications) {
     }
   }
   // Newest first; of two at the same moment, the later step first.
-  const order = { RECEIVED: 0, OFFER_READY: 1, SIGNED: 2, RELEASED: 3 };
+  const order = {
+    RECEIVED: 0,
+    STATEMENTS_NEEDED: 1,
+    STATEMENTS_RECEIVED: 2,
+    OFFER_READY: 3,
+    SIGNED: 4,
+    RELEASED: 5,
+  };
   return notifications.sort((a, b) =>
     a.at === b.at ? order[b.kind] - order[a.kind] : a.at < b.at ? 1 : -1,
   );

@@ -279,8 +279,33 @@ export interface CustomerProfile {
   readonly account: { readonly accountReference: string } | null;
 }
 
+/**
+ * The service's analysis of a customer's bank statements: the income that
+ * reached the customer's account in each of the latest months it holds.
+ * Every figure is the service's. Lending stores them as given and
+ * calculates none (ADR-001 R5); whether they bear out what an applicant
+ * declared is lending's to decide.
+ */
+export interface StatementAnalysis {
+  readonly provider: ProviderInfo;
+  readonly customerReference: string;
+  /** The deposit account the statements are of. */
+  readonly accountReference: string;
+  /** How many months were asked for. */
+  readonly monthsAsked: number;
+  /** How many of them the service holds: at most the months asked. */
+  readonly monthsCovered: number;
+  /** Integer centavos, over the months covered. Zero when none is. */
+  readonly averageMonthlyIncomeCentavos: number;
+}
+
 export interface CustomerProfilePort {
   getProfile(customerReference: string): Promise<CustomerProfile>;
+  /** The analysis of the customer's latest `months` months of statements. */
+  analyseStatements(
+    customerReference: string,
+    months: number,
+  ): Promise<StatementAnalysis>;
 }
 
 export const CUSTOMER_PROFILE_PORT = 'CustomerProfilePort';

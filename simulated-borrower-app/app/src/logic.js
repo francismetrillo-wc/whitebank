@@ -99,6 +99,7 @@ export const firstName = (/** @type {string} */ fullName) =>
 
 const STATUS_WORDS = {
   RECEIVED: "Received",
+  STATEMENTS_NEEDED: "Bank statements needed",
   OFFER_READY: "Offer ready",
   SIGNED: "Signed",
   RELEASED: "Released",
@@ -106,6 +107,7 @@ const STATUS_WORDS = {
 };
 const STATUS_SENTENCES = {
   RECEIVED: "We have your application and are looking at it.",
+  STATEMENTS_NEEDED: "We need your recent bank statements to go on with your application.",
   OFFER_READY: "Your offer is ready for you to accept and sign.",
   SIGNED: "You have signed. The bank is preparing your loan.",
   RELEASED: "Your loan has been released to your account.",
@@ -236,6 +238,16 @@ export function notificationWords(notification) {
       return {
         title: "Application received",
         text: `${notification.reference}, for ${formatPesos(notification.amountCentavos)}.`,
+      };
+    case "STATEMENTS_NEEDED":
+      return {
+        title: "Bank statements needed",
+        text: `${notification.reference}: we need your recent bank statements. Open your home screen to give them.`,
+      };
+    case "STATEMENTS_RECEIVED":
+      return {
+        title: "Statements received",
+        text: `${notification.reference}: we have your bank statements and are looking at your application.`,
       };
     case "OFFER_READY":
       return {

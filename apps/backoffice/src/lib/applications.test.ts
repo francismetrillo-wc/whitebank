@@ -21,6 +21,7 @@ describe("statusLabel", () => {
     ["BOOKING_PENDING_CHECK", "Awaiting booking check"],
     ["BOOKING_FAILED", "Booking failed"],
     ["BOOKED", "Booked"],
+    ["STATEMENTS_REQUESTED", "Bank statements requested"],
   ])("shows %s as %s", (status, label) => {
     expect(statusLabel(status)).toBe(label);
   });

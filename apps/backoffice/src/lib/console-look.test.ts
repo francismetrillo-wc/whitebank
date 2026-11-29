@@ -10,6 +10,7 @@ describe("statusTone", () => {
     ["APPROVED", "good"],
     ["BOOKED", "good"],
     ["REFERRED", "waiting"],
+    ["STATEMENTS_REQUESTED", "waiting"],
     ["RECOMMENDED", "waiting"],
     ["ESCALATED", "waiting"],
     ["READY_FOR_BOOKING", "moving"],
@@ -24,7 +25,7 @@ describe("statusTone", () => {
 
   it("has a tone for every status an application can have", () => {
     const toned = APPLICATION_STATUSES.map((status) => statusTone(status));
-    expect(toned).toHaveLength(12);
+    expect(toned).toHaveLength(13);
     expect(new Set(toned)).toEqual(
       new Set(["good", "waiting", "moving", "bad", "plain"]),
     );
@@ -62,6 +63,8 @@ describe("stagesFor", () => {
   it.each([
     ["SUBMITTED", "Decision"],
     ["REFERRED", "Review"],
+    // Spec: statement-request. Waiting for statements is part of the review.
+    ["STATEMENTS_REQUESTED", "Review"],
     ["RECOMMENDED", "Approval"],
     ["ESCALATED", "Approval"],
     ["AUTO_APPROVED", "Offer"],

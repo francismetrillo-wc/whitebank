@@ -27,6 +27,7 @@ export class HttpError extends Error {
 /**
  * @typedef {{
  *   params: Record<string, string>,
+ *   query: URLSearchParams,
  *   body: unknown,
  *   headers: import("node:http").IncomingHttpHeaders,
  * }} Call
@@ -134,7 +135,8 @@ export function createService({ name, provider, routes, allowOrigin, holdMs }) {
       }
     }
 
-    const path = new URL(request.url ?? "/", "http://service").pathname;
+    const address = new URL(request.url ?? "/", "http://service");
+    const path = address.pathname;
     const onPath = all
       .map((route) => ({ route, params: match(route.path, path) }))
       .filter((found) => found.params !== null);
@@ -167,6 +169,8 @@ export function createService({ name, provider, routes, allowOrigin, holdMs }) {
       const body = await readJson(request);
       const made = await found.route.handle({
         params: /** @type {Record<string, string>} */ (found.params),
+        // What follows the "?" of the address, for a route that reads it.
+        query: address.searchParams,
         body,
         headers: request.headers,
       });

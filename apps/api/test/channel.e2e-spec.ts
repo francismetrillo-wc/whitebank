@@ -307,6 +307,7 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
         'reference',
         'requestedAmountCentavos',
         'requestedTenorMonths',
+        'statements',
         'submittedAt',
       ]);
 
@@ -711,6 +712,7 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
             'RECOMMENDED',
             'ESCALATED',
             'DECLINED',
+            'STATEMENTS_REQUESTED',
           ].includes(status)
             ? [null, null, null, null]
             : [15_000_000, 24, 120, 'A']),
@@ -727,6 +729,7 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
         ['REFERRED', 'RECEIVED'],
         ['RECOMMENDED', 'RECEIVED'],
         ['ESCALATED', 'RECEIVED'],
+        ['STATEMENTS_REQUESTED', 'STATEMENTS_NEEDED'],
         ['AUTO_APPROVED', 'RECEIVED', 'NO_OFFER'],
         ['APPROVED', 'RECEIVED', 'NO_OFFER'],
         ['AUTO_APPROVED', 'OFFER_READY'],
@@ -783,6 +786,7 @@ describe('The channel: an application from the app (HTTP, real PostgreSQL)', () 
         'reference',
         'requestedAmountCentavos',
         'requestedTenorMonths',
+        'statements',
         'submittedAt',
       ]);
       expect(listed[0].offer).toBeNull();
@@ -1017,6 +1021,8 @@ describe('Edition 1.0 has none of the channel (HTTP, real PostgreSQL)', () => {
       'checklist',
       'canPrepareOffer',
       'offerNotPrepared',
+      'statements',
+      'statementActions',
     ]) {
       expect(booked).not.toHaveProperty(added);
     }

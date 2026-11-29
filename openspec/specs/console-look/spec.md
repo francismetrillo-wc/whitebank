@@ -237,7 +237,7 @@ for a status the console does not know.
 #### Scenario: The tone of each status
 - **GIVEN** every status an application can have
 - **WHEN** its tone is worked out
-- **THEN** `AUTO_APPROVED`, `APPROVED` and `BOOKED` are good; `REFERRED`, `RECOMMENDED` and `ESCALATED` are waiting; `READY_FOR_BOOKING` and `BOOKING_PENDING_CHECK` are moving; `DECLINED` and `BOOKING_FAILED` are bad; `DRAFT` and `SUBMITTED` are plain
+- **THEN** `AUTO_APPROVED`, `APPROVED` and `BOOKED` are good; `REFERRED`, `STATEMENTS_REQUESTED`, `RECOMMENDED` and `ESCALATED` are waiting; `READY_FOR_BOOKING` and `BOOKING_PENDING_CHECK` are moving; `DECLINED` and `BOOKING_FAILED` are bad; `DRAFT` and `SUBMITTED` are plain
 
 #### Scenario: A status the console does not know
 - **GIVEN** an application whose status is `ON_HOLD`
@@ -261,7 +261,7 @@ API returned and decide nothing.
 #### Scenario: The stage of each status
 - **GIVEN** each status an application can have after it is submitted
 - **WHEN** its stages are worked out
-- **THEN** `SUBMITTED` is at Decision; `REFERRED` at Review; `RECOMMENDED` and `ESCALATED` at Approval; `AUTO_APPROVED` and `APPROVED` at Offer; `READY_FOR_BOOKING` and `BOOKING_PENDING_CHECK` at Booking; `BOOKED` at Released
+- **THEN** `SUBMITTED` is at Decision; `REFERRED` and `STATEMENTS_REQUESTED` at Review; `RECOMMENDED` and `ESCALATED` at Approval; `AUTO_APPROVED` and `APPROVED` at Offer; `READY_FOR_BOOKING` and `BOOKING_PENDING_CHECK` at Booking; `BOOKED` at Released
 - **AND** every stage before the present one is passed, and every one after it is still to come
 
 #### Scenario: Where a declined application stopped

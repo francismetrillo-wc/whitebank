@@ -13,6 +13,7 @@ import type {
   ReviewView,
 } from '../review/review.types';
 import type { OfferParts } from '../offers/offer.views';
+import type { StatementParts } from '../statements/statement.views';
 import type { ApplicantEntity } from './applicant.entity';
 import type { ApplicationEntity } from './application.entity';
 import type {
@@ -126,6 +127,8 @@ export interface ApplicationParts {
   journey?: boolean;
   /** Edition 2.0: the offer, the documents and the pre-booking checklist. */
   offerParts?: OfferParts;
+  /** Edition 2.0: the request for bank statements and what may be done. */
+  statementParts?: StatementParts;
 }
 
 export const toApplicationView = (
@@ -143,12 +146,14 @@ export const toApplicationView = (
     bookingActions,
     journey = false,
     offerParts,
+    statementParts,
   }: ApplicationParts,
 ): ApplicationView => ({
   id: application.id,
   reference: application.reference,
   status: application.status,
   ...(journey ? { channel: application.channel } : {}),
+  ...(journey && statementParts ? statementParts : {}),
   ...(journey && offerParts ? offerParts : {}),
   applicant: toApplicantView(application.applicant, journey),
   product: toProductView(application.product),

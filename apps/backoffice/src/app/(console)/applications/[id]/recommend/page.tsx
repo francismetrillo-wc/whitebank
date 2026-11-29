@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Fact } from "@/components/applicant-card";
 import { ConsolePage } from "@/components/console-page";
 import { RecommendForm } from "@/components/review-forms";
+import { StatementAnalysis } from "@/components/statements-card";
 import { PageNotice } from "@/components/role-notice";
 import {
   Card,
@@ -92,6 +93,26 @@ async function RecommendPage({
           </dl>
         </CardContent>
       </Card>
+
+      {/* Edition 2.0: what the borrower's statements showed, where the
+          recommendation that rests on it is made. */}
+      {application.statements?.analysis && (
+        <Card data-testid="recommend-statements">
+          <CardHeader>
+            <CardTitle>Bank statements</CardTitle>
+            <CardDescription>
+              Asked for by {application.statements.requestedBy.fullName} and
+              given by the borrower in the app.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <StatementAnalysis
+              statements={application.statements}
+              mayRunAgain={application.statementActions?.canRunAnalysis}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <RecommendForm
         action={recommendAction.bind(null, application.id)}

@@ -7,6 +7,7 @@ import type {
 import type { Decision } from "./decisions";
 import type { CaseDocument, ChecklistLine, Offer } from "./offers";
 import type { ApprovedTerms, Recommendation, Review } from "./review";
+import type { StatementActions, StatementRequest } from "./statements";
 import { formatCentavos, formatDateTime } from "./format";
 import { roleLabel, type StaffRole } from "./staff";
 
@@ -31,6 +32,8 @@ export const APPLICATION_STATUSES = [
   "BOOKED",
   // Edition 2.0 only: the borrower has accepted and signed the offer.
   "READY_FOR_BOOKING",
+  // Edition 2.0 only: the application waits for its borrower's statements.
+  "STATEMENTS_REQUESTED",
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -142,6 +145,13 @@ export interface Application {
   status: ApplicationStatus;
   /** Edition 2.0 only. */
   channel?: Channel;
+  /**
+   * Edition 2.0 only: the bank statements a loan officer asked for, when
+   * they were received, and their analysis. Null when none was asked for.
+   */
+  statements?: StatementRequest | null;
+  /** Edition 2.0 only: what the signed-in user may do about statements. */
+  statementActions?: StatementActions;
   /** Edition 2.0 only: the offer made to the borrower, once prepared. */
   offer?: Offer | null;
   /** Edition 2.0 only: the documents of the case. */
@@ -205,6 +215,7 @@ const STATUS_LABELS: Record<ApplicationStatus, string> = {
   BOOKING_FAILED: "Booking failed",
   BOOKED: "Booked",
   READY_FOR_BOOKING: "Ready for booking",
+  STATEMENTS_REQUESTED: "Bank statements requested",
 };
 
 /** A status the console does not know yet is shown as it is, not hidden. */

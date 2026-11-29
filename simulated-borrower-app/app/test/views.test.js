@@ -9,6 +9,7 @@ import {
   problemBox,
   receivedScreen,
   simulationScreen,
+  statementsScreen,
 } from "../src/views.js";
 
 /**
@@ -839,5 +840,147 @@ describe("the other screens", () => {
     expect(problemBox(null)?.textContent).toContain(
       "The loan service did not answer",
     );
+  });
+});
+
+describe("the dashboard card and bank statements", () => {
+  const card = (/** @type {Record<string, unknown>} */ overrides) =>
+    draw(
+      dashboardScreen({
+        customer: { customerReference: "CUS-0002", fullName: "Joel Reyes" },
+        account: { ...firstAccount, accountReference: "SAV-10007356" },
+        applications: [application(overrides)],
+        notifications: [],
+      }),
+    );
+
+  it("when statements are needed: says so, for the application, with the way to give them", () => {
+    card({
+      borrowerStatus: "STATEMENTS_NEEDED",
+      statements: { months: 3, requestedAt: "2026-12-01T03:00:00.000Z", receivedAt: null },
+    });
+
+    expect(text("application-status")).toBe("Bank statements needed");
+    expect(text("statements-needed-text")).toBe(
+      "WhiteBank needs the last 3 months of bank statements for APP-000001.",
+    );
+    const link = document.querySelector('[data-testid="statements-link"]');
+    expect(link?.textContent).toBe("Give bank statements");
+    expect(link?.getAttribute("href")).toBe(
+      "#/statements/6f1c2e0a-0000-4000-8000-000000000001",
+    );
+    expect(text("statements-received")).toBeNull();
+  });
+
+  it("when they were received: says so and when, and offers nothing to give", () => {
+    card({
+      borrowerStatus: "RECEIVED",
+      statements: {
+        months: 3,
+        requestedAt: "2026-12-01T03:00:00.000Z",
+        receivedAt: "2026-12-01T04:00:00.000Z",
+      },
+    });
+
+    expect(text("statements-received")).toBe(
+      "Bank statements received 1 Dec 2026, 12:00 PM.",
+    );
+    expect(text("statements-link")).toBeNull();
+  });
+
+  it("with no statements either way: nothing of them", () => {
+    card({ statements: null });
+
+    expect(text("statements-link")).toBeNull();
+    expect(text("statements-received")).toBeNull();
+    expect(text("statements-needed-text")).toBeNull();
+  });
+});
+
+describe("the statements screen", () => {
+  const needing = application({
+    borrowerStatus: "STATEMENTS_NEEDED",
+    statements: { months: 3, requestedAt: "2026-12-01T03:00:00.000Z", receivedAt: null },
+  });
+  const screen = (/** @type {Record<string, any>} */ overrides = {}) => ({
+    application: needing,
+    account: { accountReference: "SAV-10007356" },
+    sending: false,
+    done: false,
+    failure: undefined,
+    onUpload: vi.fn(),
+    ...overrides,
+  });
+  const upload = () =>
+    /** @type {HTMLButtonElement | null} */ (
+      document.querySelector('[data-testid="upload-statements"]')
+    );
+
+  it("names the application and the savings account ending 7356, and says no file is uploaded or kept", () => {
+    const body = draw(statementsScreen(screen()));
+
+    expect(body.querySelector("h1")?.textContent).toBe("Your bank statements");
+    expect(text("statements-reference")).toBe("Application APP-000001");
+    expect(text("statements-account")).toBe(
+      "We will read your last 3 months of statements from your savings account ending 7356.",
+    );
+    expect(text("statements-note")).toBe(
+      "This page stands in for the upload. The statements are read from the bank's own records of that account. No file is uploaded or kept.",
+    );
+    expect(upload()?.textContent).toBe("Upload statements");
+    expect(upload()?.disabled).toBe(false);
+    const cancel = document.querySelector('[data-testid="cancel-statements"]');
+    expect(cancel?.textContent).toBe("Cancel");
+    expect(cancel?.getAttribute("href")).toBe("#/");
+    expect(text("problem")).toBeNull();
+  });
+
+  it("pressing the button asks to upload", () => {
+    const onUpload = vi.fn();
+    draw(statementsScreen(screen({ onUpload })));
+    upload()?.click();
+    expect(onUpload).toHaveBeenCalledTimes(1);
+  });
+
+  it("while sending the button is disabled and reads 'Sending…'", () => {
+    draw(statementsScreen(screen({ sending: true })));
+
+    expect(upload()?.textContent).toBe("Sending…");
+    expect(upload()?.disabled).toBe(true);
+  });
+
+  it("a failure is shown in the problem box, and the button is there to press again", () => {
+    draw(
+      statementsScreen(
+        screen({ failure: { status: 504, body: { service: "loan service" } } }),
+      ),
+    );
+
+    expect(text("problem-title")).toBe("The loan service did not answer (504)");
+    expect(upload()?.disabled).toBe(false);
+  });
+
+  it("once lending has them: 'Statements received', with the way home and no upload", () => {
+    const body = draw(
+      statementsScreen(
+        screen({ done: true, application: { ...needing, borrowerStatus: "RECEIVED" } }),
+      ),
+    );
+
+    expect(body.querySelector("h1")?.textContent).toBe("Statements received");
+    expect(text("statements-done")).toContain("Statements received");
+    expect(text("statements-reference")).toBe("APP-000001");
+    expect(text("back-home")).toBe("Back to home");
+    expect(upload()).toBeNull();
+  });
+
+  it("an application that needs none says so, offers the way home, and never the upload", () => {
+    draw(statementsScreen(screen({ application: application() })));
+
+    expect(text("statements-not-needed")).toBe(
+      "No bank statements are needed for this application.",
+    );
+    expect(text("back-home")).toBe("Back to home");
+    expect(upload()).toBeNull();
   });
 });

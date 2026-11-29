@@ -18,6 +18,7 @@ import { Edition } from '../config/edition';
 import { DecisionService } from '../decisioning/decision.service';
 import type { DecisionView } from '../decisioning/decision.views';
 import { OfferService } from '../offers/offer.service';
+import { StatementService } from '../statements/statement.service';
 import type { DeclineDto, RecommendDto, ReturnDto } from '../review/review.dto';
 import { ReviewService, toRecommendationView } from '../review/review.service';
 import { ApplicantEntity } from './applicant.entity';
@@ -104,6 +105,7 @@ export class ApplicationsService {
     private readonly clock: Clock,
     private readonly edition: Edition,
     private readonly offers: OfferService,
+    private readonly statements: StatementService,
   ) {}
 
   /**
@@ -362,11 +364,13 @@ export class ApplicationsService {
     const ids = applications.map((application) => application.id);
     const offers = await this.offers.offersOf(manager, ids);
     const loans = await this.booking.borrowerLoansOf(manager, ids);
+    const statements = await this.statements.requestsOf(manager, ids);
     return applications.map((application) =>
       toBorrowerView(
         application,
         offers.get(application.id) ?? null,
         loans.get(application.id) ?? null,
+        statements.get(application.id) ?? null,
       ),
     );
   }
@@ -404,7 +408,46 @@ export class ApplicationsService {
       application,
       await this.offers.offerOf(manager, id),
       (await this.booking.borrowerLoansOf(manager, [id])).get(id) ?? null,
+      await this.statements.requestOf(manager, id),
     );
+  }
+
+  /**
+   * Edition 2.0. A loan officer asks a referred applicant for the last
+   * three months of bank statements. Answered with the application.
+   */
+  async requestStatements(
+    id: string,
+    officer: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.statements.request(id, officer);
+    return this.get(id, officer);
+  }
+
+  /**
+   * Edition 2.0. The borrower's app reports that a customer's statements
+   * are given. Lending has them analysed by the customer profile service.
+   * Answered with the borrower's view.
+   */
+  async receiveStatements(
+    id: string,
+    customerReference: string,
+    channel: AuthenticatedUser,
+  ): Promise<BorrowerApplicationView> {
+    await this.statements.receive(id, customerReference, channel);
+    return this.borrowerView(id);
+  }
+
+  /**
+   * Edition 2.0. A loan officer runs again a statement analysis that was
+   * not available. Answered with the application.
+   */
+  async runStatementAnalysis(
+    id: string,
+    officer: AuthenticatedUser,
+  ): Promise<ApplicationView> {
+    await this.statements.runAnalysis(id, officer);
+    return this.get(id, officer);
   }
 
   /**
@@ -657,6 +700,14 @@ export class ApplicationsService {
       journey: this.edition.hasBorrowerJourney,
       offerParts: this.edition.hasBorrowerJourney
         ? await this.offers.partsFor(manager, viewer, application)
+        : undefined,
+      statementParts: this.edition.hasBorrowerJourney
+        ? await this.statements.partsFor(
+            manager,
+            viewer,
+            application,
+            decisions.at(-1)?.complete === true,
+          )
         : undefined,
       history: await this.history.listFor(manager, id),
       decisions,

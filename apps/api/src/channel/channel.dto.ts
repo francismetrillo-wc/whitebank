@@ -71,3 +71,21 @@ export class ChannelApplicationDto {
   @IsBoolean()
   consentTerms!: boolean;
 }
+
+/**
+ * A report that a customer's bank statements are given. The customer is
+ * named so that lending can refuse a report about another customer's
+ * application; lending asks the customer profile service about its own
+ * applicant, whoever is named here (ADR-005 R9).
+ */
+export class ChannelStatementsDto {
+  @ApiProperty({
+    example: 'CUS-0002',
+    description: "The core's reference for the customer.",
+  })
+  @IsString()
+  @Matches(PRINTABLE_ASCII_1_TO_100, {
+    message: 'customerReference must be 1 to 100 printable ASCII characters',
+  })
+  customerReference!: string;
+}

@@ -160,6 +160,7 @@ export function dashboardScreen(dashboard) {
               { class: "muted", testid: "application-sentence" },
               statusSentence(latest.borrowerStatus),
             ),
+            statementsNotice(latest),
             latest.offer
               ? h(
                   "a",
@@ -188,6 +189,39 @@ export function dashboardScreen(dashboard) {
       "Apply for a personal loan",
     ),
   ];
+}
+
+/**
+ * What the card says of the bank statements: that they are needed, with the
+ * way to give them, or that they were received and when. Nothing otherwise.
+ * @param {any} application
+ */
+function statementsNotice(application) {
+  const statements = application.statements;
+  if (application.borrowerStatus === "STATEMENTS_NEEDED") {
+    return h(
+      "div",
+      { class: "actions", testid: "statements-needed" },
+      h(
+        "p",
+        { class: "muted", testid: "statements-needed-text" },
+        `WhiteBank needs the last ${statements?.months ?? 3} months of bank statements for ${application.reference}.`,
+      ),
+      h(
+        "a",
+        { class: "button", href: `#/statements/${application.id}`, testid: "statements-link" },
+        "Give bank statements",
+      ),
+    );
+  }
+  if (statements?.receivedAt) {
+    return h(
+      "p",
+      { class: "muted", testid: "statements-received" },
+      `Bank statements received ${formatWhen(statements.receivedAt)}.`,
+    );
+  }
+  return null;
 }
 
 /**
@@ -481,6 +515,72 @@ export function offerScreen({ application, customerName, sending, failure, onAcc
           sending ? "Signing…" : "Accept and sign",
         ),
     h("a", { class: "button secondary", href: "#/", testid: "back-home" }, "Back to home"),
+  ];
+}
+
+/**
+ * The screen for giving the bank statements lending asked for. This page
+ * stands in for the upload: no file is uploaded or kept.
+ * @param {{
+ *   application: any,
+ *   account: { accountReference: string } | null,
+ *   sending: boolean,
+ *   done: boolean,
+ *   failure: { status: number, body?: any } | null | undefined,
+ *   onUpload: () => void,
+ * }} screen
+ */
+export function statementsScreen({ application, account, sending, done, failure, onUpload }) {
+  if (done || application.statements?.receivedAt) {
+    return [
+      h(
+        "section",
+        { class: "success", testid: "statements-done" },
+        h("div", { class: "tick", "aria-hidden": "true" }, "✓"),
+        h("h1", {}, "Statements received"),
+        h("p", { class: "reference", testid: "statements-reference" }, application.reference),
+        h("p", { class: "muted" }, "Thank you. We will tell you here when there is news."),
+        h("a", { class: "button", href: "#/", testid: "back-home" }, "Back to home"),
+      ),
+    ];
+  }
+  if (application.borrowerStatus !== "STATEMENTS_NEEDED") {
+    return [
+      h("h1", {}, "Your bank statements"),
+      h(
+        "p",
+        { class: "muted", testid: "statements-not-needed" },
+        "No bank statements are needed for this application.",
+      ),
+      h("a", { class: "button", href: "#/", testid: "back-home" }, "Back to home"),
+    ];
+  }
+  return [
+    h("h1", {}, "Your bank statements"),
+    h(
+      "section",
+      { class: "card", testid: "statements" },
+      h("p", { class: "muted", testid: "statements-reference" }, `Application ${application.reference}`),
+      h(
+        "p",
+        { testid: "statements-account" },
+        account
+          ? `We will read your last ${application.statements?.months ?? 3} months of statements from your savings account ending ${lastFour(account.accountReference)}.`
+          : `We will read your last ${application.statements?.months ?? 3} months of statements from your savings account.`,
+      ),
+      h(
+        "p",
+        { class: "muted", testid: "statements-note" },
+        "This page stands in for the upload. The statements are read from the bank's own records of that account. No file is uploaded or kept.",
+      ),
+    ),
+    problemBox(failure),
+    h(
+      "button",
+      { type: "button", testid: "upload-statements", disabled: sending, onclick: onUpload },
+      sending ? "Sending…" : "Upload statements",
+    ),
+    h("a", { class: "button secondary", href: "#/", testid: "cancel-statements" }, "Cancel"),
   ];
 }
 

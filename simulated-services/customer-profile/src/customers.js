@@ -50,6 +50,33 @@ export const FIRST_CUSTOMERS = [
   },
 ];
 
+/** The months of income the service holds for each customer. */
+export const INCOME_MONTHS = ["2026-09", "2026-10", "2026-11"];
+
+/**
+ * Each customer's income for those months, in centavos, oldest first. It
+ * is not a transaction of the account and moves no balance.
+ * @type {Record<string, number[]>}
+ */
+export const FIRST_INCOME = {
+  "CUS-0001": [7_800_000, 7_800_000, 7_800_000],
+  "CUS-0002": [5_460_000, 5_480_000, 5_500_000],
+  "CUS-0003": [6_000_000, 6_000_000, 6_000_000],
+  "CUS-0004": [7_000_000, 7_000_000, 7_000_000],
+  "CUS-0005": [18_000_000, 18_000_000, 18_000_000],
+};
+
+/**
+ * @param {string} customerReference
+ * @returns {{ month: string, incomeCentavos: number }[]}
+ */
+export function firstIncome(customerReference) {
+  return (FIRST_INCOME[customerReference] ?? []).map((incomeCentavos, index) => ({
+    month: INCOME_MONTHS[index],
+    incomeCentavos,
+  }));
+}
+
 /**
  * The state the service starts from when it has none on disk.
  * @returns {State}
@@ -58,6 +85,7 @@ export function firstState() {
   return {
     customers: FIRST_CUSTOMERS.map((customer) => ({
       ...customer,
+      incomeMonths: firstIncome(customer.customerReference),
       account: { ...customer.account, kind: "SAVINGS", transactions: [] },
     })),
     credits: [],
@@ -84,6 +112,7 @@ export function firstState() {
  *   fullName: string,
  *   monthlyIncomeCentavos: number,
  *   monthlyObligationsCentavos: number,
+ *   incomeMonths?: { month: string, incomeCentavos: number }[],
  *   account: Account | null,
  * }} Customer
  * @typedef {{

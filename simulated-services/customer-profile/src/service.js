@@ -8,7 +8,7 @@ import {
   isText,
   reference,
 } from "@whitebank/sim-kit";
-import { firstState } from "./customers.js";
+import { firstIncome, firstState } from "./customers.js";
 
 export const SIMULATED_CUSTOMER_PROFILE = "simulated-customer-profile";
 
@@ -54,6 +54,16 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
     },
   });
 
+  /**
+   * The months of income held for a customer, oldest first. State written
+   * before income was held has none: a known customer has the seeded months.
+   * @param {import("./customers.js").Customer} customer
+   */
+  const incomeOf = (customer) =>
+    Array.isArray(customer.incomeMonths)
+      ? customer.incomeMonths
+      : firstIncome(customer.customerReference);
+
   return createService({
     name: "customer profile service",
     provider: SIMULATED_CUSTOMER_PROFILE,
@@ -86,6 +96,45 @@ export function createCustomerProfile({ dataDir, holdMs } = {}) {
             throw new HttpError(404, "There is no customer with this reference.");
           }
           return { body: profile(customer) };
+        },
+      },
+      {
+        // A step, not a screen's refresh: the failure control applies.
+        method: "GET",
+        path: "/customers/:reference/statement-analysis",
+        handle: ({ params, query }) => {
+          const customer = state.customers.find(
+            (one) => one.customerReference === params.reference,
+          );
+          if (!customer) {
+            throw new HttpError(404, "There is no customer with this reference.");
+          }
+          // Given once, as a whole number from 1 to 12.
+          const given = query.getAll("months");
+          const asked = given.length === 1 ? given[0] : "";
+          if (!/^([1-9]|1[0-2])$/.test(asked)) {
+            throw new HttpError(
+              400,
+              "months must be a whole number from 1 to 12.",
+            );
+          }
+          const monthsAsked = Number(asked);
+          const months = incomeOf(customer).slice(-monthsAsked);
+          const total = months.reduce((sum, one) => sum + one.incomeCentavos, 0);
+          return {
+            body: {
+              customerReference: customer.customerReference,
+              accountReference: customer.account?.accountReference ?? null,
+              monthsAsked,
+              monthsCovered: months.length,
+              averageMonthlyIncomeCentavos:
+                months.length === 0 ? 0 : Math.floor(total / months.length),
+              months: months.map(({ month, incomeCentavos }) => ({
+                month,
+                incomeCentavos,
+              })),
+            },
+          };
         },
       },
       {

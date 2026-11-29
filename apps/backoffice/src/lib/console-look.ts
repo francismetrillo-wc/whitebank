@@ -15,6 +15,7 @@ const TONES: Record<string, Tone> = {
   APPROVED: "good",
   BOOKED: "good",
   REFERRED: "waiting",
+  STATEMENTS_REQUESTED: "waiting",
   RECOMMENDED: "waiting",
   ESCALATED: "waiting",
   READY_FOR_BOOKING: "moving",
@@ -48,6 +49,8 @@ export interface Stage {
 const AT: Record<string, StageName> = {
   SUBMITTED: "Decision",
   REFERRED: "Review",
+  // Waiting for the borrower's statements is part of the review.
+  STATEMENTS_REQUESTED: "Review",
   RECOMMENDED: "Approval",
   ESCALATED: "Approval",
   AUTO_APPROVED: "Offer",

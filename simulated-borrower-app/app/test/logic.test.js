@@ -482,3 +482,54 @@ describe("a time", () => {
     expect(formatWhen("not a time")).toBe("not a time");
   });
 });
+
+describe("bank statements", () => {
+  it("the status reads 'Bank statements needed', with a sentence of its own", () => {
+    expect(statusWords("STATEMENTS_NEEDED")).toBe("Bank statements needed");
+    expect(statusSentence("STATEMENTS_NEEDED")).toBe(
+      "We need your recent bank statements to go on with your application.",
+    );
+  });
+
+  it("a notification tells that statements are asked for, and that they are received, for the same reference", () => {
+    const asked = notificationWords({
+      kind: "STATEMENTS_NEEDED",
+      reference: "APP-000001",
+      amountCentavos: 15_000_000,
+    });
+    const received = notificationWords({
+      kind: "STATEMENTS_RECEIVED",
+      reference: "APP-000001",
+      amountCentavos: 15_000_000,
+    });
+
+    expect(asked).toEqual({
+      title: "Bank statements needed",
+      text: "APP-000001: we need your recent bank statements. Open your home screen to give them.",
+    });
+    expect(received).toEqual({
+      title: "Statements received",
+      text: "APP-000001: we have your bank statements and are looking at your application.",
+    });
+  });
+
+  it("they are counted as unseen until seen, and announced once when they arrive, newest first as given", () => {
+    const base = { reference: "APP-000001", amountCentavos: 15_000_000 };
+    const before = [
+      { ...base, id: "x:statements_needed", kind: "STATEMENTS_NEEDED" },
+      { ...base, id: "x:received", kind: "RECEIVED" },
+    ];
+    const now = [
+      { ...base, id: "x:statements_received", kind: "STATEMENTS_RECEIVED" },
+      ...before,
+    ];
+
+    expect(unseen(now, ["x:received"]).map((one) => one.id)).toEqual([
+      "x:statements_received",
+      "x:statements_needed",
+    ]);
+    expect(arrived(before, now).map((one) => one.kind)).toEqual([
+      "STATEMENTS_RECEIVED",
+    ]);
+  });
+});

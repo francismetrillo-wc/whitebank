@@ -31,6 +31,17 @@ function counter() {
         },
       },
       { method: "GET", path: "/things", handle: () => ({ body: { ...done } }) },
+      {
+        method: "GET",
+        path: "/asked/:id",
+        handle: ({ params, query }) => ({
+          body: {
+            id: params.id,
+            colour: query.get("colour"),
+            sizes: query.getAll("size"),
+          },
+        }),
+      },
     ],
   });
   return { service, done };
@@ -59,6 +70,25 @@ describe("a simulated service", () => {
       id: "a",
       given: { x: 1 },
       provider: { provider: "simulated-counter", mode: "simulated" },
+    });
+  });
+
+  it("hands a route what follows the question mark, apart from the path it is matched by", async () => {
+    const { api } = await running();
+
+    const asked = await api.get("/asked/a?colour=red&size=1&size=2");
+    expect(asked.status).toBe(200);
+    expect(asked.body).toMatchObject({
+      id: "a",
+      colour: "red",
+      sizes: ["1", "2"],
+    });
+
+    // No query is no values, not a failure.
+    expect((await api.get("/asked/b")).body).toMatchObject({
+      id: "b",
+      colour: null,
+      sizes: [],
     });
   });
 
