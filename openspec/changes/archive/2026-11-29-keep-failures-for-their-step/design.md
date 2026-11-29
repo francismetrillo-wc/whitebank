@@ -16,7 +16,8 @@ an application.
 ### D1. The caller says that a read is for a screen
 
 A `GET` that carries the header `X-Read-For-Display: 1` is answered as an
-exempt route is: normally, with the setting left as it was. The kit does
+exempt route is: normally, with the setting left as it was. ADR-005 R7,
+which says what never uses the setting up, is amended to add it. The kit does
 this for every service, so the rule is in one place.
 
 The same route of the customer profile service serves both a screen (the

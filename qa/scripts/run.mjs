@@ -38,8 +38,12 @@ const resultFile = (name) => join(resultsDir, `${name}.json`);
  *
  * Steps that name the same `together` are run at the same time. Only the
  * two browser layers do: edition 1.0 and edition 2.0 are separate systems
- * with a database each, so a test of one cannot disturb the other, and
- * running them side by side takes about half as long. Inside each, tests
+ * with a database, an API, a console and simulated services each, and
+ * running them side by side takes about half as long. One test of edition
+ * 2.0 reaches into edition 1.0, to show that the two share no
+ * application: it reads edition 1.0's list and saves one draft there. A
+ * draft asks no simulated service and no test of edition 1.0 counts every
+ * application, so it disturbs none of them. Inside each, tests
  * still run one at a time, because they share that system's data and its
  * one-call failure switches. Set QA_BROWSER_RUNS=serial to run the two one
  * after the other, on a machine too small for both.

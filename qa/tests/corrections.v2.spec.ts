@@ -15,7 +15,7 @@ import {
  * console both editions share, here against the console of edition 2.0,
  * and those of the borrower's page.
  *
- * Specs: openspec/changes/fix-what-qa-found/specs/system-editions and
+ * Specs: openspec/specs/system-editions and
  * simulated-borrower-app.
  */
 test.describe("Corrections to the console (edition 2.0)", () => {
@@ -34,6 +34,9 @@ test.describe("Corrections to the console (edition 2.0)", () => {
 
 test.describe("Corrections to the borrower's page", () => {
   test.beforeEach(async ({ request }) => {
+    await nothingSet(request);
+  });
+  test.afterEach(async ({ request }) => {
     await nothingSet(request);
   });
 

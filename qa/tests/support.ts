@@ -234,25 +234,57 @@ export const corrections = {
     await expect(field(page, "Amount (₱)")).toHaveValue("150,000");
   },
 
-  /** A table wider than a phone says that it scrolls; a wide screen needs no telling. */
+  /**
+   * A table wider than a phone says that it scrolls; a wide screen needs
+   * no telling. The test makes the rows it looks at: an application of
+   * Maria Santos's, approved, for the Applications list, the rules of its
+   * decision and the Bookings list; and one of Joel Reyes's, recommended,
+   * for the Approvals list.
+   */
   async tablesSayTheyScroll(page: Page): Promise<void> {
+    const narrow = (page.viewportSize()?.width ?? 1280) < 640;
+    /** The hint above the table with this test id, on the screen now. */
+    const hintAbove = async (tableTestId: string) => {
+      const table = part(page, tableTestId);
+      await expect(table).toBeVisible();
+      // The hint is the element just before the box the table scrolls in.
+      const hint = table.locator(
+        "xpath=ancestor::div[contains(@class,'overflow-x-auto')][1]/preceding-sibling::*[@data-testid='scroll-hint'][1]",
+      );
+      await expect(hint).toHaveCount(1);
+      if (narrow) {
+        await expect(hint).toBeVisible();
+        await expect(hint).toHaveText("Scroll sideways to see every column.");
+      } else {
+        await expect(hint).toBeHidden();
+      }
+      await expectNoSidewaysScroll(page);
+    };
+
+    await signInAs(page, "paolo");
+    const approved = await submitFor(page, "Maria Santos", "150,000", "24");
+    await expect(status(page)).toHaveText("Approved automatically");
+    await hintAbove("decision-rules");
+    await page.goto("/applications");
+    await hintAbove("applications-list");
+
+    const referred = await submitFor(page, "Joel Reyes", "200,000", "36");
+    await page.getByRole("link", { name: "Recommend" }).click();
+    // The system's own terms, which need no reason.
+    await page.getByRole("button", { name: "Send the recommendation" }).click();
+    await page.waitForURL((url) => url.pathname === referred.path);
+    await signInAs(page, "rina");
+    await page.goto("/approvals");
+    await expect(
+      page.getByRole("link", { name: referred.reference }),
+    ).toBeVisible();
+    await hintAbove("approvals-list");
+
     await signInAs(page, "marco");
     await page.goto("/bookings");
-    await expect(page.getByRole("heading", { name: "Bookings" })).toBeVisible();
-    const narrow = (page.viewportSize()?.width ?? 1280) < 640;
-    const hint = page.getByTestId("scroll-hint");
-    // The list may be empty in a system as first started: then there is
-    // no table, and nothing to say about one.
-    if ((await page.getByTestId("booking-row").count()) > 0) {
-      if (narrow) {
-        await expect(hint.first()).toBeVisible();
-        await expect(hint.first()).toHaveText(
-          "Scroll sideways to see every column.",
-        );
-      } else {
-        await expect(hint.first()).toBeHidden();
-      }
-    }
-    await expectNoSidewaysScroll(page);
+    await expect(
+      part(page, "booking-row").filter({ hasText: approved.reference }),
+    ).toBeVisible();
+    await hintAbove("bookings-list");
   },
 };

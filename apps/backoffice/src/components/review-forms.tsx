@@ -99,9 +99,7 @@ function RecommendFields({
       noValidate
       className="flex flex-col gap-6"
     >
-      <FormMessage
-        message={serverMessage(state.message, form.formState.errors)}
-      />
+      <FormMessage message={serverMessage(state.message, form.formState)} />
 
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">What you recommend</legend>
@@ -278,9 +276,7 @@ function ApproverActFields({
       noValidate
       className="flex flex-col gap-6"
     >
-      <FormMessage
-        message={serverMessage(state.message, form.formState.errors)}
-      />
+      <FormMessage message={serverMessage(state.message, form.formState)} />
 
       {act === "decline" && (
         <Field
@@ -368,15 +364,18 @@ function ReasonSelect({
 
 /**
  * What the server said about the form as a whole, while it still applies.
- * It was said about what was last sent. Once the browser itself finds
- * something wrong with what is typed now, nothing new has been sent: the
- * field says what is wrong, and the earlier word would only mislead.
+ * It was said about what was last sent. Once a later press of the button
+ * is stopped by the browser, because something typed since is not well
+ * formed, nothing new has been sent: the field says what is wrong, and
+ * the earlier word would only mislead. It stays dropped while the field
+ * is put right, and until the form is sent again and the server answers.
  */
 function serverMessage(
   message: string | null,
-  foundByTheBrowser: object,
+  form: { submitCount: number; isSubmitSuccessful: boolean },
 ): string | null {
-  return Object.keys(foundByTheBrowser).length > 0 ? null : message;
+  const lastPressWasStopped = form.submitCount > 0 && !form.isSubmitSuccessful;
+  return lastPressWasStopped ? null : message;
 }
 
 function FormMessage({ message }: { message: string | null }) {

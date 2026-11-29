@@ -47,6 +47,9 @@ test.describe("Edition 2.0: the console shows a change without being reloaded", 
   test.beforeEach(async ({ request }) => {
     await nothingSet(request);
   });
+  test.afterEach(async ({ request }) => {
+    await nothingSet(request);
+  });
 
   test("Bookings shows Maria Santos's application as it arrives, and her application's page follows her signature", async ({
     page,

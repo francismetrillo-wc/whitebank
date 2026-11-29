@@ -281,3 +281,64 @@ refreshing the dashboard, so that the refresh does not use the failure up.
 - **GIVEN** the simulation screen
 - **WHEN** its services are read
 - **THEN** there are three, and none is the fraud check
+
+### Requirement: The page's own reads use no failure up
+The loan microservice's reads for the page, the list of customers and a
+customer's dashboard, SHALL NOT use up a failure set at the loan
+microservice or at the customer profile service, whichever page asks and
+however often, so that a failure is met by the step it was set for.
+Applying and accepting SHALL use a set failure up as before.
+
+#### Scenario: A dashboard read leaves the customer profile service's failure set
+- **GIVEN** the customer profile service set to an outage
+- **WHEN** the dashboard of `CUS-0001` is read from the loan microservice three times
+- **THEN** each answers with status 200 and her account, and the customer profile service's control still reports an outage
+
+#### Scenario: A dashboard read leaves the loan microservice's own failure set
+- **GIVEN** the loan microservice set to an outage
+- **WHEN** the list of customers and the dashboard of `CUS-0001` are read
+- **THEN** both answer with status 200, and the loan microservice's control still reports an outage
+
+#### Scenario: Applying still meets the failure
+- **GIVEN** the customer profile service set to an outage, and the dashboard of `CUS-0001` read once
+- **WHEN** an application is sent for `CUS-0001`
+- **THEN** the answer is status 503 naming the customer profile service, nothing is sent to lending, and the control reports normal
+
+#### Scenario: Another borrower's open page does not take a failure set for a booking
+- **GIVEN** Maria Santos's application submitted for booking, and the customer profile service set to lose the answer to its next call
+- **WHEN** Joel Reyes's dashboard is read from the loan microservice three times, as his open page reads it, and Ella Reyes then checks the booking
+- **THEN** the booking fails at the disbursement service, and Maria Santos's account has been credited once
+
+### Requirement: The dashboard shows what is offered, and every offer that waits
+Once an application has an offer, the dashboard's loan application card
+SHALL show the offer's amount and tenor; when they differ from what was
+asked for, it SHALL say what was asked for beside them. An earlier
+application whose offer still awaits the borrower SHALL be listed under
+the newest application with a link that opens its offer, so that no offer
+that can be signed is out of reach.
+
+#### Scenario: A counter-offer that was released
+- **GIVEN** Joel Reyes's application for ₱200,000 over 36 months, approved at ₱120,000 over 36 months, signed and booked
+- **WHEN** his dashboard is shown
+- **THEN** the card reads "Released" with "₱120,000.00 over 36 months", and "You asked for ₱200,000.00 over 36 months."
+
+#### Scenario: An offer for what was asked
+- **GIVEN** Maria Santos's application for ₱150,000 over 24 months, with its offer awaiting her
+- **WHEN** her dashboard is shown
+- **THEN** the card reads "₱150,000.00 over 24 months" and says nothing of what was asked
+
+#### Scenario: Before there is an offer
+- **GIVEN** Joel Reyes's application for ₱200,000 over 36 months, referred
+- **WHEN** his dashboard is shown
+- **THEN** the card reads "₱200,000.00 over 36 months"
+
+#### Scenario: An earlier offer is still within reach
+- **GIVEN** Maria Santos's first application with its offer awaiting her, and a second application she then made
+- **WHEN** her dashboard is shown
+- **THEN** the card shows the second application, and under it "Another offer is waiting for you" with the first application's reference and a link
+- **AND** when she follows the link, accepts and signs, the first application is no longer listed
+
+#### Scenario: Nothing is listed when no earlier offer waits
+- **GIVEN** Maria Santos's two applications, the first signed and the second with its offer awaiting her
+- **WHEN** her dashboard is shown
+- **THEN** no other offer is listed

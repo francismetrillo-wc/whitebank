@@ -6,7 +6,7 @@ import { corrections } from "./support";
  * were corrected in the code both editions share. Here against the console
  * of edition 1.0, at desktop and at phone size.
  *
- * Spec: openspec/changes/fix-what-qa-found/specs/system-editions.
+ * Spec: openspec/specs/system-editions.
  */
 test.describe("Corrections to the console (edition 1.0)", () => {
   test("an income of zero is refused in plain words at its field, and nothing is saved", async ({

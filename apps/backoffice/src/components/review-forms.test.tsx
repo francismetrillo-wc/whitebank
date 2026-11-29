@@ -248,6 +248,37 @@ describe("RecommendForm", () => {
     );
     expect(screen.queryByTestId("form-message")).toBeNull();
     expect(action).toHaveBeenCalledTimes(1);
+
+    // Putting the field right does not bring the earlier word back:
+    // nothing has been sent since.
+    await user.type(field(/^Rationale/), ", now long enough to be a rationale");
+    await waitFor(() =>
+      expect(screen.queryByTestId("rationale-error")).toBeNull(),
+    );
+    expect(screen.queryByTestId("form-message")).toBeNull();
+    expect(action).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops a recommendation of nothing in the browser: an amount of 0 and a tenor of 0 are said in words, and nothing is sent", async () => {
+    const user = userEvent.setup();
+    const action = acceptingAction();
+    renderForm(action);
+
+    await user.clear(field(/^Amount/));
+    await user.type(field(/^Amount/), "0");
+    await user.clear(field(/^Tenor/));
+    await user.type(field(/^Tenor/), "0");
+    await user.click(
+      screen.getByRole("button", { name: "Send the recommendation" }),
+    );
+
+    expect((await screen.findByTestId("amount-error")).textContent).toBe(
+      "Enter an amount above zero.",
+    );
+    expect(screen.getByTestId("tenorMonths-error").textContent).toBe(
+      "Enter a tenor of at least one month.",
+    );
+    expect(action).not.toHaveBeenCalled();
   });
 
   it("offers the way back to the application", () => {

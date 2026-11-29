@@ -29,7 +29,10 @@ using the system. This change corrects them.
   now says each plainly at its field, before anything is sent.
 - **A table that scrolls on a phone says so.** A table wider than a phone
   scrolls sideways inside its own box, with nothing to show there was more
-  to the right; the instalment column of a schedule was out of sight.
+  to the right; the instalment column of a schedule was out of sight. The
+  table of a decision's rules, which on a phone squeezed a rule's name
+  into a word a line, is given a width to be read at and scrolls like the
+  others.
 - **The server's earlier word is dropped once it is out of date.** After
   the server had refused a recommendation, its message stayed above the
   form while the browser reported a different fault with what was typed
