@@ -759,9 +759,13 @@ It is one personal loan, from application to booking. Left out on purpose:
   offer with its signature, the loan and the notifications. It is not a
   borrower-facing product, the sign-in is a list to choose from, and
   there is no mobile app.
-- **Documents.** No uploads, no bank-statement analysis, no generated loan
-  documents. Edition 2.0 records that an agreement was sent and signed at
-  a simulated e-signature service; there is no file behind it.
+- **Documents.** No uploads and no generated loan documents. No bank
+  statement is read: in edition 2.0 the borrower's "upload" is one press,
+  and the analysis is of three invented months of income that the
+  simulated customer profile service holds for each seeded customer.
+  Edition 1.0 has no statement step at all. Edition 2.0 records that an
+  agreement was sent and signed at a simulated e-signature service; there
+  is no file behind it.
 - **After booking.** No repayments, collections, restructuring or closure,
   and a booking cannot be cancelled.
 - **Other products and configuration.** One seeded Personal Loan. Its

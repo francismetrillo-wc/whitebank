@@ -2843,6 +2843,18 @@ skipped three: the loan officer asks for three months of bank statements
 (05) that the counter-offer in 06 rests on. The evidence log did not list
 them as left out. The engineer found the gap by reading the picture.
 
+**Corrected the same evening.** The engineer asked what "admit the gap"
+meant, and the agent checked its own sentence. It was true of this log
+and left something out. The README's list of what the release does not
+do has said "no bank-statement analysis" since 28 November, so the
+missing analysis was disclosed. What was not said anywhere is that F2
+therefore lacked three of its ten boxes: this log's entry for pull
+request D is headed "both flows whole", and the steps the agent gave the
+engineer for F2 went from the referral straight to the recommendation.
+That README line had also gone stale with this change, which the agent
+missed in the pull request. It now says what is there: no statement is
+read, the upload is one press, and the months of income are invented.
+
 **A disagreement, recorded as it was.** The engineer's reading was that
 Joel Reyes "applied the loan from a physical bank". The agent quoted the
 PRD, which has him submit in the web app, and asked a fresh session with
