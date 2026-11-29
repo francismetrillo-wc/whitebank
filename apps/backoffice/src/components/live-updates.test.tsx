@@ -171,6 +171,47 @@ describe("live updates in the console", () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
+  it("a reading put off for a form is owed: it is made when the stream next says it is there and the form is gone, once", () => {
+    pathname = `/applications/${ID}`;
+    document.body.innerHTML = '<form><input name="amount" /></form>';
+    render(<LiveUpdates />);
+    stream().carry("ready");
+    stream().carry("changed");
+    settle();
+
+    // Still being filled in: still put off.
+    stream().carry("ping");
+    settle();
+    expect(refresh).not.toHaveBeenCalled();
+
+    document.body.querySelector("form")!.remove();
+    stream().carry("ping");
+    settle();
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    // Paid: the next ping owes nothing.
+    stream().carry("ping");
+    settle();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("nothing is owed to a page the user has since left: the next page was read when it was opened", () => {
+    pathname = `/applications/${ID}`;
+    document.body.innerHTML = '<form><input name="amount" /></form>';
+    const { rerender } = render(<LiveUpdates />);
+    stream().carry("ready");
+    stream().carry("changed");
+    settle();
+
+    document.body.innerHTML = "";
+    pathname = "/bookings";
+    rerender(<LiveUpdates />);
+    stream().carry("ping");
+    settle();
+
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("goes by the page the user is on when the change arrives, not the one it started on", () => {
     const { rerender } = render(<LiveUpdates />);
     stream().carry("ready");

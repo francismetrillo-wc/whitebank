@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import { getSystemStatus } from "@/lib/api";
+import { systemStatusOnce } from "@/lib/system-status";
 import { editionMark } from "@/lib/edition";
 
 /**
@@ -8,7 +8,7 @@ import { editionMark } from "@/lib/edition";
  * state; the console only repeats it.
  */
 export async function EditionMark() {
-  const mark = editionMark(await getSystemStatus());
+  const mark = editionMark(await systemStatusOnce());
   if (!mark) return null;
   return (
     <Badge

@@ -10,9 +10,12 @@ import { readSessionToken } from "@/lib/session";
  * comes. What the stream carries is "something changed" and nothing about
  * what, so it tells a user nothing their role may not see.
  *
- * A refusal by the API is passed on as its status with no body: no session
- * (401), or no such route because the system is edition 1.0 (404). The
- * browser's EventSource then stops asking.
+ * A refusal by the API is passed on as its status with no body: a session
+ * it no longer accepts (401), a caller it does not admit (403), or no such
+ * route because the system is edition 1.0 (404). Anything else, an API
+ * that cannot be reached included, is answered 502. The browser's
+ * EventSource gives up on any of these; the console's component then tries
+ * again now and then (src/components/live-updates.tsx).
  */
 export async function GET(request: Request): Promise<Response> {
   const token = await readSessionToken();

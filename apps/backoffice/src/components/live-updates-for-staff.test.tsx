@@ -5,7 +5,9 @@ import type { ApiHealth, SystemStatus } from "@/lib/api";
 
 const getSystemStatus = vi.fn<() => Promise<SystemStatus>>();
 const getCurrentUser = vi.fn<() => Promise<unknown>>();
-vi.mock("@/lib/api", () => ({ getSystemStatus }));
+vi.mock("@/lib/system-status", () => ({
+  systemStatusOnce: getSystemStatus,
+}));
 vi.mock("@/lib/session", () => ({ getCurrentUser }));
 vi.mock("@/components/live-updates", () => ({
   LiveUpdates: () => <span data-testid="live-updates" />,

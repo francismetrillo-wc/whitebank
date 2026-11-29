@@ -333,6 +333,24 @@ describe('Changes: announced when committed, and streamed to staff (HTTP, real P
     });
   });
 
+  describe('a stream does not keep the API from stopping', () => {
+    it('an open stream is ended when the application closes, long before its time is up', async () => {
+      const closing = await startEditionTwo({
+        env: { ...outside.env, CHANGE_STREAM_MAX_MS: '60000' },
+      });
+      const { token } = await signIn(closing, STAFF.marco);
+      const stream = await streamFor(token, closing);
+      await stream.waitFor('ready');
+      const started = Date.now();
+
+      await closing.close();
+      await stream.ended;
+
+      expect(Date.now() - started).toBeLessThan(5_000);
+      expect(stream.events.map((one) => one.type)).toEqual(['ready']);
+    });
+  });
+
   // ------------------------------------------------------------ recovering
 
   describe('the listener recovers', () => {

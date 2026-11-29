@@ -34,7 +34,8 @@ const event = (type: string): MessageEvent => ({ type, data: {} });
  * `ready` when it opens, `changed` for each change committed, `ping` now
  * and then so that nothing on the way closes an idle connection. It ends by
  * itself after CHANGE_STREAM_MAX_MS, and the session is checked again when
- * the console opens the next one.
+ * the console opens the next one. It also ends when the application is
+ * closing, so that an open stream never keeps the API from stopping.
  */
 @ApiTags('changes')
 @ApiBearerAuth()
@@ -54,8 +55,13 @@ export class ChangesController {
       this.feed.changes.pipe(map(() => event('changed'))),
       interval(PING_MS).pipe(map(() => event('ping'))),
     ).pipe(
+      // Ended after its time, or when the application is closing,
+      // whichever comes first.
       takeUntil(
-        timer(this.config.get('CHANGE_STREAM_MAX_MS', { infer: true })),
+        merge(
+          timer(this.config.get('CHANGE_STREAM_MAX_MS', { infer: true })),
+          this.feed.closing,
+        ),
       ),
     );
   }

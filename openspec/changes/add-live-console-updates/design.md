@@ -59,7 +59,10 @@ and then tells every stream that something changed, because a change may
 have been committed while nobody was listening.
 
 A pooled connection cannot be used: a notification is delivered to the
-connection that listened, and a pool hands connections back.
+connection that listened, and a pool hands connections back. The
+connection is given five seconds to be made, so that a database that
+accepts and then says nothing does not hold the API's start, and it keeps
+itself alive, so that a connection cut without a word is noticed.
 
 ### D3. Server-sent events
 
@@ -67,7 +70,9 @@ connection that listened, and a pool hands connections back.
 edition 2.0 only (`@EditionTwoOnly()`). It sends `ready` once, `changed`
 for each notification, and `ping` every 25 seconds so that nothing between
 the API and the browser closes an idle connection. It ends after
-`CHANGE_STREAM_MAX_MS` (300000 by default).
+`CHANGE_STREAM_MAX_MS` (300000 by default), and when the application is
+closing: a server waits for its open connections, and a stream left open
+would keep the API from stopping until its time was up.
 
 Server-sent events are one-way, plain HTTP, pass through the console's
 server as a response body, and the browser's `EventSource` connects again

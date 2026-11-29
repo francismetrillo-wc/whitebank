@@ -633,8 +633,9 @@ on his list about a second later. Nothing is asked on a timer. How it
 works:
 
 1. **Lending announces every change, in the transaction that makes it.**
-   Every state change writes its case-history entry in its own transaction,
-   and in edition 2.0 that same transaction issues a PostgreSQL `NOTIFY`.
+   Every change to an application writes its case-history entry in its
+   own transaction, and in edition 2.0 that same transaction issues a
+   PostgreSQL `NOTIFY`.
    The database delivers a notification when its transaction commits and
    discards it otherwise, so a change that is rolled back announces
    nothing, and none commits unannounced. An event raised in the API's own
@@ -811,7 +812,7 @@ Where the tests for each thing are:
 | Edition 2.0: the app's identity, an application from the app by the same rules, the safe-retry key, what the app is told, and that edition 1.0 has none of it | `apps/api/test/channel.e2e-spec.ts`, `apps/api/test/access-matrix.e2e-spec.ts` (every route in both editions) |
 | Edition 2.0: the offer prepared after every kind of approval, its cost the core's quote; an offer that could not be prepared, and prepared again; acceptance on the e-signature service's word alone; the four lines of the checklist; a booking refused until they are met; what the database refuses of an offer | `apps/api/test/offers.e2e-spec.ts`, `apps/api/src/offers/offer-rules.spec.ts`, `apps/api/src/booking/booking-rules-edition-two.spec.ts` |
 | Edition 2.0: the funds released to the account the offer names, credited once whatever is retried; a release to another account, or an account that costs more than was signed, not stored; the loan in what the app is told | `apps/api/test/release.e2e-spec.ts` |
-| Edition 2.0: a committed change is announced and one that is rolled back is not; the stream of changes, who may listen, that it says nothing of what changed, that it ends, and that the listener recovers when its connection is cut; the console's relay and when a page is read again | `apps/api/test/changes.e2e-spec.ts`, `apps/backoffice/src/lib/live.test.ts`, `apps/backoffice/src/app/live/route.test.ts`, `apps/backoffice/src/components/live-updates.test.tsx`, `qa/tests/live.v2.spec.ts` |
+| Edition 2.0: a committed change is announced and one that is rolled back is not; the stream of changes, who may listen, that it says nothing of what changed, that it ends, and that the listener recovers when its connection is cut; the console's relay and when a page is read again | `apps/api/test/changes.e2e-spec.ts`, `apps/backoffice/src/lib/live.test.ts`, `apps/backoffice/src/app/live/route.test.ts`, `apps/backoffice/src/components/live-updates.test.tsx`, `qa/tests/live.v2.spec.ts`, and for edition 1.0 having none of it `qa/tests/live.ui.spec.ts` |
 | The simulated outside services: each one's behaviour, its one-call failure control, and state that survives a restart | `simulated-services/*/test` |
 | The loan microservice relays and decides nothing; the page's own logic, and that no credential is in it | `simulated-borrower-app/*/test` |
 

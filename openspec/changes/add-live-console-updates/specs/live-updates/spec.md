@@ -27,7 +27,9 @@ nothing.
 In edition `2.0` `GET /api/changes` SHALL answer a signed-in staff member
 with a stream of server-sent events: one `ready` event when the stream
 opens, and one `changed` event after each announced change. An event SHALL
-carry no data about the change: its data is an empty object.
+carry no data about the change: its data is an empty object. A `ping`
+event, sent now and then to keep the connection open, SHALL mean nothing
+changed.
 
 #### Scenario: Marco Bautista is told of an application from the app
 - **GIVEN** an edition `2.0` system and Marco Bautista's stream open, its `ready` event received
@@ -43,6 +45,11 @@ carry no data about the change: its data is an empty object.
 - **GIVEN** an edition `2.0` system
 - **WHEN** Paolo Tan, Rina Aquino, Marco Bautista and Ella Reyes each open the stream
 - **THEN** each is answered with status 200, the content type `text/event-stream` and a `ready` event
+
+#### Scenario: A ping changes nothing
+- **GIVEN** Marco Bautista with the Bookings list open
+- **WHEN** his stream carries a `ping` event
+- **THEN** the list is not read again
 
 ### Requirement: The stream is refused like any route
 The stream SHALL be refused before it opens for a caller with no session,
@@ -68,7 +75,8 @@ problem document any route gives.
 ### Requirement: A stream ends and is opened again
 A stream SHALL end by itself after `CHANGE_STREAM_MAX_MS` milliseconds,
 300000 when the variable is unset, so that the session is checked again
-when it is reopened. A value that is not a whole number of at least 100
+when it is reopened, and SHALL end when the API stops, so that an open
+stream never keeps it from stopping. A value that is not a whole number of at least 100
 SHALL stop the API from starting.
 
 #### Scenario: The stream ends after its time
@@ -80,6 +88,11 @@ SHALL stop the API from starting.
 - **GIVEN** Marco Bautista's stream ended, and Marco Bautista signed out
 - **WHEN** the stream is asked for again with the same token
 - **THEN** the answer is status 401
+
+#### Scenario: An open stream ends when the API stops
+- **GIVEN** an edition `2.0` system with `CHANGE_STREAM_MAX_MS` set to 60000, and Marco Bautista's stream open
+- **WHEN** the API is closed
+- **THEN** his stream ends within five seconds, and the API has stopped
 
 #### Scenario: A value that cannot be a time
 - **GIVEN** the configuration with `CHANGE_STREAM_MAX_MS` set to `soon`, to `0` and to `99`
@@ -144,6 +157,16 @@ confirmation, SHALL NOT be refreshed.
 - **GIVEN** Marco Bautista with the Bookings list open, and its stream ended after its time
 - **WHEN** the browser opens the stream again
 - **THEN** the list is read once more, in case something changed in between
+
+#### Scenario: A reading put off for a form is made once the form is gone
+- **GIVEN** Paolo Tan on the page of a draft he is editing, and a change announced while its form was on the page
+- **WHEN** the form is gone from the page and the stream next sends a `ping`
+- **THEN** the page is read again, once
+
+#### Scenario: The relay passes on what the API answered
+- **GIVEN** the console's relay, and an API that answers its stream with status 403, with status 404, with status 500, or not at all
+- **WHEN** the relay is asked for the stream
+- **THEN** it answers 403, 404, 502 and 502, each with no body
 
 #### Scenario: A burst of changes is followed by one reading
 - **GIVEN** Marco Bautista with the Bookings list open

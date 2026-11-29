@@ -21,7 +21,9 @@ import {
  * current page are rendered again from fresh data, and what the browser
  * itself holds (what is typed, where the page is scrolled) stays. Even so,
  * only the lists and an application's page are read again, and not while
- * a form on the page may be being filled in.
+ * a form on the page may be being filled in. A reading put off for a form
+ * is owed, not forgotten: it is made once the form is gone, when the
+ * stream next says it is still there.
  *
  * It renders nothing.
  */
@@ -33,15 +35,24 @@ export function LiveUpdates() {
   // for as long as the console's frame is on the screen, whatever page is
   // in it.
   const now = useRef({ pathname, router });
+  // A change arrived while this page had a form being filled in, and the
+  // page has not been read since.
+  const owed = useRef(false);
   useEffect(() => {
     now.current = { pathname, router };
+    // Another page was just read from fresh data: nothing is owed to it.
+    owed.current = false;
   }, [pathname, router]);
 
   useEffect(() => {
     const refresher = createRefresher(() => {
-      if (refreshesOn(now.current.pathname) && !hasFormBeingFilled(document)) {
-        now.current.router.refresh();
+      if (!refreshesOn(now.current.pathname)) return;
+      if (hasFormBeingFilled(document)) {
+        owed.current = true;
+        return;
       }
+      owed.current = false;
+      now.current.router.refresh();
     });
     let source: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;
@@ -60,6 +71,11 @@ export function LiveUpdates() {
         if (!listeningSinceTheStart) refresher.request();
       });
       stream.addEventListener("changed", () => refresher.request());
+      // The stream says it is still there. Nothing changed, but a reading
+      // that was put off for a form is tried again.
+      stream.addEventListener("ping", () => {
+        if (owed.current) refresher.request();
+      });
       stream.addEventListener("error", () => {
         listeningSinceTheStart = false;
         // After a stream that ended, the browser opens the next by itself.

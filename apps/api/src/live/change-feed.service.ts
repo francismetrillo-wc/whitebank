@@ -17,6 +17,9 @@ export const CHANGE_FEED_CONNECTION = 'whitebank-change-feed';
 /** How long to wait before connecting again after the connection is lost. */
 const RECONNECT_MS = 1_000;
 
+/** How long a connection may take to be made before it counts as lost. */
+const CONNECT_TIMEOUT_MS = 5_000;
+
 /**
  * Hears lending's announcements and passes each on to whoever is listening
  * in this process.
@@ -41,6 +44,7 @@ const RECONNECT_MS = 1_000;
 export class ChangeFeed implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(ChangeFeed.name);
   private readonly announced = new Subject<void>();
+  private readonly ended = new Subject<void>();
   private client: Client | null = null;
   private retry: NodeJS.Timeout | null = null;
   private stopped = false;
@@ -57,6 +61,11 @@ export class ChangeFeed implements OnApplicationBootstrap, OnModuleDestroy {
     return this.announced.asObservable();
   }
 
+  /** One value, when the application is closing: every stream ends then. */
+  get closing(): Observable<void> {
+    return this.ended.asObservable();
+  }
+
   async onApplicationBootstrap(): Promise<void> {
     if (this.edition.hasBorrowerJourney) await this.listen();
   }
@@ -64,6 +73,10 @@ export class ChangeFeed implements OnApplicationBootstrap, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     this.stopped = true;
     if (this.retry) clearTimeout(this.retry);
+    // Open streams are ended first: a server waits for its open
+    // connections before it closes, and a stream would keep it waiting.
+    this.ended.next();
+    this.ended.complete();
     this.announced.complete();
     const client = this.client;
     this.client = null;
@@ -75,6 +88,11 @@ export class ChangeFeed implements OnApplicationBootstrap, OnModuleDestroy {
     const client = new Client({
       connectionString: this.config.get('DATABASE_URL', { infer: true }),
       application_name: CHANGE_FEED_CONNECTION,
+      // A database that accepts the connection and then says nothing does
+      // not hold the start of the API for ever: it is tried again.
+      connectionTimeoutMillis: CONNECT_TIMEOUT_MS,
+      // So that a connection cut without a word is noticed, and replaced.
+      keepAlive: true,
     });
     client.on('notification', (message) => {
       if (message.channel === CHANGE_CHANNEL) this.announced.next();

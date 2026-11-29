@@ -23,7 +23,8 @@ export interface ApiHealth {
 }
 
 export type SystemStatus =
-  { reachable: true; health: ApiHealth } | { reachable: false; reason: string };
+  | { reachable: true; health: ApiHealth }
+  | { reachable: false; reason: string };
 
 /**
  * Address of the API, read when a request arrives and not when the app is
