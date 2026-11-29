@@ -654,7 +654,7 @@ describe('Edition 2.0: bank statements for a referred application (HTTP, real Po
         action: 'STATEMENT_ANALYSIS_UNAVAILABLE',
         actor: { name: 'System' },
         summary:
-          'The customer profile service did not answer, so the bank statements were not analysed. The analysis can be run again.',
+          'The customer profile service gave no answer that could be used, so the bank statements were not analysed. The analysis can be run again.',
         simulated: true,
       });
       // The borrower is told they were received, and nothing more.
@@ -748,6 +748,56 @@ describe('Edition 2.0: bank statements for a referred application (HTTP, real Po
         expect(problem(refused).type).toBe('/problems/wrong-state');
       }
       await runAgain('6f1c2e0a-0000-4000-8000-000000000001').expect(404);
+    });
+
+    /** Scenario: An application that has left review. */
+    it('is not run again once the case has left review: what a recommendation and a decision rested on stays as it was', async () => {
+      const notAnalysed = await joelNotAnalysed();
+      await act(notAnalysed.id, 'recommendation')
+        .send({ ...recommendation, reasonCode: 'RV-NEW-INFORMATION' })
+        .expect(200);
+      const recommended = await open(notAnalysed.id);
+      expect(recommended.status).toBe('RECOMMENDED');
+      // Not offered, and refused if asked for all the same.
+      expect(recommended.statementActions).toEqual({
+        canRequest: false,
+        canRunAnalysis: false,
+      });
+
+      const refused = await runAgain(notAnalysed.id).expect(409);
+
+      expect(problem(refused).type).toBe('/problems/wrong-state');
+      await act(notAnalysed.id, 'approve', 'rina').expect(200);
+      await runAgain(notAnalysed.id).expect(409);
+      const after = await open(notAnalysed.id);
+      expect(after.status).toBe('APPROVED');
+      expect(after.statements?.analysis?.result).toBe('UNAVAILABLE');
+      expect(actions(after)).not.toContain('STATEMENT_ANALYSIS_RECORDED');
+      // No entry claims a status the application was not in.
+      for (const entry of after.history) {
+        if (entry.action.startsWith('STATEMENT_ANALYSIS')) {
+          expect([entry.fromStatus, entry.toStatus]).toEqual([
+            'REFERRED',
+            'REFERRED',
+          ]);
+        }
+      }
+    });
+
+    it('may be run again when an approver has returned the case to review', async () => {
+      const notAnalysed = await joelNotAnalysed();
+      await act(notAnalysed.id, 'recommendation')
+        .send({ ...recommendation, reasonCode: 'RV-NEW-INFORMATION' })
+        .expect(200);
+      await act(notAnalysed.id, 'return', 'rina')
+        .send({ note: 'Please run the statement analysis first.' })
+        .expect(200);
+
+      const application = (await runAgain(notAnalysed.id).expect(200))
+        .body as ApplicationView;
+
+      expect(application.status).toBe('REFERRED');
+      expect(application.statements?.analysis?.result).toBe('CONFIRMED');
     });
 
     it('makes one analysis when it is run again twice at once', async () => {

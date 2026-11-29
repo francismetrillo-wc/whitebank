@@ -128,16 +128,21 @@ waits, and never the analysis or its result.
 When the customer profile service gives no answer that can be used, the
 statements SHALL still be recorded as received, the analysis SHALL be
 recorded as `UNAVAILABLE`, and the application SHALL return to `REFERRED`.
-A loan officer SHALL then be able to run the analysis again: an answer
-SHALL replace `UNAVAILABLE` with the result and add a history entry; no
-answer SHALL be refused with status 503 and
-`/problems/service-unavailable`, record nothing, and be safe to repeat.
-An analysis that was made SHALL NOT be run again.
+A loan officer SHALL then be able to run the analysis again, while the
+application is `REFERRED`: an answer SHALL replace `UNAVAILABLE` with the
+result and add a history entry; no answer SHALL be refused with status 503
+and `/problems/service-unavailable`, record nothing, and be safe to
+repeat. An analysis that was made SHALL NOT be run again. An analysis
+SHALL NOT be run again on an application that has left review, so that
+what a recommendation or a decision rested on stays as it was; if an
+approver returns the application to review, it may be run again then. An
+answer the service gives that cannot be used SHALL be treated as no
+answer.
 
 #### Scenario: The service is down when the statements arrive
 - **GIVEN** Joel Reyes's application, `STATEMENTS_REQUESTED`, and the customer profile service set to an outage
 - **WHEN** the borrower's app reports the statements
-- **THEN** the answer is 200, the application is `REFERRED`, the statements are received, the analysis is `UNAVAILABLE`, and the history has an entry of the action `STATEMENT_ANALYSIS_UNAVAILABLE` that says the service did not answer and the analysis can be run again
+- **THEN** the answer is 200, the application is `REFERRED`, the statements are received, the analysis is `UNAVAILABLE`, and the history has an entry of the action `STATEMENT_ANALYSIS_UNAVAILABLE` that says the service gave no answer that could be used and the analysis can be run again
 
 #### Scenario: Paolo Tan runs it again
 - **GIVEN** that application, and the service answering
@@ -153,6 +158,16 @@ An analysis that was made SHALL NOT be run again.
 - **GIVEN** an application whose analysis is `UNAVAILABLE`
 - **WHEN** Rina Aquino, Marco Bautista, Ella Reyes and the borrower's app each run the analysis again, and it is asked for with no session
 - **THEN** each of the four is refused with status 403, the request with no session with status 401, and the analysis is still `UNAVAILABLE`
+
+#### Scenario: An application that has left review
+- **GIVEN** an application whose analysis is `UNAVAILABLE`, recommended by Paolo Tan, and then approved by Rina Aquino
+- **WHEN** Paolo Tan runs the analysis again, after the recommendation and again after the approval
+- **THEN** each time he is refused with status 409 and `/problems/wrong-state`, the application states that the analysis may not be run again, the analysis is still `UNAVAILABLE`, and the history has no new entry
+
+#### Scenario: Returned to review with no analysis
+- **GIVEN** an application whose analysis is `UNAVAILABLE`, recommended by Paolo Tan and returned to him by Rina Aquino
+- **WHEN** Paolo Tan runs the analysis again
+- **THEN** the answer is 200 and the analysis is `CONFIRMED`
 
 #### Scenario: Nothing to run again
 - **GIVEN** an application whose analysis is `CONFIRMED`, one whose statements are not yet received, and one never asked

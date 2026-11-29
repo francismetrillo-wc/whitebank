@@ -139,7 +139,7 @@ describe("describeStatements", () => {
       tone: "waiting",
       simulated: false,
       explanation:
-        "The customer profile service did not answer, so the statements were not analysed. The analysis can be run again.",
+        "The customer profile service gave no answer that could be used, so the statements were not analysed. The analysis can be run again.",
     });
     expect(facts(request({ analysis: notAvailable }))).toEqual({
       "analysis-declared": "Declared monthly income: ₱56,000.00",

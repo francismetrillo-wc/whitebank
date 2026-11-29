@@ -74,16 +74,20 @@ export function canRequestStatements(
 }
 
 /**
- * Whether the analysis may be run again: by a loan officer, when the
- * statements were received and the service gave no answer that could be
- * used. An analysis that was made is never made again.
+ * Whether the analysis may be run again: by a loan officer, while the
+ * application is still in review, when the statements were received and
+ * the service gave no answer that could be used. An analysis that was made
+ * is never made again, and nothing is added to the evidence of a case that
+ * has moved on to a recommendation, a decision or a booking.
  */
 export function canRunAnalysis(
   role: string,
+  status: ApplicationStatus,
   request: RequestState | null,
 ): boolean {
   return (
     isLoanOfficer(role) &&
+    status === 'REFERRED' &&
     request !== null &&
     request.receivedAt !== null &&
     request.analysisResult === 'UNAVAILABLE'

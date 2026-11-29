@@ -200,9 +200,10 @@ export class StatementService {
   // ------------------------------------------------------- running again
 
   /**
-   * A loan officer runs again an analysis that was not available. An
-   * answer replaces "not available"; no answer records nothing and is
-   * refused with 503, safe to repeat (ADR-005 R11).
+   * A loan officer runs again an analysis that was not available, on an
+   * application still in review. An answer replaces "not available"; no
+   * answer records nothing and is refused with 503, safe to repeat
+   * (ADR-005 R11).
    */
   async runAnalysis(
     applicationId: string,
@@ -212,7 +213,9 @@ export class StatementService {
     const seen = await this.applicationWithCustomer(manager, applicationId);
     if (!seen) throw applicationNotFound();
     const seenRequest = await this.requestOf(manager, applicationId);
-    if (!canRunAnalysis(officer.role, seenRequest)) throw this.nothingToRun();
+    if (!canRunAnalysis(officer.role, seen.status, seenRequest)) {
+      throw this.nothingToRun();
+    }
 
     const asked = await this.ask(seen.customerReference!, seenRequest!.months);
     if (asked.status === 'UNAVAILABLE') throw serviceUnavailable(SERVICE);
@@ -225,9 +228,12 @@ export class StatementService {
       );
       if (!application) throw applicationNotFound();
       const request = await this.requestOf(transaction, applicationId);
-      // Another request made the analysis meanwhile: there is nothing
-      // left to run, and what it recorded stands.
-      if (!canRunAnalysis(officer.role, request)) throw this.nothingToRun();
+      // Another request made the analysis meanwhile, or the application
+      // has left review: there is nothing left to run, and what is
+      // recorded stands.
+      if (!canRunAnalysis(officer.role, application.status, request)) {
+        throw this.nothingToRun();
+      }
 
       const now = this.clock.now();
       const declared = request!.declaredMonthlyIncomeCentavos!;
@@ -303,7 +309,11 @@ export class StatementService {
           latestDecisionIsComplete,
           request,
         ),
-        canRunAnalysis: canRunAnalysis(viewer.role, request),
+        canRunAnalysis: canRunAnalysis(
+          viewer.role,
+          application.status,
+          request,
+        ),
       },
     };
   }
@@ -337,7 +347,12 @@ export class StatementService {
     };
   }
 
-  /** The system's history entry for an analysis, made or not available. */
+  /**
+   * The system's history entry for an analysis, made or not available. It
+   * is only ever written for an application in review: as the statements
+   * are received, which returns it there, or when the analysis is run
+   * again, which is refused in any other status.
+   */
   private async recordAnalysis(
     transaction: EntityManager,
     applicationId: string,
@@ -352,7 +367,7 @@ export class StatementService {
         actor: SYSTEM_ACTOR,
         fromStatus: 'REFERRED',
         toStatus: 'REFERRED',
-        summary: `The ${SERVICE} did not answer, so the bank statements were not analysed. The analysis can be run again.`,
+        summary: `The ${SERVICE} gave no answer that could be used, so the bank statements were not analysed. The analysis can be run again.`,
         simulated: true,
         occurredAt: now,
       });

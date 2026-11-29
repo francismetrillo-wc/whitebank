@@ -104,7 +104,7 @@ function explanationOf(analysis: StatementAnalysis): string {
   const rule = `A declared income may be at most ${analysis.tolerancePercent}% above the statements' average (policy ${analysis.policyVersion}).`;
   switch (analysis.result) {
     case "UNAVAILABLE":
-      return "The customer profile service did not answer, so the statements were not analysed. The analysis can be run again.";
+      return "The customer profile service gave no answer that could be used, so the statements were not analysed. The analysis can be run again.";
     case "CONFIRMED":
       return `The statements bear out the income declared. ${rule}`;
     case "NOT_CONFIRMED":

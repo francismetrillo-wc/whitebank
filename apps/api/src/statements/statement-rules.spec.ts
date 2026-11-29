@@ -131,23 +131,36 @@ describe('who may ask for bank statements, and when', () => {
 });
 
 describe('who may run an analysis again, and when', () => {
-  it('a loan officer, when the statements were received and the analysis was not available', () => {
-    expect(canRunAnalysis('LOAN_OFFICER', received('UNAVAILABLE'))).toBe(true);
+  it('a loan officer, on an application in review, when the statements were received and the analysis was not available', () => {
+    expect(
+      canRunAnalysis('LOAN_OFFICER', 'REFERRED', received('UNAVAILABLE')),
+    ).toBe(true);
   });
 
   /** Scenario: Nothing to run again. */
   it('not an analysis that was made, not before the statements are received, not with no request', () => {
-    expect(canRunAnalysis('LOAN_OFFICER', received('CONFIRMED'))).toBe(false);
-    expect(canRunAnalysis('LOAN_OFFICER', received('NOT_CONFIRMED'))).toBe(
-      false,
-    );
-    expect(canRunAnalysis('LOAN_OFFICER', waiting)).toBe(false);
-    expect(canRunAnalysis('LOAN_OFFICER', null)).toBe(false);
+    for (const request of [
+      received('CONFIRMED'),
+      received('NOT_CONFIRMED'),
+      waiting,
+      null,
+    ]) {
+      expect(canRunAnalysis('LOAN_OFFICER', 'REFERRED', request)).toBe(false);
+    }
+  });
+
+  /** Scenario: An application that has left review. */
+  it('in no status but in review: not once the case is recommended, decided or booked', () => {
+    for (const status of APPLICATION_STATUSES) {
+      expect(
+        canRunAnalysis('LOAN_OFFICER', status, received('UNAVAILABLE')),
+      ).toBe(status === 'REFERRED');
+    }
   });
 
   it("no other role, and not the borrower's app", () => {
     for (const role of [...STAFF_ROLES, 'CHANNEL_APP']) {
-      expect(canRunAnalysis(role, received('UNAVAILABLE'))).toBe(
+      expect(canRunAnalysis(role, 'REFERRED', received('UNAVAILABLE'))).toBe(
         role === 'LOAN_OFFICER',
       );
     }

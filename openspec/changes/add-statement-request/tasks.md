@@ -15,7 +15,7 @@
 - [x] 3.2 The status and its two moves in edition 2.0; the pure rule for the analysis. Verify: unit tests for "Confirmed at exactly ten per cent, not above it", "Fewer months than were asked for", and the moves of each edition.
 - [x] 3.3 `POST /api/applications/:id/statement-request`. Verify: HTTP-level tests for the seven scenarios of its requirement.
 - [x] 3.4 `POST /api/channel/applications/:id/statements`. Verify: HTTP-level tests for the ten scenarios of its requirement and for "The service is down when the statements arrive", against the customer profile service started as a process; the channel-intake scenario "The borrower status follows the application" with the sixth word.
-- [x] 3.5 `POST /api/applications/:id/statement-analysis`. Verify: HTTP-level tests for "Paolo Tan runs it again", "Still no answer", "Only a loan officer may run it again" and "Nothing to run again".
+- [x] 3.5 `POST /api/applications/:id/statement-analysis`. Verify: HTTP-level tests for "Paolo Tan runs it again", "Still no answer", "Only a loan officer may run it again", "An application that has left review", "Returned to review with no analysis" and "Nothing to run again".
 - [x] 3.6 Edition 1.0: Verify: HTTP-level test "The routes are not found in edition 1.0"; the access matrix and the README test pass with the three routes' rows.
 
 ## 4. The console
