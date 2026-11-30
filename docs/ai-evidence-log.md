@@ -3172,6 +3172,52 @@ twice: once on the run steps, once on the walk-through.
   co-author line. The line is the main session's and was left.
 - The last commit, which makes these corrections, was not reviewed again.
 
+## 2026-11-30 · A technical documentation, in one file at the root
+
+**What was asked.** The engineer asked whether the repository had technical
+documentation. The answer was yes, in parts: the README, five decision
+records, the specifications and the manual test guide, with no one document
+that explains how the system is built. The engineer then asked: "We need a
+technical documentation and put it on our root, before commiting i want to
+read it first". The submission form has a required field for it.
+
+**Produced.** One document, `TECHNICAL-DOCUMENTATION.md`, and two pointers
+to it from the README (under "What this build is" and in "Layout"). No code
+changed. Its fifteen sections: the system at a glance, one loan end to end,
+the decisions, the lending API, the data model and what the database
+enforces, the life of an application, the mechanisms (decision, review,
+booking, offer and signature, release of funds, bank statements, live
+updates), security, the external services and how to replace a simulator,
+the console, the borrower's app and loan microservice, configuration,
+testing, how a change is made, and the known limits. It was written from
+the code, the decision records and the specifications, and it names the
+files it describes.
+
+**Independent checks.**
+- Before the engineer read it, two new sessions that had not written it
+  each read the whole document against the code. Neither found a false
+  statement. Between them they asked for things a new reader would miss: a
+  table of the terms the document uses, who calls whom in edition 2.0 in words as well
+  as in the diagram, and three limits that were not stated (the system has
+  not been load tested, has no metrics or alerting, and has no retention
+  policy for its records). All were added.
+- Those additions were not read again by a separate session before this
+  pull request; its two reviews are the second reading.
+- The engineer asked to read it before it was committed, and then asked
+  for it to be pushed to `main`.
+- The two reviews of this pull request, by agents that did not write the
+  document, are recorded on the pull request.
+
+**Verified, and not.**
+- Every relative link in the document was checked by a script to point at
+  a file or folder that exists.
+- The test counts in section 13 are those of the QA pass at `1e8196f`
+  (29 November 2026: 3,536 tests, all passed). `main` has changed since
+  only in documents, so no new pass was run for this change.
+- The diagrams are drawn in text by the agent. They were checked against
+  the compose file and the code by the reviewers, not generated from them,
+  so they can fall behind the code if a service is added.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
