@@ -12,8 +12,8 @@ the Compose plugin. Node and pnpm are not needed to run it, and there is no
 
 1. **Start Docker** and wait until it is running.
 
-2. **Clone the repository** and go into it. The repository is private:
-   clone with a GitHub account that has been given access.
+2. **Clone the repository** and go into it. The repository is public, so
+   no GitHub account is needed.
 
    ```bash
    git clone https://github.com/francismetrillo-wc/whitebank.git

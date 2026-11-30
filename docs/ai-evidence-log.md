@@ -3226,6 +3226,61 @@ files it describes.
   the compose file and the code by the reviewers, not generated from them,
   so they can fall behind the code if a service is added.
 
+## 2026-11-30 · The repository made public, and `main` protected
+
+**What was asked.** The engineer asked how to make the repository public
+so that the judges can open it. Told how, the engineer asked for one thing
+to be done first: "I want our main to be protected, people cannot commit
+directly to main and I should be the only one that can merge to main on a
+pr".
+
+**What was found.** GitHub does not allow branch protection on a private
+repository under a free personal account: both the rulesets and the branch
+protection settings answered that it needs a paid plan or a public
+repository. So the protection could not come first. The agent said so, and
+that making the repository public gives nobody the right to write to it,
+and asked. The engineer said yes to making it public and protecting it at
+once.
+
+The agent had also told the engineer that judges could be invited to the
+private repository "with read access". That was wrong: on a personal
+account every collaborator can write, and there is no read-only role. It
+was corrected in the same conversation, before anybody was invited.
+
+**Produced.**
+- The repository is public. Before the change, the whole history was
+  searched for private keys, access tokens of the common kinds, machine
+  paths and email addresses. The only match was the author's address on
+  the commits, which a public repository shows.
+- Two rulesets on `main`. The first has no exception for anyone: a pull
+  request is required, CI's `check` job must have passed, and the branch
+  cannot be force-pushed or deleted. The second lets nobody update `main`
+  except the repository's owner, and the owner only by merging a pull
+  request.
+- Documents: the README's clone step said the repository was private, and
+  now says it is public; the technical documentation's section 14 states
+  what GitHub enforces on `main`.
+
+**Verified, and not.**
+- Signed out, the repository's page and its README both answered 200.
+- A direct push of an empty commit to `main`, as the owner, was refused
+  with all three reasons: the branch is protected, changes must come
+  through a pull request, and the `check` job is expected. The commit was
+  discarded.
+- This pull request is the first to be merged under the rules; how the
+  merge went is recorded on it.
+- Not tested: that a second person with write access is refused a merge.
+  There is no second person. It rests on the rule as GitHub states it.
+  The rule names the admin role, not a person: on a personal account that
+  is the owner alone.
+- The rules bind pushes and merges. The owner can still change or remove
+  the rulesets themselves.
+- The pull request's two reviews, by agents that did not write it, found
+  no blocker. One read the two rulesets from GitHub and found every
+  statement about them supported.
+- Not tested: that a pull request with a failed `check` cannot be merged.
+  No such pull request was made for the purpose.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
