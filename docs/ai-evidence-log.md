@@ -3085,6 +3085,49 @@ at the console: the word is in the page's health answer and one line in
 its log. The commit after the QA pass changes documents only: this entry,
 the report, one scenario's wording and the archived change.
 
+## 2026-11-30 · The README begins with how to run it
+
+**What was asked.** The engineer asked for the steps to run the app from a
+new clone, and then: "Are all of these in the README? All of these should
+be on the very top of the README so that our judges can run our app".
+
+**What was found.** Most of it was in the README, but not first and not in
+one place. "Run it" came after three paragraphs of introduction. The
+command, the addresses and the reset were there. The staff users were in
+the next section. How to tell that the stack is ready, the borrower's app
+needing no password and `localhost` as written were several hundred lines
+down. Four things were not in the README at all: the clone step, that no
+`.env` file is needed, how to stop without losing data, and that a second
+copy on one machine shares the first one's containers.
+
+**Produced.** Documents only: the README and this entry.
+- "Run it" is now directly under the one-paragraph description, as seven
+  numbered steps: start Docker, clone, the one command, wait until ready,
+  open, sign in, walk through. Then stopping, starting again, what to do
+  if it does not start, and every address.
+- The introduction (status, the two editions, everything simulated) moved
+  below it, word for word, under "What this build is".
+- The table of staff users moved up into step 6. "Sign in" points to it.
+- No command, address or figure changed. The tests that read the README
+  (the API's route table, its refusal types, its reason codes, and the
+  fraud check's command) read parts that did not move.
+
+**Verified, and not.**
+- That a new clone starts with one command and nothing else set up is
+  shown by the `qa` job on GitHub, which checks the repository out on a
+  machine that has never seen it and starts the stack. It passed on
+  `main` at `8770421`. The job starts the stack with
+  `docker compose up --build -d --wait`, not the README's command in the
+  foreground; the difference is only whether the terminal stays attached.
+- The agent began a timed build from a new clone on the engineer's
+  machine, to put a number on the first run. Docker stopped on that
+  machine a second in, for a reason the agent does not know, and the
+  build did not run. The README therefore says the first run "is the slow
+  one" and gives no number. The manual test guide's "about a minute the
+  first time" is older, was not measured again and was left as it is.
+- `pnpm qa` was not run again: nothing it tests changed. CI's `check` job
+  runs the tests that read the README.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs

@@ -4,6 +4,117 @@ A personal loan from application to booking, for bank staff: application
 capture, automated credit decision, referral review, approval within an
 authority limit, and booking into a simulated core banking service.
 
+## Run it
+
+Docker is the only thing to install: Docker Desktop, or Docker Engine with
+the Compose plugin. Node and pnpm are not needed to run it, and there is no
+`.env` file to make.
+
+1. **Start Docker** and wait until it is running.
+
+2. **Clone the repository** and go into it. The repository is private:
+   clone with a GitHub account that has been given access.
+
+   ```bash
+   git clone https://github.com/francismetrillo-wc/whitebank.git
+   cd whitebank
+   ```
+
+3. **Start everything** with one command. The first run builds the images,
+   so it is the slow one.
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Each API applies pending database migrations and seeds the demo data
+   when it starts. Nothing else has to be set up.
+
+4. **Wait until it is ready.** Open http://localhost:4002/health and reload
+   until it answers with `"preparedApplication":"made"`. The services of
+   edition 2.0 are up by then, and
+   [the application the stack starts with](#edition-20-the-borrowers-journey)
+   is in the loan officer's work queue. On a later start with the same data
+   it says `"already there"`. If a console does not answer yet, give it a
+   few seconds.
+
+5. **Open it.** Use `localhost` as written, not `127.0.0.1`.
+
+   | What | Where |
+   |---|---|
+   | Staff console, edition 2.0 | http://localhost:4000 |
+   | Borrower's app (a web page that stands for it), edition 2.0 | http://localhost:4002 |
+   | Staff console, edition 1.0 | http://localhost:3000 |
+
+6. **Sign in to a console.** Five staff users are seeded, all synthetic.
+   The password of every one is `whitebank-demo`, and the sign-in page
+   lists them.
+
+   | User | Username | Role |
+   |---|---|---|
+   | Paolo Tan | `paolo.tan` | Loan officer |
+   | Rina Aquino | `rina.aquino` | Approver, authority limit ₱1,000,000 |
+   | Ben Castro | `ben.castro` | Approver, authority limit ₱250,000 |
+   | Marco Bautista | `marco.bautista` | Loan operations |
+   | Ella Reyes | `ella.reyes` | Loan operations supervisor |
+
+   The borrower's app has no password. It opens with Maria Santos signed
+   in, and "Signed in as" switches to the other seeded customers.
+
+7. **Walk through it.** The two main flows, step by step, are under
+   [Edition 2.0](#edition-20-the-borrowers-journey) ("The two flows, start
+   to finish"). Every flow, with the failures and their retries, is in
+   [docs/manual-test-guide.md](docs/manual-test-guide.md).
+
+**Stopping.** Press Ctrl+C in the terminal, or run `docker compose down`.
+The data is kept, and the next `docker compose up --build` continues from
+it.
+
+**Starting again.** Applications and their histories are permanent: nothing
+in the system deletes them, and the database refuses to. To go back to the
+seeded data alone, in both systems and in the simulated services that keep
+state, remove the volumes with the containers and start again:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
+**If it does not start.**
+
+- **A port is taken.** Ports 3000, 3001, 4000 to 4006, 5432 and 5442 have
+  to be free. If PostgreSQL already uses 5432 on your machine, start with
+  `DB_PORT=5433 docker compose up --build` (`DB_V2_PORT` does the same for
+  the second database).
+- **Another copy is on the same machine.** The Compose project is named
+  `whitebank` whatever the folder is called, so a second copy uses the
+  first one's containers and data. Run one copy at a time.
+
+**Every address.** The two systems share nothing: each has its own
+PostgreSQL.
+
+| Edition | What | Where |
+|---|---|---|
+| 1.0 | Staff console | http://localhost:3000 |
+| 1.0 | API health | http://localhost:3001/api/health |
+| 1.0 | API reference (local run only) | http://localhost:3001/api/docs |
+| 2.0 | Staff console | http://localhost:4000 |
+| 2.0 | API health | http://localhost:4001/api/health |
+| 2.0 | API reference (local run only) | http://localhost:4001/api/docs |
+| 2.0 | Borrower's app (simulated) | http://localhost:4002 |
+| 2.0 | Loan microservice | http://localhost:4003/health |
+| 2.0 | Customer profile service | http://localhost:4004/health |
+| 2.0 | Fraud check | http://localhost:4005/health |
+| 2.0 | E-signature service | http://localhost:4006/health |
+
+This is a run for your own machine. It uses a known demo password, shows it
+on the sign-in page and serves the API reference without a session, so
+`docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
+hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
+`DEMO_PASSWORD_HINT`, `APP_ENV=demo` and HTTPS.
+
+## What this build is
+
 **Status.** Both flows run from application to booking: an application
 approved automatically, and one referred, recommended on, approved by an
 approver and booked. Built: the foundation (API, staff console, database,
@@ -33,62 +144,11 @@ API; the systems edition 2.0 adds are simulators that run beside it. All of
 them are in this repository. No real provider is ever called, and all data
 is synthetic.
 
-## Run it
-
-Requires Docker.
-
-```bash
-docker compose up --build
-```
-
-| Edition | What | Where |
-|---|---|---|
-| 1.0 | Staff console | http://localhost:3000 |
-| 1.0 | API health | http://localhost:3001/api/health |
-| 1.0 | API reference (local run only) | http://localhost:3001/api/docs |
-| 2.0 | Staff console | http://localhost:4000 |
-| 2.0 | API health | http://localhost:4001/api/health |
-| 2.0 | API reference (local run only) | http://localhost:4001/api/docs |
-| 2.0 | Borrower's app (simulated) | http://localhost:4002 |
-| 2.0 | Loan microservice | http://localhost:4003/health |
-| 2.0 | Customer profile service | http://localhost:4004/health |
-| 2.0 | Fraud check | http://localhost:4005/health |
-| 2.0 | E-signature service | http://localhost:4006/health |
-
-Each API applies pending database migrations and seeds the demo data when
-it starts. The two systems share nothing: each has its own PostgreSQL. The
-ports above, 5432 and 5442 have to be free; if PostgreSQL already uses 5432
-on your machine, start with `DB_PORT=5433 docker compose up --build`
-(`DB_V2_PORT` does the same for the second database).
-
-**Starting again.** Applications and their histories are permanent: nothing
-in the system deletes them, and the database refuses to. To go back to the
-seeded data alone, in both systems and in the simulated services that keep
-state, remove the volumes with the containers and start again:
-
-```bash
-docker compose down -v
-docker compose up --build
-```
-
-This is a run for your own machine. It uses a known demo password, shows it
-on the sign-in page and serves the API reference without a session, so
-`docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
-hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
-`DEMO_PASSWORD_HINT`, `APP_ENV=demo` and HTTPS.
-
 ### Sign in
 
 Five staff users are seeded. All are synthetic. In the local run they share
-the demo password `whitebank-demo`, and the sign-in page lists them.
-
-| User | Username | Role |
-|---|---|---|
-| Paolo Tan | `paolo.tan` | Loan officer |
-| Rina Aquino | `rina.aquino` | Approver, authority limit ₱1,000,000 |
-| Ben Castro | `ben.castro` | Approver, authority limit ₱250,000 |
-| Marco Bautista | `marco.bautista` | Loan operations |
-| Ella Reyes | `ella.reyes` | Loan operations supervisor |
+the demo password `whitebank-demo`, and the sign-in page lists them. They
+are in the table under [Run it](#run-it).
 
 There are two approvers so that an authority limit can actually be exceeded
 (a personal loan is at most ₱500,000), and a loan operations user and a
