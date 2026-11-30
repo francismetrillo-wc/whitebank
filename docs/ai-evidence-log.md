@@ -3229,9 +3229,10 @@ files it describes.
 ## 2026-11-30 · The repository made public, and `main` protected
 
 **What was asked.** The engineer asked how to make the repository public
-so that the judges can open it, and then, before that: "I want our main to
-be protected, people cannot commit directly to main and I should be the
-only one that can merge to main on a pr".
+so that the judges can open it. Told how, the engineer asked for one thing
+to be done first: "I want our main to be protected, people cannot commit
+directly to main and I should be the only one that can merge to main on a
+pr".
 
 **What was found.** GitHub does not allow branch protection on a private
 repository under a free personal account: both the rulesets and the branch
@@ -3270,6 +3271,13 @@ was corrected in the same conversation, before anybody was invited.
   merge went is recorded on it.
 - Not tested: that a second person with write access is refused a merge.
   There is no second person. It rests on the rule as GitHub states it.
+  The rule names the admin role, not a person: on a personal account that
+  is the owner alone.
+- The rules bind pushes and merges. The owner can still change or remove
+  the rulesets themselves.
+- The pull request's two reviews, by agents that did not write it, found
+  no blocker. One read the two rulesets from GitHub and found every
+  statement about them supported.
 - Not tested: that a pull request with a failed `check` cannot be merged.
   No such pull request was made for the purpose.
 
