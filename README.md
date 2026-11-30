@@ -36,9 +36,10 @@ the Compose plugin. Node and pnpm are not needed to run it, and there is no
    edition 2.0 are up by then, and
    [the application the stack starts with](#edition-20-the-borrowers-journey)
    is in the loan officer's work queue. On a later start with the same data
-   it says `"already there"`. While it says `"pending"`, wait. If a staff
-   console does not answer yet, give it a few seconds: the consoles start
-   on their own.
+   it says `"already there"`. While it says `"pending"`, wait. If it says
+   `"not made"`, the reason is one line of
+   `docker compose logs borrower-app`. If a staff console does not answer
+   yet, give it a few seconds: the consoles start on their own.
 
 5. **Open it.** Use `localhost` as written, not `127.0.0.1`.
 
@@ -92,29 +93,6 @@ docker compose up --build
   `whitebank` whatever the folder is called, so a second copy uses the
   first one's containers and data. Run one copy at a time.
 
-**Every address.** The two systems share nothing: each has its own
-PostgreSQL.
-
-| Edition | What | Where |
-|---|---|---|
-| 1.0 | Staff console | http://localhost:3000 |
-| 1.0 | API health | http://localhost:3001/api/health |
-| 1.0 | API reference (local run only) | http://localhost:3001/api/docs |
-| 2.0 | Staff console | http://localhost:4000 |
-| 2.0 | API health | http://localhost:4001/api/health |
-| 2.0 | API reference (local run only) | http://localhost:4001/api/docs |
-| 2.0 | Borrower's app (simulated) | http://localhost:4002 |
-| 2.0 | Loan microservice | http://localhost:4003/health |
-| 2.0 | Customer profile service | http://localhost:4004/health |
-| 2.0 | Fraud check | http://localhost:4005/health |
-| 2.0 | E-signature service | http://localhost:4006/health |
-
-This is a run for your own machine. It uses a known demo password, shows it
-on the sign-in page and serves the API reference without a session, so
-`docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
-hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
-`DEMO_PASSWORD_HINT`, `APP_ENV=demo` and HTTPS.
-
 ## Walk through it: F1, F2 and one failure
 
 F1 and F2 are the first two flows of the PRD. Both run in edition 2.0. Use
@@ -162,7 +140,8 @@ The numbers in brackets are the boxes of the PRD's picture of F2.
    [Edition 2.0](#edition-20-the-borrowers-journey)), because the PRD's F2
    begins with his case already referred. In the app, as **Joel Reyes**
    (savings account ending 7356, ₱8,120.40), it reads **Received**; the
-   page never says why.
+   page never says why. If his application was already taken further,
+   apply as him again in the app, for ₱200,000 over 36 months.
 2. **Console, as `paolo.tan`** [01, 02]. Open his case from the **Work
    queue**. It is **Referred for review**: score 612, reason
    `R-THIN-FILE`, recommended terms ₱100,000.00. Leave this page open.
@@ -207,8 +186,8 @@ then starts where F1 left it.
 2. **Console, as `marco.bautista`.** Open the application from
    **Bookings**. Press **Submit for booking**, then **Confirm and submit
    for booking**. It is **Awaiting booking check**.
-3. **Console, as `ella.reyes`.** Open **Simulation**. On **Core banking**
-   press **Fail the next call: timeout**. Every page now says that a
+3. **Console, as `ella.reyes`.** Open **Simulation**. On **Core banking
+   service** press **Fail the next call: timeout**. Every page now says that a
    failure is armed. Do this step here and not earlier: a failure is used
    up by the service's next call, and preparing the offer in step 1 calls
    core banking too.
@@ -224,6 +203,30 @@ then starts where F1 left it.
 Every other flow, each failure with its retry, and what this build shows
 of each of the PRD's eight flows are in
 [docs/manual-test-guide.md](docs/manual-test-guide.md).
+
+## Every address
+
+The two systems share nothing: each has its own PostgreSQL.
+
+| Edition | What | Where |
+|---|---|---|
+| 1.0 | Staff console | http://localhost:3000 |
+| 1.0 | API health | http://localhost:3001/api/health |
+| 1.0 | API reference (local run only) | http://localhost:3001/api/docs |
+| 2.0 | Staff console | http://localhost:4000 |
+| 2.0 | API health | http://localhost:4001/api/health |
+| 2.0 | API reference (local run only) | http://localhost:4001/api/docs |
+| 2.0 | Borrower's app (simulated) | http://localhost:4002 |
+| 2.0 | Loan microservice | http://localhost:4003/health |
+| 2.0 | Customer profile service | http://localhost:4004/health |
+| 2.0 | Fraud check | http://localhost:4005/health |
+| 2.0 | E-signature service | http://localhost:4006/health |
+
+This is a run for your own machine. It uses a known demo password, shows it
+on the sign-in page and serves the API reference without a session, so
+`docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
+hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
+`DEMO_PASSWORD_HINT`, `APP_ENV=demo` and HTTPS.
 
 ## What this build is
 

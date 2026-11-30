@@ -3107,8 +3107,9 @@ the F1, F2 and 1 failure flow below the how to run our app in our readme".
 guide and this entry.
 - "Run it" is now directly under the one-paragraph description, as seven
   numbered steps: start Docker, clone, the one command, wait until ready,
-  open, sign in, walk through. Then stopping, starting again, what to do
-  if it does not start, and every address.
+  open, sign in, walk through. Then stopping, starting again and what to
+  do if it does not start. The table of every address, with the note
+  that this run is for one's own machine, follows the walk-through.
 - The introduction (status, the two editions, everything simulated) moved
   below it, word for word, under "What this build is".
 - The table of staff users moved up into step 6. "Sign in" points to it.
@@ -3118,9 +3119,10 @@ guide and this entry.
   bank-statement steps, which the README's walk-through had only pointed
   to. The failure is core banking not answering when the booking is
   checked, then the retry: the first case of the manual guide's Flow 9.
-  Every figure, button and status in the section is one a browser test
-  already checks, or the manual guide already states; the labels were
-  matched against the code.
+  The figures and statuses are those the browser tests check or the
+  manual guide states. The failure's steps begin in the app, as the
+  guide's do; its browser test captures the application in the console,
+  so that exact sequence is the guide's, not one test's.
 - No command, address or figure changed. The tests that read the README
   (the API's route table, its refusal types, its reason codes, and the
   fraud check's command) read parts that did not move.
@@ -3146,6 +3148,29 @@ guide and this entry.
   `1e8196f` and in GitHub's `qa` job on `main`.
 - `pnpm qa` was not run again: nothing it tests changed. CI's `check` job
   runs the tests that read the README.
+
+**Independent checks.** Two agents that wrote none of it, each asked
+twice: once on the run steps, once on the walk-through.
+- Neither found a blocker on either look.
+- The first look's notes, acted on: say to leave the terminal open; say
+  what to do while the health answer is `pending`; the consoles are not in
+  the chain that the health answer waits for, so the README says they
+  start on their own; and the guide's unmeasured "about a minute".
+- The second look caught a wrong label. The agent had written "On **Core
+  banking** press ...", taking the name from the manual guide, and had
+  written in this entry that the labels were matched against the code. It
+  had matched most and not that one: the Simulation screen says "Core
+  banking service". The reviewer said it had not confirmed the label and
+  asked for it to be checked; the agent then read
+  `apps/backoffice/src/lib/simulation.ts` and corrected the README and
+  this entry.
+- Also from the second look: the hint to apply as Joel Reyes again had
+  been lost in the move and is back; `not made` now has a line; and the
+  table of every address moved below the walk-through, so that the flows
+  come straight after the run steps.
+- One reviewer, itself running on another model, noted the commit's
+  co-author line. The line is the main session's and was left.
+- The last commit, which makes these corrections, was not reviewed again.
 
 ## Tools and limitations
 
