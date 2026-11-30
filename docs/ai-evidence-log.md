@@ -3100,7 +3100,11 @@ down. Four things were not in the README at all: the clone step, that no
 `.env` file is needed, how to stop without losing data, and that a second
 copy on one machine shares the first one's containers.
 
-**Produced.** Documents only: the README and this entry.
+While the first version was under review the engineer added: "Also I need
+the F1, F2 and 1 failure flow below the how to run our app in our readme".
+
+**Produced.** Documents only: the README, one line of the manual test
+guide and this entry.
 - "Run it" is now directly under the one-paragraph description, as seven
   numbered steps: start Docker, clone, the one command, wait until ready,
   open, sign in, walk through. Then stopping, starting again, what to do
@@ -3108,6 +3112,15 @@ copy on one machine shares the first one's containers.
 - The introduction (status, the two editions, everything simulated) moved
   below it, word for word, under "What this build is".
 - The table of staff users moved up into step 6. "Sign in" points to it.
+- Directly under "Run it" is a new section, "Walk through it: F1, F2 and
+  one failure". F1 and F2 were already in the README, under Edition 2.0;
+  they moved up, and that place now points to them. F2 gained the three
+  bank-statement steps, which the README's walk-through had only pointed
+  to. The failure is core banking not answering when the booking is
+  checked, then the retry: the first case of the manual guide's Flow 9.
+  Every figure, button and status in the section is one a browser test
+  already checks, or the manual guide already states; the labels were
+  matched against the code.
 - No command, address or figure changed. The tests that read the README
   (the API's route table, its refusal types, its reason codes, and the
   fraud check's command) read parts that did not move.
@@ -3123,8 +3136,14 @@ copy on one machine shares the first one's containers.
   machine, to put a number on the first run. Docker stopped on that
   machine a second in, for a reason the agent does not know, and the
   build did not run. The README therefore says the first run "is the slow
-  one" and gives no number. The manual test guide's "about a minute the
-  first time" is older, was not measured again and was left as it is.
+  one" and gives no number. The manual test guide said "about a minute
+  the first time", which nobody had measured since; it now says the same
+  as the README.
+- Nobody followed the new section by hand in a browser for this change:
+  Docker was not running. Its steps are those of `journey.v2.spec.ts`,
+  `statements.v2.spec.ts` and `console.v2.spec.ts` ("core banking times
+  out when the booking is checked"), which passed in the QA pass at
+  `1e8196f` and in GitHub's `qa` job on `main`.
 - `pnpm qa` was not run again: nothing it tests changed. CI's `check` job
   runs the tests that read the README.
 

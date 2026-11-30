@@ -8,7 +8,7 @@ one that is known to pass.
 ## Before you start
 
 ```bash
-docker compose up --build        # both systems; about a minute the first time
+docker compose up --build        # both systems; the first run builds the images and is the slow one
 ```
 
 | | Edition 1.0 | Edition 2.0 |
