@@ -587,6 +587,12 @@ It is merged only when CI is green and neither review has an open blocker.
 [AGENTS.md](AGENTS.md) has the full process, where each kind of change
 goes, and the rules that are not negotiable.
 
+GitHub enforces part of this on `main`, by two rulesets. Nobody can push to
+it directly, the owner included: a change arrives through a pull request,
+and only once CI's `check` job has passed on it. Only the repository's
+owner can merge one. `main` cannot be force-pushed or deleted. The reviews
+are a rule of the process, not one GitHub checks.
+
 ## 15. Known limits
 
 Stated where they apply, and gathered in the README under
