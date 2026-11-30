@@ -3213,7 +3213,15 @@ files it describes.
   a file or folder that exists.
 - The test counts in section 13 are those of the QA pass at `1e8196f`
   (29 November 2026: 3,536 tests, all passed). `main` has changed since
-  only in documents, so no new pass was run for this change.
+  only in documents and specifications, so no new pass was run for this
+  change.
+- The pull request's two reviews found no blocker. Three sentences were
+  made exact after them: F1 skips steps 3 to 6 of the end-to-end table,
+  not 3 to 5, because nobody approves it; loan accounts, instalments and
+  disbursements refuse every change, not only some fields; and an approver
+  sees a case once it has a recommendation, which includes one returned to
+  the officer afterwards. Each was checked against the code by the agent
+  before it was changed.
 - The diagrams are drawn in text by the agent. They were checked against
   the compose file and the code by the reviewers, not generated from them,
   so they can fall behind the code if a service is added.

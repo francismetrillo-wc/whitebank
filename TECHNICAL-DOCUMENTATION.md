@@ -109,7 +109,8 @@ docs/                      decisions, guides, the test report, the evidence log
 
 F2 in edition 2.0, across every system. Each step names who starts it,
 which system does the work, and the status the application has afterwards.
-F1 is the same without steps 3 to 5.
+F1 is the same without steps 3 to 6: step 2 ends at `AUTO_APPROVED`, and
+lending prepares the offer in that same request.
 
 | # | Who starts it | What happens | Status after |
 |---|---|---|---|
@@ -209,10 +210,12 @@ application's code cannot break it:
 
 - `case_history` and `decision_records` are append-only. Triggers refuse
   an update, a delete and a truncate.
-- Recommendations, bookings, loan accounts, instalments, disbursements,
-  offers and statement requests are permanent: triggers refuse a delete,
-  and refuse a change to the fields that must not change (a booking's key,
-  terms and maker; an offer's cost and receiving account).
+- Loan accounts, instalments and disbursements are written once: triggers
+  refuse every update, delete and truncate.
+- Recommendations, bookings, offers and statement requests are permanent:
+  triggers refuse a delete, and refuse a change to the fields that must
+  not change (a booking's key, terms and maker; an offer's cost and
+  receiving account).
 - One application has at most one booking, one loan account and one
   disbursement, each by a unique constraint.
 - A recommendation whose maker also decided it, and a booking whose maker
@@ -327,7 +330,7 @@ service, and the decision can be run again.
 - Whoever made a recommendation cannot act on it. The API compares user
   ids, and a database constraint refuses the row.
 - An approver cannot change the terms, and sees an application only once
-  it has been recommended. Before that it is answered as not found.
+  it has a recommendation. Before that it is answered as not found.
 
 ### 7.3 Booking
 
