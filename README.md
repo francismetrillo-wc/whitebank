@@ -4,6 +4,232 @@ A personal loan from application to booking, for bank staff: application
 capture, automated credit decision, referral review, approval within an
 authority limit, and booking into a simulated core banking service.
 
+## Run it
+
+Docker is the only thing to install: Docker Desktop, or Docker Engine with
+the Compose plugin. Node and pnpm are not needed to run it, and there is no
+`.env` file to make.
+
+1. **Start Docker** and wait until it is running.
+
+2. **Clone the repository** and go into it. The repository is private:
+   clone with a GitHub account that has been given access.
+
+   ```bash
+   git clone https://github.com/francismetrillo-wc/whitebank.git
+   cd whitebank
+   ```
+
+3. **Start everything** with one command. The first run builds the images,
+   so it is the slow one.
+
+   ```bash
+   docker compose up --build
+   ```
+
+   Each API applies pending database migrations and seeds the demo data
+   when it starts. Nothing else has to be set up. Leave this terminal
+   open: the stack runs in it. The next steps are in a browser.
+
+4. **Wait until it is ready.** Open http://localhost:4002/health and reload
+   until it answers with `"preparedApplication":"made"`. The services of
+   edition 2.0 are up by then, and
+   [the application the stack starts with](#edition-20-the-borrowers-journey)
+   is in the loan officer's work queue. On a later start with the same data
+   it says `"already there"`. While it says `"pending"`, wait. If it says
+   `"not made"`, the reason is one line of
+   `docker compose logs borrower-app`. If a staff console does not answer
+   yet, give it a few seconds: the consoles start on their own.
+
+5. **Open it.** Use `localhost` as written, not `127.0.0.1`.
+
+   | What | Where |
+   |---|---|
+   | Staff console, edition 2.0 | http://localhost:4000 |
+   | Borrower's app (a web page that stands for it), edition 2.0 | http://localhost:4002 |
+   | Staff console, edition 1.0 | http://localhost:3000 |
+
+6. **Sign in to a console.** Five staff users are seeded, all synthetic.
+   The password of every one is `whitebank-demo`, and the sign-in page
+   lists them.
+
+   | User | Username | Role |
+   |---|---|---|
+   | Paolo Tan | `paolo.tan` | Loan officer |
+   | Rina Aquino | `rina.aquino` | Approver, authority limit ₱1,000,000 |
+   | Ben Castro | `ben.castro` | Approver, authority limit ₱250,000 |
+   | Marco Bautista | `marco.bautista` | Loan operations |
+   | Ella Reyes | `ella.reyes` | Loan operations supervisor |
+
+   The borrower's app has no password. On a first visit it opens with
+   Maria Santos signed in, and "Signed in as" switches to the other seeded
+   customers.
+
+7. **Walk through it.** The next section,
+   [Walk through it](#walk-through-it-f1-f2-and-one-failure), has the two
+   main flows and one failure, step by step.
+
+**Stopping.** Press Ctrl+C in the terminal, or run `docker compose down`.
+The data is kept, and the next `docker compose up --build` continues from
+it.
+
+**Starting again.** Applications and their histories are permanent: nothing
+in the system deletes them, and the database refuses to. To go back to the
+seeded data alone, in both systems and in the simulated services that keep
+state, remove the volumes with the containers and start again:
+
+```bash
+docker compose down -v
+docker compose up --build
+```
+
+**If it does not start.**
+
+- **A port is taken.** Ports 3000, 3001, 4000 to 4006, 5432 and 5442 have
+  to be free. If PostgreSQL already uses 5432 on your machine, start with
+  `DB_PORT=5433 docker compose up --build` (`DB_V2_PORT` does the same for
+  the second database).
+- **Another copy is on the same machine.** The Compose project is named
+  `whitebank` whatever the folder is called, so a second copy uses the
+  first one's containers and data. Run one copy at a time.
+
+## Walk through it: F1, F2 and one failure
+
+F1 and F2 are the first two flows of the PRD. Both run in edition 2.0. Use
+two browser tabs: the borrower's app at http://localhost:4002 and the staff
+console at http://localhost:4000 (password `whitebank-demo`). To change the
+person in the app, use "Signed in as"; in the console, sign out and sign in
+as the next user.
+
+The figures below are those of a system as first started. To get back to
+it, see "Starting again" above.
+
+### F1: a loan approved automatically
+
+About two minutes.
+
+1. **App, as Maria Santos.** Note the balance of the savings account ending
+   4821: ₱42,350.75. Press **Apply for a personal loan**, choose ₱150,000
+   and 24 months, tick the three consents, and press **Apply**. The page
+   says "Application received".
+2. **App.** Press **Back to home**: the application reads **Offer ready**.
+   Press **View your offer**: ₱150,000.00 over 24 months at 1.20% a month,
+   24 instalments of ₱8,050.00. Press **Accept and sign**. It reads
+   **Signed**.
+3. **Console, as `marco.bautista`.** Open **Bookings**, then the
+   application. It is **Ready for booking**, with four checklist lines
+   met. Press **Submit for booking**, then **Confirm and submit for
+   booking**. It is **Awaiting booking check**. Marco cannot check it:
+   nobody checks their own booking.
+4. **Console, as `ella.reyes`.** Open the application from **Bookings**.
+   Press **Check and book**, then **Confirm, check and book**. It is
+   **Booked**, with a loan account, and the disbursement reads "Released
+   to the savings account ending 4821".
+5. **App, as Maria Santos.** Without reloading: a notification says
+   ₱150,000.00 was released; the balance is ₱192,350.75; the newest
+   transaction is "Loan proceeds +₱150,000.00"; and **My loan** shows the
+   loan account, 24 instalments of ₱8,050.00 and the first due date.
+
+### F2: a referred applicant, bank statements and a counter-offer
+
+The numbers in brackets are the boxes of the PRD's picture of F2.
+
+1. **Nothing to do.** Joel Reyes's application for ₱200,000 over 36 months
+   is already there. The stack sent it when it started (see "The
+   application the stack starts with" under
+   [Edition 2.0](#edition-20-the-borrowers-journey)), because the PRD's F2
+   begins with his case already referred. In the app, as **Joel Reyes**
+   (savings account ending 7356, ₱8,120.40), it reads **Received**; the
+   page never says why. If his application was already taken further,
+   apply as him again in the app, for ₱200,000 over 36 months.
+2. **Console, as `paolo.tan`** [01, 02]. Open his case from the **Work
+   queue**. It is **Referred for review**: score 612, reason
+   `R-THIN-FILE`, recommended terms ₱100,000.00. Leave this page open.
+3. **Console** [03]. Press **Request bank statements**, then **Confirm and
+   request statements**. It is **Bank statements requested**, and
+   **Recommend** is gone until they arrive.
+4. **App, as Joel Reyes** [04]. Without reloading, it reads **Bank
+   statements needed**. Press **Give bank statements**, then **Upload
+   statements**. The page says "Statements received". No file is uploaded
+   or kept: the press stands for the upload.
+5. **Console** [05]. Without reloading, it is **Referred for review**
+   again, and the **Bank statements** card reads **Income confirmed**:
+   simulated, 3 of 3 months, an average of ₱54,800.00 against ₱56,000.00
+   declared.
+6. **Console** [06]. Press **Recommend**. Recommend approval at an amount
+   of `120,000` over `36` months, with the reason `RV-INCOME-VERIFIED` and
+   a rationale, and send it. It is **Recommended, awaiting approval**.
+   Paolo cannot approve it.
+7. **Console, as `rina.aquino`** [07]. Open it from **Approvals**. Press
+   **Approve**, and confirm. It is **Approved**: ₱120,000.00 over 36
+   months at 1.60% a month. Lending prepares the offer.
+8. **App, as Joel Reyes** [08]. A notification says the offer is ready.
+   Open it: 35 instalments of ₱5,253.33 and a last one of ₱5,253.45. Press
+   **Accept and sign**.
+9. **Console** [09, 10]. `marco.bautista` submits it for booking and
+   `ella.reyes` checks it, as in F1. It is **Booked**, "Released to the
+   savings account ending 7356".
+10. **App, as Joel Reyes.** The balance is ₱128,120.40, with "Loan
+    proceeds +₱120,000.00".
+
+Steps 3 to 5 may be left out: Paolo may recommend straight from step 2.
+
+### One failure: core banking does not answer when the loan is booked
+
+A booking that fails must not leave half a loan behind, and the retry must
+release the money once. Maria Santos may apply again after F1; her balance
+then starts where F1 left it.
+
+1. **App, as Maria Santos.** Note the balance. Apply for ₱150,000 over 24
+   months, press **Back to home**, **View your offer**, and **Accept and
+   sign**, as in F1.
+2. **Console, as `marco.bautista`.** Open the application from
+   **Bookings**. Press **Submit for booking**, then **Confirm and submit
+   for booking**. It is **Awaiting booking check**.
+3. **Console, as `ella.reyes`.** Open **Simulation**. On **Core banking
+   service** press **Fail the next call: timeout**. Every page now says that a
+   failure is armed. Do this step here and not earlier: a failure is used
+   up by the service's next call, and preparing the offer in step 1 calls
+   core banking too.
+4. **Console.** Open the application from **Bookings**. Press **Check and
+   book**, then **Confirm, check and book**. After about three seconds it
+   is **Booking failed**: "Core banking did not answer. Lending has
+   recorded no loan." There is no loan account, and in the app Maria's
+   balance has not changed.
+5. **Console.** Press **Retry**, then **Confirm and retry**. It is
+   **Booked**, after "2 attempts", with the same booking key as before. In
+   the app the balance is up by ₱150,000.00, once.
+
+Every other flow, each failure with its retry, and what this build shows
+of each of the PRD's eight flows are in
+[docs/manual-test-guide.md](docs/manual-test-guide.md).
+
+## Every address
+
+The two systems share nothing: each has its own PostgreSQL.
+
+| Edition | What | Where |
+|---|---|---|
+| 1.0 | Staff console | http://localhost:3000 |
+| 1.0 | API health | http://localhost:3001/api/health |
+| 1.0 | API reference (local run only) | http://localhost:3001/api/docs |
+| 2.0 | Staff console | http://localhost:4000 |
+| 2.0 | API health | http://localhost:4001/api/health |
+| 2.0 | API reference (local run only) | http://localhost:4001/api/docs |
+| 2.0 | Borrower's app (simulated) | http://localhost:4002 |
+| 2.0 | Loan microservice | http://localhost:4003/health |
+| 2.0 | Customer profile service | http://localhost:4004/health |
+| 2.0 | Fraud check | http://localhost:4005/health |
+| 2.0 | E-signature service | http://localhost:4006/health |
+
+This is a run for your own machine. It uses a known demo password, shows it
+on the sign-in page and serves the API reference without a session, so
+`docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
+hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
+`DEMO_PASSWORD_HINT`, `APP_ENV=demo` and HTTPS.
+
+## What this build is
+
 **Status.** Both flows run from application to booking: an application
 approved automatically, and one referred, recommended on, approved by an
 approver and booked. Built: the foundation (API, staff console, database,
@@ -33,62 +259,11 @@ API; the systems edition 2.0 adds are simulators that run beside it. All of
 them are in this repository. No real provider is ever called, and all data
 is synthetic.
 
-## Run it
-
-Requires Docker.
-
-```bash
-docker compose up --build
-```
-
-| Edition | What | Where |
-|---|---|---|
-| 1.0 | Staff console | http://localhost:3000 |
-| 1.0 | API health | http://localhost:3001/api/health |
-| 1.0 | API reference (local run only) | http://localhost:3001/api/docs |
-| 2.0 | Staff console | http://localhost:4000 |
-| 2.0 | API health | http://localhost:4001/api/health |
-| 2.0 | API reference (local run only) | http://localhost:4001/api/docs |
-| 2.0 | Borrower's app (simulated) | http://localhost:4002 |
-| 2.0 | Loan microservice | http://localhost:4003/health |
-| 2.0 | Customer profile service | http://localhost:4004/health |
-| 2.0 | Fraud check | http://localhost:4005/health |
-| 2.0 | E-signature service | http://localhost:4006/health |
-
-Each API applies pending database migrations and seeds the demo data when
-it starts. The two systems share nothing: each has its own PostgreSQL. The
-ports above, 5432 and 5442 have to be free; if PostgreSQL already uses 5432
-on your machine, start with `DB_PORT=5433 docker compose up --build`
-(`DB_V2_PORT` does the same for the second database).
-
-**Starting again.** Applications and their histories are permanent: nothing
-in the system deletes them, and the database refuses to. To go back to the
-seeded data alone, in both systems and in the simulated services that keep
-state, remove the volumes with the containers and start again:
-
-```bash
-docker compose down -v
-docker compose up --build
-```
-
-This is a run for your own machine. It uses a known demo password, shows it
-on the sign-in page and serves the API reference without a session, so
-`docker-compose.yml` publishes every port on `127.0.0.1` only. A shared or
-hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
-`DEMO_PASSWORD_HINT`, `APP_ENV=demo` and HTTPS.
-
 ### Sign in
 
 Five staff users are seeded. All are synthetic. In the local run they share
-the demo password `whitebank-demo`, and the sign-in page lists them.
-
-| User | Username | Role |
-|---|---|---|
-| Paolo Tan | `paolo.tan` | Loan officer |
-| Rina Aquino | `rina.aquino` | Approver, authority limit ₱1,000,000 |
-| Ben Castro | `ben.castro` | Approver, authority limit ₱250,000 |
-| Marco Bautista | `marco.bautista` | Loan operations |
-| Ella Reyes | `ella.reyes` | Loan operations supervisor |
+the demo password `whitebank-demo`, and the sign-in page lists them. They
+are in the table under [Run it](#run-it).
 
 There are two approvers so that an authority limit can actually be exceeded
 (a personal loan is at most ₱500,000), and a loan operations user and a
@@ -434,55 +609,10 @@ checklist" below). When the loan is booked, the simulated disbursement
 service credits the borrower's savings account at the customer profile
 service (see "The funds reach the borrower's account" below).
 
-**The two flows, start to finish.** Both systems must be running
-(`docker compose up --build`). Use two browser tabs: the borrower's app at
-http://localhost:4002 and the staff console of edition 2.0 at
-http://localhost:4000 (password `whitebank-demo`).
-
-*F1, a loan approved automatically (about two minutes).*
-
-1. In the app, as **Maria Santos**: note the balance of the savings account
-   ending 4821 (₱42,350.75 in a system as first started). Press **Apply
-   for a personal loan**, choose ₱150,000 and 24 months, tick the three
-   consents, and press **Apply**. The page says "Application received".
-2. **Back to home**: the application reads **Offer ready**. Open **View
-   your offer**, read it, and press **Accept and sign**. It reads
-   **Signed**.
-3. In the console, as `marco.bautista`: open **Bookings**, then the
-   application. It is **Ready for booking** with four checklist lines met.
-   **Submit for booking**, and confirm.
-4. As `ella.reyes`: open the application, **Check and book**, and confirm.
-   It is **Booked**, and the disbursement reads "Released to the savings
-   account ending 4821".
-5. In the app: without reloading, a notification says ₱150,000.00 was
-   released; the balance is ₱192,350.75; the newest transaction is "Loan
-   proceeds +₱150,000.00"; and **My loan** shows the loan account, 24
-   instalments of ₱8,050.00 and the first due date.
-
-*F2, a loan referred, reviewed and approved at other terms.*
-
-1. Nothing to do: Joel Reyes's application for ₱200,000 over 36 months
-   is already there. The stack sent it when it started (see "The
-   application the stack starts with" below), because the PRD's F2 begins
-   with his case already referred. In the app, as **Joel Reyes** (savings
-   account ending 7356, ₱8,120.40 as first started), it reads
-   **Received**, and stays so: the page never says why. To make another,
-   apply as him.
-2. In the console, as `paolo.tan`: open it from the **Work queue**
-   (**Referred for review**, reason `R-THIN-FILE`). Ask for bank
-   statements first if you wish (see "A loan officer can ask for bank
-   statements" below), then press **Recommend**, and recommend approval
-   at ₱120,000 over 36 months with the reason `RV-INCOME-VERIFIED` and a
-   rationale.
-3. As `rina.aquino`: open **Approvals**, the application, **Approve**, and
-   confirm. Lending prepares the offer.
-4. In the app, as Joel Reyes: a notification says the offer is ready. Open
-   it (35 instalments of ₱5,253.33 and a last one of ₱5,253.45), and
-   **Accept and sign**.
-5. In the console: `marco.bautista` submits it for booking and `ella.reyes`
-   checks it, as in F1.
-6. In the app: the balance is ₱128,120.40, with "Loan proceeds
-   +₱120,000.00".
+**The two flows, start to finish.** F1 and F2, step by step, are near the
+top of this file, under
+[Walk through it](#walk-through-it-f1-f2-and-one-failure), with one
+failure and its retry.
 
 To see an application that is not approved, apply as **Ramon Cruz**: the
 page reads "Not approved" and gives no reason; the console shows the

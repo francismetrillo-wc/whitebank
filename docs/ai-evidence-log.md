@@ -3085,6 +3085,93 @@ at the console: the word is in the page's health answer and one line in
 its log. The commit after the QA pass changes documents only: this entry,
 the report, one scenario's wording and the archived change.
 
+## 2026-11-30 · The README begins with how to run it
+
+**What was asked.** The engineer asked for the steps to run the app from a
+new clone, and then: "Are all of these in the README? All of these should
+be on the very top of the README so that our judges can run our app".
+
+**What was found.** Most of it was in the README, but not first and not in
+one place. "Run it" came after three paragraphs of introduction. The
+command, the addresses and the reset were there. The staff users were in
+the next section. How to tell that the stack is ready, the borrower's app
+needing no password and `localhost` as written were several hundred lines
+down. Four things were not in the README at all: the clone step, that no
+`.env` file is needed, how to stop without losing data, and that a second
+copy on one machine shares the first one's containers.
+
+While the first version was under review the engineer added: "Also I need
+the F1, F2 and 1 failure flow below the how to run our app in our readme".
+
+**Produced.** Documents only: the README, one line of the manual test
+guide and this entry.
+- "Run it" is now directly under the one-paragraph description, as seven
+  numbered steps: start Docker, clone, the one command, wait until ready,
+  open, sign in, walk through. Then stopping, starting again and what to
+  do if it does not start. The table of every address, with the note
+  that this run is for one's own machine, follows the walk-through.
+- The introduction (status, the two editions, everything simulated) moved
+  below it, word for word, under "What this build is".
+- The table of staff users moved up into step 6. "Sign in" points to it.
+- Directly under "Run it" is a new section, "Walk through it: F1, F2 and
+  one failure". F1 and F2 were already in the README, under Edition 2.0;
+  they moved up, and that place now points to them. F2 gained the three
+  bank-statement steps, which the README's walk-through had only pointed
+  to. The failure is core banking not answering when the booking is
+  checked, then the retry: the first case of the manual guide's Flow 9.
+  The figures and statuses are those the browser tests check or the
+  manual guide states. The failure's steps begin in the app, as the
+  guide's do; its browser test captures the application in the console,
+  so that exact sequence is the guide's, not one test's.
+- No command, address or figure changed. The tests that read the README
+  (the API's route table, its refusal types, its reason codes, and the
+  fraud check's command) read parts that did not move.
+
+**Verified, and not.**
+- That a new clone starts with one command and nothing else set up is
+  shown by the `qa` job on GitHub, which checks the repository out on a
+  machine that has never seen it and starts the stack. It passed on
+  `main` at `8770421`. The job starts the stack with
+  `docker compose up --build -d --wait`, not the README's command in the
+  foreground; the difference is only whether the terminal stays attached.
+- The agent began a timed build from a new clone on the engineer's
+  machine, to put a number on the first run. Docker stopped on that
+  machine a second in, for a reason the agent does not know, and the
+  build did not run. The README therefore says the first run "is the slow
+  one" and gives no number. The manual test guide said "about a minute
+  the first time", which nobody had measured since; it now says the same
+  as the README.
+- Nobody followed the new section by hand in a browser for this change:
+  Docker was not running. Its steps are those of `journey.v2.spec.ts`,
+  `statements.v2.spec.ts` and `console.v2.spec.ts` ("core banking times
+  out when the booking is checked"), which passed in the QA pass at
+  `1e8196f` and in GitHub's `qa` job on `main`.
+- `pnpm qa` was not run again: nothing it tests changed. CI's `check` job
+  runs the tests that read the README.
+
+**Independent checks.** Two agents that wrote none of it, each asked
+twice: once on the run steps, once on the walk-through.
+- Neither found a blocker on either look.
+- The first look's notes, acted on: say to leave the terminal open; say
+  what to do while the health answer is `pending`; the consoles are not in
+  the chain that the health answer waits for, so the README says they
+  start on their own; and the guide's unmeasured "about a minute".
+- The second look caught a wrong label. The agent had written "On **Core
+  banking** press ...", taking the name from the manual guide, and had
+  written in this entry that the labels were matched against the code. It
+  had matched most and not that one: the Simulation screen says "Core
+  banking service". The reviewer said it had not confirmed the label and
+  asked for it to be checked; the agent then read
+  `apps/backoffice/src/lib/simulation.ts` and corrected the README and
+  this entry.
+- Also from the second look: the hint to apply as Joel Reyes again had
+  been lost in the move and is back; `not made` now has a line; and the
+  table of every address moved below the walk-through, so that the flows
+  come straight after the run steps.
+- One reviewer, itself running on another model, noted the commit's
+  co-author line. The line is the main session's and was left.
+- The last commit, which makes these corrections, was not reviewed again.
+
 ## Tools and limitations
 
 - Two multi-agent background runs were started on 27 November (design inputs
