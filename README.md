@@ -230,6 +230,12 @@ hosted copy needs its own configuration: its own `DEMO_PASSWORD`, no
 
 ## What this build is
 
+How it is built, part by part, is in the
+[technical documentation](TECHNICAL-DOCUMENTATION.md): the two editions, one
+loan from end to end, the data model, the rules and where each one lives in
+the code, the simulated services and how to replace one, the tests, and the
+known limits.
+
 **Status.** Both flows run from application to booking: an application
 approved automatically, and one referred, recommended on, approved by an
 approver and booked. Built: the foundation (API, staff console, database,
@@ -1124,7 +1130,8 @@ qa/             QA automation: browser and whole-system tests, and the report ge
 openspec/       Behaviour specs and change proposals
 docs/adr/       Binding decisions, with numbered rules
 docs/qa/        The automation test report, written by `pnpm qa`
-docs/           AI evidence log
+docs/           AI evidence log, manual test guide
+TECHNICAL-DOCUMENTATION.md   How the system is built, part by part
 ```
 
 The lending modules depend only on the interfaces in `packages/contracts`.
